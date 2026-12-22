@@ -1,8 +1,9 @@
-/* LVUPBC Locker Room v1 — prototype app (100% client-side, localStorage v1) */
+/* LVUPBC Locker Room v2 — prototype app
+   (100% client-side, localStorage v2 · 3D gear PNG layers · ◀/▶ 4-team corridor tour) */
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'lvupbc_locker_v1';
+  var STORAGE_KEY = 'lvupbc_locker_v2';
   var S = null;                 // persisted state
   var pendingSel = null;        // unsaved review-item picks in 우리팀 tab
   var adminPreview = null;      // item id being previewed while admin drawer is open
@@ -17,8 +18,13 @@
   var facePhoto = null;         // { img, name }
   var faceEdit = { z: 1, tx: 0, ty: 0 };
   var faceDrag = null;
+  var faceMaskImg = null;       // assets/face-mask.png (measured 1024×1536 face silhouette)
+  var faceGuideImg = null;      // assets/face-guide.png (dashed silhouette outline)
 
-  var AVATAR_DATA = {};         // dataURL cache for card export
+  // Measured blank-skin face boundary of avatar-front-v3.png (1024×1536):
+  // x 412..609 (w 198), y 219..359 (h 141), centroid (511.5, 286.7) → square photo box 264px around (511, 287)
+  var FACE = { cx: 511, cy: 287, size: 264 };
+
   var IMG_CACHE = {};
 
   // ───────────────────────── helpers ─────────────────────────
@@ -68,17 +74,6 @@
       img.src = src;
     });
   }
-  function fetchDataURL(url) {
-    if (AVATAR_DATA[url]) return Promise.resolve(AVATAR_DATA[url]);
-    return fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
-      return new Promise(function (res, rej) {
-        var fr = new FileReader();
-        fr.onload = function () { AVATAR_DATA[url] = fr.result; res(fr.result); };
-        fr.onerror = rej;
-        fr.readAsDataURL(b);
-      });
-    });
-  }
 
   // ───────────────────────── state ─────────────────────────
   function defaultActive() {
@@ -104,7 +99,8 @@
     if (!st.players.some(function (p) { return p.id === st.activePlayer; })) st.activePlayer = st.players[0].id;
     if (st.bg !== 'blue' && st.bg !== 'wood') st.bg = 'blue';
     if (st.view !== 'front' && st.view !== 'back') st.view = 'front';
-    if (!LV.TABS.some(function (t) { return t.id === st.tab; })) st.tab = 's1';
+    if (!LV.tabById(st.tab)) st.tab = 's1';
+    if (LV.TEAM_ORDER.indexOf(st.lastTeam) < 0) st.lastTeam = (LV.tabById(st.tab) && LV.tabById(st.tab).team) ? st.tab : 's1';
     if (!/^\d{4}$/.test(String(st.adminPin || ''))) st.adminPin = '0000';
     if (!Array.isArray(st.votes) || st.votes.length !== 4) st.votes = [0, 0, 0, 0];
     st.votes = st.votes.map(function (n) { return Math.max(0, parseInt(n, 10) || 0); });
@@ -139,7 +135,7 @@
     S.activePlayer = S.players[0].id; return S.players[0];
   }
 
-  // ───────────────────────── background & screens ─────────────────────────
+  // ───────────────────────── background, tone & screens ─────────────────────────
   function applyBg() {
     document.body.classList.toggle('bg-blue', S.bg === 'blue');
     document.body.classList.toggle('bg-wood', S.bg === 'wood');
@@ -149,17 +145,31 @@
     if (S.bg === bg) return;
     S.bg = bg; save(); applyBg();
   }
+
+  /* 팀별 라커룸 분위기(CSS 조명·그라데이션·오버레이) */
+  function applyTeamTone() {
+    var cl = document.body.classList;
+    ['team-s1', 'team-s2', 'team-s3', 'team-our'].forEach(function (c) { cl.remove(c); });
+    var personal = $('scr-personal').classList.contains('active');
+    var tone = 'our';
+    if (personal) {
+      var tb = LV.tabById(S.tab);
+      tone = (tb && tb.team) ? S.tab : 'our';
+    }
+    cl.add('team-' + tone);
+  }
+
   function showScreen(name) {
     ['intro', 'squad', 'personal'].forEach(function (n) {
       $('scr-' + n).classList.toggle('active', n === name);
     });
     document.body.dataset.screen = name;
+    applyTeamTone();
     if (name === 'personal') requestAnimationFrame(fitStage);
   }
 
-  // ───────────────────────── avatar SVG ─────────────────────────
+  // ───────────────────────── avatar stage (HTML 3D PNG layers) ─────────────────────────
   var NUM_FONT = "'Arial Black', Impact, 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif";
-  var KFONT = "'Noto Sans CJK KR', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
 
   function numberSVG(view, num) {
     var s = String(num == null ? '' : num);
@@ -175,120 +185,81 @@
     return '<g data-num="back"><text x="512" y="' + r1(yB) + '" text-anchor="middle" font-size="' + fsB + '" font-weight="900" font-family="' + NUM_FONT + '" fill="#12306e" textLength="' + tlB + '" lengthAdjust="spacingAndGlyphs" paint-order="stroke" stroke="#ffffff" stroke-width="10" stroke-linejoin="round">' + esc(s) + '</text></g>';
   }
 
-  function backpackBody() {
-    return '<rect x="352" y="432" width="320" height="356" rx="72" fill="#1c49c2" stroke="#0c2352" stroke-width="5"/>' +
-      '<path d="M464 438 Q512 398 560 438" fill="none" stroke="#0c2352" stroke-width="16" stroke-linecap="round"/>' +
-      '<path d="M418 524 Q512 472 606 524" fill="none" stroke="#163ca6" stroke-width="10" stroke-linecap="round"/>';
-  }
-  function backpackBackView() {
-    return backpackBody() +
-      '<rect x="428" y="596" width="168" height="150" rx="28" fill="#163ca6" stroke="#0c2352" stroke-width="4"/>' +
-      '<line x1="428" y1="596" x2="596" y2="596" stroke="#0c2352" stroke-width="6"/>' +
-      '<circle cx="512" cy="566" r="12" fill="#eaf4ff"/>';
+  /* 뒷면 백팩을 켜면 등번호가 백팩에 가려지므로, 백팩 상단 손잡이 위에 작은 배번 배지를 보조 표시한다 */
+  function backpackBadgeSVG(num) {
+    var s = String(num == null ? '' : num);
+    var fs = s.length >= 3 ? 34 : 42;
+    var tl = s.length === 1 ? 24 : (s.length === 2 ? 50 : 72);
+    return '<g data-num="badge"><rect x="454" y="390" width="116" height="58" rx="29" fill="#ffffff" fill-opacity=".96" stroke="#12306e" stroke-width="4"/>' +
+      '<text x="512" y="432" text-anchor="middle" font-size="' + fs + '" font-weight="900" font-family="' + NUM_FONT + '" fill="#12306e" textLength="' + tl + '" lengthAdjust="spacingAndGlyphs">' + esc(s) + '</text></g>';
   }
 
-  function builtinGear(id, view) {
-    switch (id) {
-      case 'basic6':
-        return '<g class="g-badge"><rect x="664" y="292" width="200" height="54" rx="27" fill="#12306e" opacity=".93"/>' +
-          '<text x="764" y="328" text-anchor="middle" font-size="26" font-weight="900" fill="#ffffff" font-family="' + KFONT + '">기본 6종</text></g>';
-
-      case 'pullover':
-        return '<path d="M394 494 Q404 458 456 450 L568 450 Q620 458 630 494 L644 712 Q644 736 620 736 L404 736 Q380 736 380 712 Z" fill="#e9f3ff" fill-opacity=".95" stroke="#1f5be0" stroke-width="5" stroke-linejoin="round"/>' +
-          '<path d="M448 452 Q512 492 576 452" fill="none" stroke="#1f5be0" stroke-width="5"/>' +
-          '<path d="M432 690 Q512 678 592 690" fill="none" stroke="#b9d4fb" stroke-width="6" stroke-linecap="round"/>';
-
-      case 'jacket':
-        return '<path d="M392 468 L320 486 Q290 520 282 610 L238 844 Q234 880 264 890 L298 898 Q324 900 330 868 L368 646 Z" fill="#163a9a" stroke="#0b2257" stroke-width="4" stroke-linejoin="round"/>' +
-          '<path d="M632 468 L704 486 Q734 520 742 610 L786 844 Q790 880 760 890 L726 898 Q700 900 694 868 L656 646 Z" fill="#163a9a" stroke="#0b2257" stroke-width="4" stroke-linejoin="round"/>' +
-          '<path d="M242 862 L326 880" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>' +
-          '<path d="M782 862 L698 880" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>' +
-          '<path d="M396 466 Q512 448 628 466 L642 706 Q644 734 616 736 L408 736 Q380 734 382 706 Z" fill="#1c4fc8" stroke="#0b2257" stroke-width="5" stroke-linejoin="round"/>' +
-          '<line x1="512" y1="474" x2="512" y2="734" stroke="#0b2257" stroke-width="6"/>' +
-          '<path d="M452 460 Q512 492 572 460" fill="none" stroke="#0b2257" stroke-width="6"/>';
-
-      case 'summer':
-        return '<path d="M442 390 Q512 372 582 390 L590 446 Q512 468 434 446 Z" fill="#7db8ff" stroke="#1f5be0" stroke-width="5" stroke-linejoin="round"/>' +
-          '<path d="M446 420 Q512 438 578 420" fill="none" stroke="#eaf4ff" stroke-width="7" stroke-linecap="round"/>' +
-          '<rect x="220" y="836" width="80" height="28" rx="14" fill="#7db8ff" stroke="#1f5be0" stroke-width="4" transform="rotate(10 260 850)"/>' +
-          '<rect x="724" y="836" width="80" height="28" rx="14" fill="#7db8ff" stroke="#1f5be0" stroke-width="4" transform="rotate(-10 764 850)"/>';
-
-      case 'backpack':
-        if (view === 'front') {
-          return '<path d="M436 470 Q406 560 400 694" fill="none" stroke="#0c2352" stroke-width="22" stroke-linecap="round"/>' +
-            '<path d="M588 470 Q618 560 624 694" fill="none" stroke="#0c2352" stroke-width="22" stroke-linecap="round"/>';
-        }
-        return backpackBackView();
-
-      case 'batglove':
-        return '<path d="M214 880 Q214 856 244 854 L272 856 Q290 860 290 886 L288 940 Q286 962 262 962 L240 962 Q220 960 218 938 Z" fill="#1f5be0" stroke="#0c2352" stroke-width="4"/>' +
-          '<path d="M810 880 Q810 856 780 854 L752 856 Q734 860 734 886 L736 940 Q738 962 762 962 L784 962 Q804 960 806 938 Z" fill="#1f5be0" stroke="#0c2352" stroke-width="4"/>' +
-          '<rect x="222" y="898" width="62" height="12" rx="6" fill="#ffffff"/>' +
-          '<rect x="740" y="898" width="62" height="12" rx="6" fill="#ffffff"/>';
-
-      case 'shoes':
-        return '<path d="M316 1420 Q322 1388 366 1386 Q420 1388 432 1418 L436 1462 Q436 1471 426 1471 L326 1471 Q314 1471 314 1458 Z" fill="#14306e" stroke="#0c2352" stroke-width="4"/>' +
-          '<path d="M588 1420 Q594 1388 638 1386 Q692 1388 704 1418 L708 1462 Q708 1471 698 1471 L598 1471 Q586 1471 586 1458 Z" fill="#14306e" stroke="#0c2352" stroke-width="4"/>' +
-          '<path d="M330 1438 L424 1438" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>' +
-          '<path d="M600 1438 L694 1438" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>';
-
-      case 'glove':
-        return '<path d="M206 918 Q196 870 238 854 Q284 846 298 884 Q306 912 288 940 Q268 966 238 962 Q212 958 206 918 Z" fill="#b5672d" stroke="#7c3f12" stroke-width="5"/>' +
-          '<path d="M228 880 Q252 902 246 946" fill="none" stroke="#7c3f12" stroke-width="5"/>' +
-          '<path d="M250 866 Q272 888 268 934" fill="none" stroke="#7c3f12" stroke-width="4" opacity=".7"/>';
-
-      case 'bat':
-        return '<g transform="rotate(9 800 905)">' +
-          '<rect x="789" y="596" width="40" height="344" rx="20" fill="#d9a45b" stroke="#a4682a" stroke-width="4"/>' +
-          '<rect x="801" y="934" width="16" height="120" rx="8" fill="#d9a45b" stroke="#a4682a" stroke-width="4"/>' +
-          '<rect x="789" y="1046" width="40" height="18" rx="9" fill="#a4682a"/>' +
-          '<rect x="799" y="612" width="8" height="300" rx="4" fill="#f0c98a" opacity=".7"/>' +
-          '</g>';
-    }
-    return '';
+  function faceLayerHTML(faceUrl) {
+    var bx = FACE.cx - FACE.size / 2, by = FACE.cy - FACE.size / 2;
+    var st = 'left:' + r2(bx / 1024 * 100) + '%;top:' + r2(by / 1536 * 100) + '%;width:' + r2(FACE.size / 1024 * 100) + '%;height:' + r2(FACE.size / 1536 * 100) + '%;';
+    return '<div class="stage-layer face-layer" data-face="1" style="z-index:' + LV.Z_FACE + '">' +
+      '<img class="face-img" src="' + faceUrl + '" alt="" draggable="false" style="' + st + '"></div>';
   }
 
-  var GEAR_ORDER = ['tracksuit', 'turtleneck', 'belt', 'socks', 'hat', 'top', 'pants', 'pullover', 'jacket', 'summer', 'shoes', 'backpack', 'glove', 'bat', 'batglove', 'basic6'];
-
-  function gearItemSVG(id, view, item) {
-    var g = S.gear[id];
-    if (g && g.img) {
-      var w = item.w * (g.scale || 1);
-      var h = w * ((g.ih || 1) / (g.iw || 1));
-      var x = item.ax + (g.ox || 0) - w / 2;
-      var y = item.ay + (g.oy || 0) - h / 2;
-      return '<g data-gear="' + id + '" class="gear-custom"><image href="' + g.img + '" x="' + r2(x) + '" y="' + r2(y) + '" width="' + r2(w) + '" height="' + r2(h) + '" preserveAspectRatio="xMidYMid meet"/></g>';
-    }
-    var b = builtinGear(id, view);
-    return b ? '<g data-gear="' + id + '">' + b + '</g>' : '';
-  }
-
+  /* gearSet: { itemId: true } — 3D PNG 레이어만 그리고, 별도 PNG가 없는 품목은 절대 2D 도형을 그리지 않는다 */
   function stageHTML(player, view, gearSet, opts) {
     opts = opts || {};
     var uid = 'u' + (++uidN);
-    var backPart = '';
-    if (view === 'front' && gearSet.backpack) {
-      var gb = S.gear.backpack;
-      if (!(gb && gb.img)) backPart = '<g data-gear="backpack-back">' + backpackBody() + '</g>';
+    var layers = [];
+
+    // 1) base avatar (z 10)
+    layers.push({ z: LV.Z_BASE, html: '<img class="stage-layer img av-base" data-layer="base" src="assets/avatar-' + view + '.png" alt="" draggable="false" style="z-index:' + LV.Z_BASE + '">' });
+
+    // 2) face photo (front) or clean dashed guide line when not applied yet (z 15)
+    if (view === 'front' && !opts.noFace) {
+      if (player.face) {
+        layers.push({ z: LV.Z_FACE, html: faceLayerHTML(player.face) });
+      } else if (!opts.mini) {
+        layers.push({ z: LV.Z_FACE, html: '<img class="stage-layer img face-guide" data-face-guide src="assets/face-guide.png" alt="" draggable="false" style="z-index:' + LV.Z_FACE + '">' });
+      }
     }
-    var gears = '';
-    GEAR_ORDER.forEach(function (id) {
+
+    // 3) gear layers — order: shoes → pullover → windbreaker → jacket → (배번) → batglove → glove → bat → backpack
+    Object.keys(gearSet || {}).forEach(function (id) {
       if (!gearSet[id]) return;
-      var it = LV.byId(id); if (!it) return;
-      gears += gearItemSVG(id, view, it);
+      var g = S.gear[id];
+      if (g && g.img) {
+        // ADMIN 사용자 업로드 이미지(기본 3D 레이어 위에 덮어쓰기)
+        var it = LV.byId(id) || { ax: 512, ay: 760, w: 400 };
+        var w = it.w * (g.scale || 1);
+        var h = w * ((g.ih || 1) / (g.iw || 1));
+        var x = it.ax + (g.ox || 0) - w / 2;
+        var y = it.ay + (g.oy || 0) - h / 2;
+        var st = 'left:' + r2(x / 1024 * 100) + '%;top:' + r2(y / 1536 * 100) + '%;width:' + r2(w / 1024 * 100) + '%;height:' + r2(h / 1536 * 100) + '%;right:auto;bottom:auto;z-index:' + LV.Z_CUSTOM + ';';
+        layers.push({ z: LV.Z_CUSTOM, html: '<img class="stage-layer img gear layer-custom" data-gear="' + id + '" data-mode="custom" src="' + g.img + '" alt="" draggable="false" style="' + st + '">' });
+        return;
+      }
+      var file = LV.GEAR_FILES[id];
+      if (!file) return;                       // 별도 3D PNG 없음 → 2D 도형 대신 상태 배지로만 안내
+      if (view === 'back' && LV.FRONT_ONLY[id]) return;   // 배팅장갑·글러브·배트는 앞면 전용
+      var z = LV.GEAR_Z[id] || 50;
+      layers.push({ z: z, html: '<img class="stage-layer img gear layer-' + id + '" data-gear="' + id + '" data-view="' + view + '" src="assets/gear/gear-' + file + '-' + view + '.png" alt="" draggable="false" style="z-index:' + z + '">' });
     });
-    var face = (view === 'front' && player.face && !opts.noFace)
-      ? '<image class="face-img" data-face="1" href="' + player.face + '" x="434.5" y="201.5" width="155" height="155" preserveAspectRatio="xMidYMid slice" clip-path="url(#fc-' + uid + ')"/>'
-      : '';
-    var num = opts.noNumber ? '' : numberSVG(view, player.number);
+
+    // 4) number overlay (z 55): 앞면 가슴 배번 · 뒷면 등번호
+    if (!opts.noNumber) {
+      layers.push({ z: LV.Z_NUM, html: '<svg class="stage-layer num-layer" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="z-index:' + LV.Z_NUM + '">' + numberSVG(view, player.number) + '</svg>' });
+      if (view === 'back' && gearSet && gearSet.backpack) {
+        layers.push({ z: LV.Z_BADGE, html: '<svg class="stage-layer badge-layer" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="z-index:' + LV.Z_BADGE + '">' + backpackBadgeSVG(player.number) + '</svg>' });
+      }
+    }
+
+    layers.sort(function (a, b) { return a.z - b.z; });
+
+    // 5) face corner button (small translucent icon, top-right of the avatar frame)
+    var hint = '';
+    if (view === 'front' && !player.face && !opts.mini && !opts.noHint) {
+      hint = '<button type="button" class="facehint" id="faceHint" aria-label="얼굴 사진 끼우기" title="얼굴 사진 끼우기"><span aria-hidden="true">📷</span></button>';
+    }
+
     var label = '#' + player.number + ' ' + player.name + ' ' + (view === 'front' ? '앞면' : '뒷면') + ' 아바타';
-    return '<svg class="stage-svg" data-uid="' + uid + '" data-view="' + view + '" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(label) + '">' +
-      '<defs><clipPath id="fc-' + uid + '"><circle cx="512" cy="279" r="77.5"/></clipPath></defs>' +
-      backPart +
-      '<image class="av-base" href="assets/avatar-' + view + '.png" x="0" y="0" width="1024" height="1536"/>' +
-      '<g class="gear-layer">' + gears + '</g>' +
-      num + face +
-      '</svg>';
+    return '<div class="stage-inner" role="img" aria-label="' + esc(label) + '" data-view="' + view + '" data-uid="' + uid + '">' +
+      layers.map(function (l) { return l.html; }).join('') + hint + '</div>';
   }
 
   function equippedSet() {
@@ -301,6 +272,18 @@
         set[it.id] = true;
       }
     });
+    return set;
+  }
+
+  /* 현재 팀 라커룸에서 아바타에 보여 줄 장비 조합 */
+  function displaySet() {
+    var team = LV.teamById(S.tab);
+    var set = {};
+    if (team && team.gear) {
+      team.gear.forEach(function (id) { set[id] = true; });   // 실속형·중급형·최상급 팀의 고정 3D 장비 조합
+    } else {
+      set = equippedSet();                                    // 우리팀(관리자 ON + 자유 토글) · 투표 탭
+    }
     if (adminPreview) set[adminPreview] = true;
     return set;
   }
@@ -310,7 +293,7 @@
     var html = '';
     S.players.forEach(function (p) {
       html += '<button type="button" class="locker-card' + (popId === p.id ? ' pop' : '') + '" data-player="' + esc(p.id) + '" aria-label="' + esc('#' + p.number + ' ' + p.name + ' 라커룸 열기') + '">' +
-        '<div class="mini">' + stageHTML(p, 'front', {}, {}) + '</div>' +
+        '<div class="mini"><div class="stage">' + stageHTML(p, 'front', {}, { mini: true, noHint: true }) + '</div></div>' +
         '<div class="meta"><span class="num">#' + esc(p.number) + '</span><span class="nm">' + esc(p.name) + '</span></div>' +
         '</button>';
     });
@@ -338,6 +321,8 @@
     updateStage();
     renderTabs();
     renderTab();
+    applyTeamTone();
+    renderCorridor();
     fitStage();
   }
 
@@ -349,10 +334,10 @@
 
   function updateStage() {
     var p = currentPlayer();
-    $('stage').innerHTML = stageHTML(p, S.view, equippedSet(), {});
-    var hint = $('faceHint');
-    var showHint = (S.view === 'front' && !p.face);
-    hint.classList.toggle('show', showHint);
+    var set = displaySet();
+    var st = $('stage');
+    st.innerHTML = stageHTML(p, S.view, set, {});
+    st.dataset.view = S.view;
     fitStage();
   }
 
@@ -366,10 +351,31 @@
     if (W <= 0 || H <= 0) return;
     var h = Math.max(150, Math.min(H, W * 1.5));
     st.style.height = h + 'px';
-    var hint = $('faceHint');
-    var r = st.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-    hint.style.left = (r.left - wr.left + r.width * 0.5) + 'px';
-    hint.style.top = (r.top - wr.top + r.height * (279 / 1536)) + 'px';
+  }
+
+  /* ◀ / ▶ 복도 투어 배지 (상단 4개 팀 탭과 양방향 동기화) */
+  function renderCorridor() {
+    var tb = LV.tabById(S.tab);
+    var main = $('corrMain'), sub = $('corrSub');
+    if (!main) return;
+    if (tb && tb.team) {
+      var t = LV.teamById(S.tab);
+      main.textContent = t.order + ' / 4 · ' + t.short;
+      sub.textContent = t.title;
+    } else {
+      main.textContent = '투표 · 의견';
+      sub.textContent = '익명 학부모 공간';
+    }
+  }
+  function stepTeam(dir) {
+    var order = LV.TEAM_ORDER;
+    var tb = LV.tabById(S.tab);
+    var cur = (tb && tb.team) ? S.tab : S.lastTeam;
+    var i = order.indexOf(cur);
+    if (i < 0) i = 0;
+    var next = order[(i + dir + order.length) % order.length];
+    if (next === S.tab) return;
+    setTab(next);
   }
 
   function renderTabs() {
@@ -383,41 +389,71 @@
 
   function setTab(id) {
     if (S.tab === id) return;
+    var tb = LV.tabById(id); if (!tb) return;
     pendingSel = null;
-    S.tab = id; save();
-    renderTabs(); renderTab();
+    S.tab = id;
+    if (tb.team) S.lastTeam = id;
+    save();
+    renderTabs(); renderTab(); updateStage(); applyTeamTone(); renderCorridor();
     $('tabBody').scrollTop = 0;
   }
 
   function renderTab() {
-    var tab = LV.TABS.find(function (t) { return t.id === S.tab; }) || LV.TABS[0];
-    if (tab.tier === 'our') renderOurTab();
-    else if (tab.tier === 'vote') renderVoteTab();
-    else renderTierTab(tab);
+    var tab = LV.tabById(S.tab) || LV.TABS[0];
+    var dock = $('applyDock');
+    var body = $('tabBody');
+    if (tab.tier === 'our') {
+      if (dock) dock.hidden = false;
+      if (body) body.classList.add('dock-on');
+      renderOurTab();
+    } else {
+      if (dock) dock.hidden = true;
+      if (body) body.classList.remove('dock-on');
+      if (tab.tier === 'vote') renderVoteTab();
+      else renderTierTab(LV.teamById(tab.id));
+    }
     $('tabBody').scrollTop = 0;
   }
 
-  // ── tier tabs (실속팀 / 표준팀 / 엘리트팀)
-  function renderTierTab(tab) {
-    var m = LV.TIER_META[tab.tier];
-    var teamT = LV.sum('team', tab.tier), persT = LV.sum('personal', tab.tier), all = teamT + persT;
-    var html = '<div class="sumcard">' +
-      '<div class="sumhead"><span class="tag">' + esc(m.name) + '</span><span class="basis">' + esc(m.basis) + '</span></div>' +
-      '<div class="sumtot"><span>전체</span><b data-sum="all">' + LV.fmt(all) + '</b></div>' +
-      '<div class="sumrows">' +
-        '<div><span>단체 공통</span><b data-sum="team">' + LV.fmt(teamT) + '</b></div>' +
-        '<div><span>개인 장비</span><b data-sum="personal">' + LV.fmt(persT) + '</b></div>' +
-      '</div>' +
-      '<p class="sumcap">' + esc(m.caption) + '</p>' +
+  // ── team guide card (하단 팀 안내 카드: 구성 요약 · 단체/개인/합계 비용 · 특징)
+  function teamCardHTML(team, costs, opts) {
+    opts = opts || {};
+    var isOur = !!opts.ours;
+    var html = '<section class="teamcard tc-' + team.id + (isOur ? ' ours' : '') + '" data-teamcard="' + team.id + '" aria-label="' + esc(team.label) + ' 팀 안내 카드">';
+    html += '<div class="tc-head">' +
+      '<span class="tc-step">' + team.order + ' / 4</span>' +
+      '<span class="tc-tier">' + esc(team.basis) + '</span>' +
+      '<span class="tc-spacer"></span>' +
+      '<span class="tc-cursor">' + (isOur ? '우리 팀' : '타 팀 비교') + '</span>' +
       '</div>';
+    html += '<h3 class="tc-title">' + esc(team.label) + '</h3>';
+    html += '<p class="tc-tag">' + esc(team.tagline) + '</p>';
+    html += '<p class="tc-gear"><span>장착 구성</span><b' + (isOur ? ' id="ourGearLine"' : '') + '>' + esc(isOur ? appliedGearLine() : team.gearLine) + '</b></p>';
+    if (isOur) {
+      html += '<p class="tc-sel"><span>선택 <b id="ourCount">0</b>종 · 평균가 기준</span><span class="tc-range">최저 <b id="ourLow">0원</b> · 최고 <b id="ourHigh">0원</b></span></p>';
+    }
+    html += '<div class="tc-total"><span>합계</span><b data-sum="all"' + (isOur ? ' id="ourTotal"' : '') + '>' + LV.fmt(costs.all) + '</b></div>';
+    html += '<div class="tc-two">' +
+      '<div><span>단체</span><b data-sum="team"' + (isOur ? ' id="ourTeam"' : '') + '>' + LV.fmt(costs.team) + '</b></div>' +
+      '<div><span>개인</span><b data-sum="personal"' + (isOur ? ' id="ourPersonal"' : '') + '>' + LV.fmt(costs.personal) + '</b></div>' +
+      '</div>';
+    html += '<ul class="tc-points">' + team.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
+    html += '</section>';
+    return html;
+  }
 
-    html += '<div class="sechead">단체 공통 비교 품목 <span>7항목 · 탭해서 시세 보기</span></div>';
+  // ── tier team tabs (실속형 / 중급형 / 최상급)
+  function renderTierTab(team) {
+    var tier = team.tier;
+    var teamT = LV.sum('team', tier), persT = LV.sum('personal', tier), all = teamT + persT;
+    var html = teamCardHTML(team, { team: teamT, personal: persT, all: all });
+    html += '<div class="sechead">단체 공통 비교 품목 <span>8항목 · 탭해서 시세 보기</span></div>';
     LV.itemsByGroup('team').forEach(function (it) {
-      html += itemRowHTML(it, tab.tier);
+      html += itemRowHTML(it, tier);
     });
     html += '<div class="sechead">개인 자유 장비 <span>분리 표기 · 2항목</span></div>';
     LV.itemsByGroup('personal').forEach(function (it) {
-      html += itemRowHTML(it, tab.tier);
+      html += itemRowHTML(it, tier);
     });
     html += '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>';
     $('tabBody').innerHTML = html;
@@ -429,7 +465,7 @@
       '<span class="chev" aria-hidden="true">›</span></button>';
   }
 
-  // ── our team tab (우리팀 LVUPBC)
+  // ── our team tab (우리팀 · 웅상 LVUPBC)
   function appliedSel(id) {
     return S.reviewed && !!S.selected[id];
   }
@@ -445,20 +481,33 @@
     }
     return pendingSel;
   }
-  function ourTotals(pending) {
-    var t = { count: 0, avg: 0, low: 0, high: 0 };
+  function calcPending(pending) {
+    var t = { count: 0, avg: 0, low: 0, high: 0, team: 0, personal: 0 };
     LV.ITEMS.forEach(function (it) {
       if (it.group === 'owned' || S.active[it.id] === false || !pending[it.id]) return;
       t.count++; t.avg += it.avg; t.low += it.low; t.high += it.high;
+      if (it.group === 'team') t.team += it.avg; else t.personal += it.avg;
     });
     return t;
+  }
+  function appliedGearLine() {
+    if (!S.reviewed) return '기본 LVUPBC 유니폼 (아직 적용 전)';
+    var names = [];
+    LV.ITEMS.forEach(function (it) {
+      if (it.group === 'owned' || S.active[it.id] === false) return;
+      if (S.selected[it.id] && LV.GEAR_FILES[it.id]) names.push(LV.GEAR_NAMES[it.id]);
+    });
+    return names.length ? names.join(' · ') : '기본 LVUPBC 유니폼';
   }
   function pickRowHTML(it, on) {
     return '<div class="pickrow' + (on ? ' on' : '') + '" data-item="' + it.id + '">' +
       '<button type="button" class="pick" data-pick="' + it.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
         '<span class="check" aria-hidden="true">✓</span>' +
-        '<span class="piname">' + esc(it.name) + '</span>' +
-        '<span class="piprice">평균 ' + LV.fmt(it.avg) + '</span>' +
+        '<span class="ptxt">' +
+          '<span class="piname">' + esc(it.name) + '</span>' +
+          '<span class="pmeta"><span class="piprice">평균 ' + LV.fmt(it.avg) + '</span>' +
+          (it.badge ? '<em class="tagbadge">' + esc(it.badge) + '</em>' : '') + '</span>' +
+        '</span>' +
       '</button>' +
       '<button type="button" class="infobtn" data-info="' + it.id + '" aria-label="' + esc(it.name + ' 최저·평균·최고 시세 보기') + '">i</button>' +
       '</div>';
@@ -466,19 +515,16 @@
 
   function renderOurTab() {
     var pending = getPending();
-    var t = ourTotals(pending);
+    var t = calcPending(pending);
     var ownedActive = LV.itemsByGroup('owned').filter(function (it) { return S.active[it.id] !== false; });
     var teamActive = LV.itemsByGroup('team').filter(function (it) { return S.active[it.id] !== false; });
     var persActive = LV.itemsByGroup('personal').filter(function (it) { return S.active[it.id] !== false; });
 
-    var html = '<div class="ourtop">' +
-      '<div class="olt"><span>선택 <b id="ourCount">' + t.count + '</b>종 · 평균가 기준</span><b class="amt" id="ourTotal">' + LV.fmt(t.avg) + '</b></div>' +
-      '<div class="orange">최저 <span id="ourLow">' + LV.fmt(t.low) + '</span><br>최고 <span id="ourHigh">' + LV.fmt(t.high) + '</span></div>' +
-      '</div>';
+    var html = teamCardHTML(LV.TEAMS.our, { team: t.team, personal: t.personal, all: t.avg }, { ours: true });
 
     html += '<div class="ownedbox"><div class="sechead">이미 보유 ' + ownedActive.length + '종 · LVUPBC 기본 체크</div><div class="chips">';
     ownedActive.forEach(function (it) {
-      html += '<span class="chip"><span class="ck">✓</span>' + esc(it.name) + '</span>';
+      html += '<span class="chip"><span class="ck">✓</span>' + esc(it.name) + (it.badge ? '<em class="tagbadge">' + esc(it.badge) + '</em>' : '') + '</span>';
     });
     html += '</div></div>';
 
@@ -492,18 +538,13 @@
 
     html += '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>';
 
-    html += '<div class="applybar">' +
-      '<div class="lt"><span id="pendInfo">변경 없음</span><b>고른 장비를 아바타에 입혀요</b></div>' +
-      '<button type="button" class="btn primary" id="btnApply">적용</button>' +
-      '</div>';
-
     $('tabBody').innerHTML = html;
     updateOurLive();
   }
 
   function updateOurLive() {
     var pending = getPending();
-    var t = ourTotals(pending);
+    var t = calcPending(pending);
     var compare = LV.ITEMS.filter(function (it) { return it.group !== 'owned' && S.active[it.id] !== false; });
     var changes = compare.filter(function (it) { return !!pending[it.id] !== appliedSel(it.id); }).length;
 
@@ -516,8 +557,11 @@
     var setT = function (id, v) { var el = $(id); if (el) el.textContent = v; };
     setT('ourCount', String(t.count));
     setT('ourTotal', LV.fmt(t.avg));
+    setT('ourTeam', LV.fmt(t.team));
+    setT('ourPersonal', LV.fmt(t.personal));
     setT('ourLow', LV.fmt(t.low));
     setT('ourHigh', LV.fmt(t.high));
+    setT('ourGearLine', appliedGearLine());
     setT('pendInfo', changes ? ('변경 ' + changes + '건') : '변경 없음');
     var btn = $('btnApply');
     if (btn) btn.disabled = (changes === 0);
@@ -551,8 +595,8 @@
   // ── benchmark modal
   function openBenchmark(id) {
     var it = LV.byId(id); if (!it || it.group === 'owned') return;
-    var curTab = LV.TABS.find(function (t) { return t.id === S.tab; });
-    var curTier = curTab ? curTab.tier : null;
+    var curTab = LV.tabById(S.tab);
+    var curTier = (curTab && curTab.tier !== 'our' && curTab.tier !== 'vote') ? curTab.tier : 'avg';
     var rows = [['low', '최저'], ['avg', '평균'], ['high', '최고']].map(function (r) {
       var key = r[0], val = it[key], pct = Math.max(8, Math.round(val / it.high * 100));
       var cur = curTier === key ? ' cur' : '';
@@ -566,7 +610,9 @@
       '<div class="sheet-head"><h3>시세 참고 카드</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
       '<p class="bm-item">' + esc(it.name) + '</p>' +
       '<p class="bm-sub">' + esc(grp.title) + (grp.sub ? ' · ' + esc(grp.sub) : '') + '</p>' +
+      (it.badge ? '<p class="bm-state">상태 · ' + esc(it.badge) + '</p>' : '') +
       '<div class="bm-rows">' + rows + '</div>' +
+      (it.splitNote ? '<p class="footnote">' + esc(LV.COPY.splitNote) + '</p>' : '') +
       '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>' +
       '<div class="modal-actions"><button type="button" class="btn soft" data-close>닫기</button></div>',
       { center: true, type: 'bench' }
@@ -860,7 +906,7 @@
       '<div class="face-canvas-wrap"><canvas id="faceCanvas" width="360" height="360" aria-label="얼굴 사진 자르기"></canvas></div>' +
       '<div class="face-ctl">' +
         '<div class="zoomline"><span>축소</span><input type="range" id="faceZoom" min="0.6" max="3" step="0.01" value="' + faceEdit.z + '" aria-label="확대 축소"><span>확대</span></div>' +
-        '<p class="admin-hint" style="text-align:center;margin:4px 0 0">사진을 끌어서 위치를 맞추고, 슬라이더로 크기를 조절하세요.</p>' +
+        '<p class="admin-hint" style="text-align:center;margin:4px 0 0">점선 얼굴 모양 안에 사진을 끌어서 맞추고, 슬라이더로 크기를 조절하세요.</p>' +
         '<div class="face-tiny-tools">' +
           '<button type="button" class="btn soft small" id="faceReset">초기화</button>' +
           '<button type="button" class="btn soft small" id="faceRepick">다른 사진</button>' +
@@ -877,7 +923,6 @@
   function redrawFaceStudio() {
     var inner = $('modalRoot').querySelector('.sheet');
     if (!inner) return;
-    // only rebuild the dynamic parts: simplest is to re-render but keep scroll & listeners
     var sc = inner.scrollTop;
     inner.innerHTML = faceStudioHTML();
     inner.scrollTop = sc;
@@ -933,6 +978,7 @@
     if (apply) apply.addEventListener('click', applyFace);
   }
 
+  /* 사진 편집 캔버스 — 실측 얼굴 실루엣(face-mask.png)과 같은 좌표계로 안내선을 그린다 */
   function drawFaceEditor() {
     var cv = $('faceCanvas'); if (!cv || !facePhoto) return;
     var W = cv.width, H = cv.height;
@@ -946,18 +992,32 @@
     var dy = H / 2 + faceEdit.ty - dh / 2;
     ctx.drawImage(img, dx, dy, dw, dh);
 
-    // circular guide: dim outside
-    ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(W / 2, H / 2, W / 2 - 2, 0, Math.PI * 2, true);
-    ctx.fillStyle = 'rgba(9, 24, 60, .46)'; ctx.fill('evenodd');
-    ctx.restore();
-    ctx.beginPath(); ctx.arc(W / 2, H / 2, W / 2 - 2, 0, Math.PI * 2);
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = W * 0.014; ctx.setLineDash([W * 0.035, W * 0.025]); ctx.stroke(); ctx.setLineDash([]);
-    // eye line hint
-    ctx.beginPath(); ctx.moveTo(W * 0.24, H * 0.46); ctx.lineTo(W * 0.76, H * 0.46);
-    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = W * 0.009; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.06); ctx.lineTo(W * 0.5, H * 0.14);
-    ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = W * 0.008; ctx.stroke();
+    var k = W / FACE.size;
+    var ox = -(FACE.cx - FACE.size / 2) * k;
+    var oy = -(FACE.cy - FACE.size / 2) * k;
+    // darken outside the measured face silhouette
+    if (faceMaskImg) {
+      var tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+      var tctx = tmp.getContext('2d');
+      tctx.fillStyle = 'rgba(9, 24, 60, .48)';
+      tctx.fillRect(0, 0, W, H);
+      tctx.globalCompositeOperation = 'destination-out';
+      tctx.drawImage(faceMaskImg, ox, oy, 1024 * k, 1536 * k);
+      tctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(tmp, 0, 0);
+    } else {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, H);
+      ctx.ellipse(W / 2, H * 0.5, W * 0.37, H * 0.27, 0, 0, Math.PI * 2, true);
+      ctx.fillStyle = 'rgba(9, 24, 60, .48)'; ctx.fill('evenodd');
+      ctx.restore();
+    }
+    // dashed outline of the face silhouette
+    if (faceGuideImg) ctx.drawImage(faceGuideImg, ox, oy, 1024 * k, 1536 * k);
+    // eye-level hint line (stage y ≈ 272)
+    var eyeY = (272 - (FACE.cy - FACE.size / 2)) / FACE.size * H;
+    ctx.beginPath(); ctx.moveTo(W * 0.25, eyeY); ctx.lineTo(W * 0.75, eyeY);
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = W * 0.008; ctx.setLineDash([W * 0.03, W * 0.024]); ctx.stroke(); ctx.setLineDash([]);
   }
 
   function handleFaceFile(file) {
@@ -1035,12 +1095,13 @@
       '<button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>';
 
     html += '<div class="admin-sec"><h4>1. 품목 활성 / 비활성</h4>' +
-      '<p class="admin-hint">끄면 ‘우리팀 LVUPBC’ 목록과 아바타 장비 레이어에서 빠져요. 이미지를 올리면 흰 배경을 지우고 크기·위치를 맞출 수 있어요. (슬라이더를 움직이면 아바타에 바로 보여요)</p>';
+      '<p class="admin-hint">' + esc(LV.COPY.adminOff) + ' (슬라이더를 움직이면 아바타에 바로 보여요)</p>';
 
     LV.ITEMS.forEach(function (it) {
       var on = S.active[it.id] !== false;
       var g = S.gear[it.id];
       var grpLabel = it.group === 'owned' ? '보유' : (it.group === 'team' ? '단체' : '개인');
+      var builtin = !!LV.GEAR_FILES[it.id];
       html += '<div class="arow' + (on ? '' : ' off') + '" data-arow="' + it.id + '">' +
         '<div class="amain">' +
           '<span class="grp">' + grpLabel + '</span>' +
@@ -1052,8 +1113,12 @@
         html += '<span class="custom-note">✓ 이미지 적용 중</span>' +
           (g.removed ? '' : '<button type="button" class="btn soft" data-awhite="' + it.id + '">흰 배경 자동 지우기</button>') +
           '<button type="button" class="btn soft" data-aclear="' + it.id + '">이미지 빼기</button>';
+      } else if (builtin) {
+        html += '<span class="custom-note builtin">✓ 3D 기본 레이어 내장</span>' +
+          '<button type="button" class="btn soft" data-aup="' + it.id + '">이미지로 덮어쓰기</button>';
       } else {
-        html += '<button type="button" class="btn soft" data-aup="' + it.id + '">이미지 넣기</button>';
+        html += (it.badge ? '<span class="custom-note pending">' + esc(it.badge) + '</span>' : '') +
+          '<button type="button" class="btn soft" data-aup="' + it.id + '">이미지 넣기</button>';
       }
       html += '</div>';
       if (g && g.img) {
@@ -1157,7 +1222,6 @@
       var countRemoved = 0;
       for (var p = 0; p < W * H; p++) {
         if (removed[p]) { d[p * 4 + 3] = 0; countRemoved++; continue; }
-        // feather: bright pixels touching removed background
         var px = p % W, py = (p / W) | 0;
         var touch = (px > 0 && removed[p - 1]) || (px < W - 1 && removed[p + 1]) || (py > 0 && removed[p - W]) || (py < H - 1 && removed[p + W]);
         if (touch) {
@@ -1172,7 +1236,6 @@
       ctx.putImageData(idat, 0, 0);
       g.img = c.toDataURL('image/png');
       g.removed = true; g.iw = W; g.ih = H;
-      // keep the unprocessed original around so slider edits stay clean
       gearOrig[id] = src;
       save();
       adminPreview = id;
@@ -1231,7 +1294,7 @@
   }
   function doReset() {
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-    gearOrig = {}; pendingSel = null; adminPreview = null; AVATAR_DATA = {};
+    gearOrig = {}; pendingSel = null; adminPreview = null;
     S = loadState();
     $('modalRoot').classList.remove('open'); $('modalRoot').innerHTML = ''; modalType = null;
     applyBg();
@@ -1257,6 +1320,14 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
+  function svgElementToImage(svgEl) {
+    var cloneEl = svgEl.cloneNode(true);
+    cloneEl.setAttribute('width', '1024'); cloneEl.setAttribute('height', '1536');
+    cloneEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    var xml = new XMLSerializer().serializeToString(cloneEl);
+    var blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    return loadImg(URL.createObjectURL(blob));
+  }
 
   var cardBusy = false;
   function saveCard() {
@@ -1265,24 +1336,9 @@
     toast('카드를 만드는 중…');
     var p = currentPlayer();
     var bgSrc = (S.bg === 'wood') ? 'assets/locker-room-wood.png' : 'assets/locker-room-blue.png';
-    var bgImg, avUrl, svgImg;
-    loadImg(bgSrc).then(function (im) {
-      bgImg = im;
-      return fetchDataURL('assets/avatar-' + S.view + '.png');
-    }).then(function (dataUrl) {
-      avUrl = dataUrl;
-      var stageSvg = document.querySelector('#stage svg');
-      if (!stageSvg) throw new Error('no stage');
-      var cloneEl = stageSvg.cloneNode(true);
-      cloneEl.setAttribute('width', '1024'); cloneEl.setAttribute('height', '1536');
-      cloneEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      var baseEl = cloneEl.querySelector('.av-base');
-      if (baseEl) baseEl.setAttribute('href', avUrl);
-      var xml = new XMLSerializer().serializeToString(cloneEl);
-      var blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
-      return loadImg(URL.createObjectURL(blob));
-    }).then(function (im) {
-      svgImg = im;
+
+    (async function () {
+      var bgImg = await loadImg(bgSrc);
       var W = 1080, H = 1620;
       var c = document.createElement('canvas'); c.width = W; c.height = H;
       var ctx = c.getContext('2d');
@@ -1295,12 +1351,52 @@
       gr.addColorStop(0, 'rgba(8,24,64,0)'); gr.addColorStop(1, 'rgba(8,24,64,.34)');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
 
-      // avatar (2:3 stage)
+      // avatar stage (2:3) — draw the same HTML layers in z-order
       var aw = 730, ah = 1095, ax = (W - aw) / 2, ay = 96;
-      ctx.save();
-      ctx.shadowColor = 'rgba(8,24,62,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 18;
-      ctx.drawImage(svgImg, ax, ay, aw, ah);
-      ctx.restore();
+      var stageEl = $('stage');
+      var layerEls = Array.prototype.slice.call(stageEl.querySelectorAll('.stage-layer'));
+      layerEls.sort(function (a, b) { return (parseInt(getComputedStyle(a).zIndex, 10) || 0) - (parseInt(getComputedStyle(b).zIndex, 10) || 0); });
+      var maskImg = null;
+      for (var i = 0; i < layerEls.length; i++) {
+        var el = layerEls[i];
+        if (el.classList.contains('face-layer')) {
+          if (!maskImg) { try { maskImg = await loadImg('assets/face-mask.png'); } catch (e) { maskImg = null; } }
+          var fImg = el.querySelector('.face-img');
+          if (!fImg) continue;
+          var photo = await loadImg(fImg.getAttribute('src'));
+          var off = document.createElement('canvas'); off.width = 1024; off.height = 1536;
+          var offCtx = off.getContext('2d');
+          var fx = (parseFloat(fImg.style.left) || 0) / 100 * 1024;
+          var fy = (parseFloat(fImg.style.top) || 0) / 100 * 1536;
+          var fw = (parseFloat(fImg.style.width) || 0) / 100 * 1024;
+          var fh = (parseFloat(fImg.style.height) || 0) / 100 * 1536;
+          offCtx.drawImage(photo, fx, fy, fw, fh);
+          if (maskImg) {
+            offCtx.globalCompositeOperation = 'destination-in';
+            offCtx.drawImage(maskImg, 0, 0, 1024, 1536);
+            offCtx.globalCompositeOperation = 'source-over';
+          }
+          ctx.drawImage(off, ax, ay, aw, ah);
+        } else if (el.tagName === 'IMG') {
+          if (el.classList.contains('face-guide')) continue;
+          var im = await loadImg(el.getAttribute('src'));
+          if (el.classList.contains('layer-custom')) {
+            var cx = (parseFloat(el.style.left) || 0) / 100 * 1024;
+            var cyy = (parseFloat(el.style.top) || 0) / 100 * 1536;
+            var cw = (parseFloat(el.style.width) || 0) / 100 * 1024;
+            var ch = (parseFloat(el.style.height) || 0) / 100 * 1536;
+            ctx.drawImage(im, ax + cx / 1024 * aw, ay + cyy / 1536 * ah, cw / 1024 * aw, ch / 1536 * ah);
+          } else {
+            ctx.save();
+            if (el.classList.contains('av-base')) { ctx.shadowColor = 'rgba(8,24,62,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 18; }
+            ctx.drawImage(im, ax, ay, aw, ah);
+            ctx.restore();
+          }
+        } else if (el.tagName === 'svg') {
+          var svgImg = await svgElementToImage(el);
+          ctx.drawImage(svgImg, ax, ay, aw, ah);
+        }
+      }
 
       // info panel
       ctx.save();
@@ -1345,12 +1441,10 @@
       ctx.fillStyle = '#8a99b3'; ctx.font = '600 19px ' + F;
       ctx.fillText(LV.COPY.priceNote, 78, 1556);
 
-      // return blob
-      return new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(new Error('toBlob failed')); }, 'image/png'); });
-    }).then(function (blob) {
+      var blob = await new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(new Error('toBlob failed')); }, 'image/png'); });
       downloadBlob(blob, 'LVUPBC_' + p.name + '_' + p.number + (S.view === 'back' ? '_뒤' : '') + '.png');
       toast('카드를 저장했어요!');
-    }).catch(function (err) {
+    })().catch(function (err) {
       console.error(err);
       toast('카드를 만들지 못했어요');
     }).then(function () { cardBusy = false; });
@@ -1376,7 +1470,6 @@
     if (info) { openBenchmark(info.dataset.info); return; }
     var pick = t.closest('[data-pick]');
     if (pick) { togglePick(pick.dataset.pick); return; }
-    if (t.closest('#btnApply')) { applyPicks(); return; }
     var vt = t.closest('[data-vote]');
     if (vt) { castVote(parseInt(vt.dataset.vote, 10)); return; }
     if (t.closest('#btnCopyVote')) { copyVoteSummary(); return; }
@@ -1426,11 +1519,17 @@
     else if (t.id === 'newPin') { e.preventDefault(); saveNewPin(); }
   }
 
-  function preloadAvatars() {
-    fetchDataURL('assets/avatar-front.png').catch(function () {});
-    fetchDataURL('assets/avatar-back.png').catch(function () {});
+  function preloadAssets() {
     loadImg('assets/locker-room-blue.png').catch(function () {});
     loadImg('assets/locker-room-wood.png').catch(function () {});
+    loadImg('assets/face-mask.png').then(function (im) { faceMaskImg = im; }).catch(function () {});
+    loadImg('assets/face-guide.png').then(function (im) { faceGuideImg = im; }).catch(function () {});
+    // 13종 3D 장비 PNG 워밍업
+    Object.keys(LV.GEAR_FILES).forEach(function (id) {
+      var f = LV.GEAR_FILES[id];
+      loadImg('assets/gear/gear-' + f + '-front.png').catch(function () {});
+      if (!LV.FRONT_ONLY[id]) loadImg('assets/gear/gear-' + f + '-back.png').catch(function () {});
+    });
   }
 
   function init() {
@@ -1449,8 +1548,15 @@
     });
     $('btnAdmin').addEventListener('click', openPinModal);
     $('btnFace').addEventListener('click', openFaceStudio);
-    $('faceHint').addEventListener('click', openFaceStudio);
     $('btnCard').addEventListener('click', saveCard);
+    $('btnPrevTeam').addEventListener('click', function () { stepTeam(-1); });
+    $('btnNextTeam').addEventListener('click', function () { stepTeam(1); });
+    $('applyDock').addEventListener('click', function (e) {
+      if (e.target.closest('#btnApply')) applyPicks();
+    });
+    $('stageWrap').addEventListener('click', function (e) {
+      if (e.target.closest('#faceHint')) openFaceStudio();
+    });
     $('squadGrid').addEventListener('click', onSquadClick);
     $('tabs').addEventListener('click', onTabClick);
     $('tabBody').addEventListener('click', onTabBodyClick);
@@ -1459,7 +1565,6 @@
     mr.addEventListener('click', onModalClick);
     mr.addEventListener('input', onModalInput);
     mr.addEventListener('keydown', onModalKeydown);
-    // some browsers do not bubble input events from range inputs consistently; also listen on change
     mr.addEventListener('change', onModalInput);
 
     window.addEventListener('resize', function () { fitStage(); });
@@ -1470,7 +1575,7 @@
 
     showScreen('intro');
     renderSquad();
-    preloadAvatars();
+    preloadAssets();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -1479,6 +1584,7 @@
   // expose a tiny debug hook for automated tests
   window.__LV = {
     state: function () { return S; },
-    modal: function () { return modalType; }
+    modal: function () { return modalType; },
+    face: FACE
   };
 })();
