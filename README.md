@@ -5,7 +5,7 @@
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
-- 복원점 태그: `safe-20261222-v2-1` (작업 전 v2 `f665e50`) · 이전 태그 `safe-20261222-v2`, `safe-20261222-v1`
+- 복원점 태그: `safe-20261222-v2-1` (작업 전 v2 `f665e50`) · 이전 태그 `safe-20261222-v2`, `safe-20261222-v1` · v2.1 기능 커밋 `b0b9d09` (`701385e` + 그리드 밀도 폴리시)
 - 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages` 두 줄로 반영합니다.
 
 ## v2.1 올인원 개편 요약
@@ -127,7 +127,7 @@ assets/locker-room-blue.png · locker-room-wood.png · assets/favicon.svg
 
 ## 검증 (2026-12-22, Playwright 360×800 + 1280×800)
 
-- 로컬 `202 / 202 PASS` · 라이브 `(배포 후 기록)` — `work/lvupbc-tests/run_checks_v21.py`
+- 로컬 `203 / 203 PASS` · 라이브 `203 / 203 PASS` — `work/lvupbc-tests/run_checks_v21.py`
 - 콘솔 에러 0 · 가로 스크롤/오버플로 0 · 22개 아이콘(512×512 RGBA)·17개 3D 레이어(1024×1536 RGBA) HTTP 200 & 크기 일치
 - 금지어 목록 저장소 전체 grep 0건(`run_checks_v21.py`의 `FORBIDDEN` 목록) · 아이템 카드 이모지 0
 - 팀 합계 자동 검증: A `922,100` / B `1,696,600` / C `2,471,100` · 우리팀 기본 `1,827,600`
