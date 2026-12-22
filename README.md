@@ -1,11 +1,22 @@
-# LVUPBC Game Locker Room v2.3
+# LVUPBC Game Locker Room v2.3.2
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
-- 복원점 태그: `safe-20261223-v2-3` (작업 전 HEAD `ad7291a`)
+- 복원점 태그: `safe-20261223-v2-3` (v2.3 작업 전 HEAD `ad7291a`) · `safe-20261223-v2-3-1` (v2.3.1 전 `3d04061`) · `safe-20261223-v2-3-2` (v2.3.2 전 `b374697`)
 - 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages` 두 줄로 반영합니다.
 - 저장 키: `lvupbc_locker_v23`
-- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v23` (모바일·카카오톡 인앱 브라우저에서 새 코드·가격표 즉시 반영)
+- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v232` (v2.3.2)
+
+## v2.3.2 핫픽스 (2026-12-23)
+
+- **트레이닝 칩**: `의류 상의` 줄에 `풀오버 / 바람막이 / 야구잠바 / 트레이닝 / 유니폼` 5칩. `assets/gear/gear-tracksuit-front.png`·`gear-tracksuit-back.png`(1024×1536 RGBA)를 `GEAR_FILES.tracksuit = 'tracksuit'` · `GEAR_NAMES.tracksuit = '트레이닝'` · `GEAR_Z.tracksuit = 29`(풀오버 30 바로 아래, 스파이크 20 위)로 등록. 칩을 누르면 상·하의 일체형 트레이닝 레이어가 앞면·뒷면 모두 착용됩니다.
+  - A팀은 `tracksuit_top/bottom`이 없어 칩이 보이지 않습니다(유니폼만). B·C팀은 기본 포함이라 칩이 보이고, 우리팀은 기본 포함(10종) 상태에서 바로 착용됩니다. 우리팀에서 7탭으로 `tracksuit_top/bottom`을 OFF하면 탭 시 두 품목이 쌍으로 `예시 착용`(`+@ +150,000원`)됩니다.
+  - 360px에서 5칩이 한 줄에 들어가도록 `.outerbar` gap 4px·padding 0 8px, `.outerchip` 10.5px·padding 0 7px로 조정(칩 줄 내부 가로 스크롤 0, 락커 `#lkOuter` 포함).
+  - B·C팀이 트레이닝을 착용하면 `TEAM B/C` 가슴 패치는 겹쳐 그리지 않습니다(트레이닝 레이어 위에는 패치 없음).
+  - 슬라이딩 장갑이 함께 착용되면 모드와 관계없이 배팅장갑을 왼쪽 절반만 남깁니다(`clip-left`).
+- **전체 모드 `computeWear()` 버그 수정**: `전체` 모드에서도 착용(worn) 중인 `elbow·leg·sliding·batglove·glove·bat·shoes·backpack` 레이어를 모두 아바타에 즉시 마운트합니다. 타자 헬멧은 우리팀에서 `예시 착용`으로 직접 켰을 때만 모자 대신 표시하고, A/B/C 기본 전체 모드는 모자를 유지합니다(헬멧 강제 없음).
+- 검증: `work/lvupbc-tests/check_v232.py local` → **81 / 81 PASS** · `check_v232.py live` → **72 / 72 PASS**(정적 9항목은 로컬 전용) · v2.3.1 7탭 회귀(`check_v231.py` 태그만 v232로 치환) → **31 / 31 PASS**. 콘솔 에러 0 · 360px 가로 오버플로 0 · 5칩 줄 내부 스크롤 0.
+- 라이브 스크린샷: `downloads/lvupbc-v2-3-2-tracksuit-360.png`, `downloads/lvupbc-v2-3-2-all-wear-360.png`
 
 ## v2.3 핵심 변경
 
@@ -63,7 +74,7 @@ index.html        인트로 · 스쿼드(99번 유망주) · 개인 쇼룸 · �
 css/style.css     팀 테마(--t-*) · 전체 23종 그리드(.allbar/.aitem) · 락커(.tile.inc/.tile.exc) · 모달 · 투표 · 얼굴 · ADMIN · helper bar
 js/data.js        23품목·가격 · 4팀 기본 included(B 20종) · 부상 예방체크 가중치(BASE 290·WARN 42) · VOTE_TITLES · 문구
 js/app.js         S.included(4팀) · 7/8탭 비밀 제스처 · 해시 히스토리 · 23종 그리드 · 동적 투표/비교 · 얼굴 · ADMIN · 카드 저장
-assets/           avatar-front/back.png (1024×1536) · gear 17종 · icons 22종(512×512) · face-mask/guide · locker-room-blue/wood · favicon
+assets/           avatar-front/back.png (1024×1536) · gear 19종 · icons 22종(512×512) · face-mask/guide · locker-room-blue/wood · favicon
 ```
 
 ## 검증
