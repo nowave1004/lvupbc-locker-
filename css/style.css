@@ -1,8 +1,8 @@
-/* LVUPBC Locker Room v2.2 — full-size showroom lobby (360×800 first)
+/* LVUPBC Locker Room v2.3 — full-size showroom lobby (360×800 first)
    · 4 teams: team-a (#475569) / team-b (#0d9488) / team-c (#13203d + gold) / team-our (#2563eb)
    · modes 전체·타자·수비 · clothing top chips (풀오버/바람막이/야구잠바/유니폼) · locker drawer (Excel tabs + 3-col app grid)
-   · 실시간 부상체크 status bar · coral = 기본 미포함(미리보기 가능 · 금액 미반영) · helper bar
-   · item detail modal · soft word-break: keep-all everywhere */
+   · 실시간 부상 예방체크 status bar · 전체 23종 아이콘 그리드 · 적색 배경 = 미포함 아이템 · helper bar
+   · item detail modal (view-only) · soft word-break: keep-all everywhere */
 :root { --coral: #D06A5D; }
 
 :root {
@@ -284,7 +284,7 @@ body.team-c .stageWrap .pillbtn.flip .fv.on { color: #fcd366; }
 body.team-c .stageWrap .pillbtn.flip .fv { color: #8d7b52; }
 body.team-c .stageWrap .pillbtn.flip .sl { color: #6d6040; }
 
-/* Real-time weighted 부상체크 status bar */
+/* Real-time weighted 부상 예방체크 status bar */
 .safetybar { flex: 0 0 auto; margin: 0 10px 6px; padding: 6px 10px 5px; border-radius: 14px; background: rgba(255,255,255,.94); border: 1.5px solid var(--t-stroke); box-shadow: 0 6px 14px rgba(10,25,60,.12); }
 .sbar-row { display: flex; align-items: center; gap: 6px; }
 .sbar-lab { font-size: 10.5px; font-weight: 900; color: #41598a; white-space: nowrap; }
@@ -348,6 +348,29 @@ body.team-c .sc-box { background: rgba(12,22,48,.92); border-color: rgba(212,161
 .showcase.mini .sc-box img { width: 48px; height: 48px; }
 .showcase.mini .sc-label { font-size: 9.5px; padding: 2px 6px; }
 
+/* ── 전체 탭 23종 아이콘 인디케이터 (포함 = 컬러 · 미포함 = 흐림 · 우리팀 예시 착용 = 적색 링) ── */
+.allbar { flex: 0 0 auto; margin: 0 10px 6px; padding: 5px 7px 6px; border-radius: 14px; background: rgba(255,255,255,.94); border: 1.5px solid var(--t-stroke); box-shadow: 0 6px 14px rgba(10,25,60,.12); }
+.allbar[hidden] { display: none; }
+.allbar-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 4px; }
+.allbar-head b { font-size: 10.5px; font-weight: 900; color: var(--t-dark); white-space: nowrap; }
+.allbar-legend { font-size: 9px; font-weight: 800; color: #64748f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.allgrid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.aitem { position: relative; height: 36px; padding: 2px; border-radius: 10px; border: 1.5px solid #dbe6f5; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; transition: transform .08s ease, background .15s, border-color .15s; }
+.aitem:active { transform: scale(.94); }
+.aitem img { width: 29px; height: 29px; object-fit: contain; display: block; pointer-events: none; -webkit-user-drag: none; }
+.aitem.inc { background: linear-gradient(180deg, var(--t-tint), var(--t-soft)); border-color: var(--t-main); }
+.aitem.inc img { opacity: 1; filter: none; }
+.aitem.exc { background: rgba(208,106,93,.09); border-color: rgba(208,106,93,.30); }
+.aitem.exc img { opacity: .34; filter: grayscale(.55) saturate(.5); }
+.aitem.pv { background: rgba(208,106,93,.20); border-color: #D06A5D; box-shadow: 0 0 0 2px rgba(208,106,93,.25); }
+.aitem.pv img { opacity: 1; filter: none; }
+.pvtag { position: absolute; right: 1px; top: 1px; font-style: normal; font-size: 6.5px; font-weight: 900; line-height: 1; padding: 1px 2px; border-radius: 4px; background: #D06A5D; color: #fff; }
+body.team-c .allbar { background: linear-gradient(160deg, #101d41, #0a142f); border-color: rgba(212,161,62,.65); }
+body.team-c .allbar-head b { color: #fcd366; }
+body.team-c .allbar-legend { color: #cdb98a; }
+body.team-c .aitem.inc { background: rgba(252,211,102,.16); border-color: #d4a13e; }
+body.team-c .aitem.exc { background: rgba(208,106,93,.12); border-color: rgba(208,106,93,.32); }
+
 /* Bottom compact summary card */
 .summary {
   flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
@@ -357,9 +380,12 @@ body.team-c .sc-box { background: rgba(12,22,48,.92); border-color: rgba(212,161
 }
 .sumtxt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .sumtxt > span { font-size: 10.5px; font-weight: 800; color: #64748f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sumline { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.sumline { display: flex; align-items: baseline; gap: 5px; min-width: 0; flex-wrap: wrap; row-gap: 0; }
 .sumline b { font-size: 21px; font-weight: 900; color: var(--t-dark); letter-spacing: -.6px; white-space: nowrap; line-height: 1.15; }
 .sumline em { font-style: normal; font-size: 10px; font-weight: 800; color: #7c8ba6; white-space: nowrap; }
+.summary.has-preview .sumline b { font-size: 18px; }
+.summary.has-preview .sumline em { color: #9a4a3f; font-size: 10.5px; font-weight: 900; }
+body.team-c .summary.has-preview .sumline em { color: #f5c98a; }
 .cmpbtn { flex: 0 0 auto; height: 42px; padding: 0 11px; border-radius: 14px; border: 1.5px solid var(--t-stroke); background: var(--t-soft); color: var(--t-dark); font-weight: 900; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .cmpbtn:active { transform: scale(.96); }
 body.team-c .summary { background: linear-gradient(160deg, #101d41, #0a142f); border-color: rgba(212,161,62,.65); }
@@ -449,14 +475,14 @@ body.team-c .xltab.on { border-color: #d4a13e; }
 .tile.on, .tile.inc { border-color: var(--t-main); background: var(--t-tint); box-shadow: 0 4px 12px rgba(20,50,120,.10); }
 body.team-c .tile.on, body.team-c .tile.inc { border-color: #d4a13e; }
 .tile.off { background: #f7f9fc; border-color: #e3e9f3; }
-/* 연한 코랄색 칸 = 기본 미포함(미리보기 가능 · 금액 미반영) */
+/* 적색 배경 = 미포함 아이템 표기 (기본 적용 OFF → 흐림/적색) */
 .tile.coral { background: rgba(208,106,93,0.12); border-color: rgba(208,106,93,0.38); }
 .tile.coral .tstat { background: rgba(208,106,93,.88); color: #fff; }
 .tile.coral .tprice { color: #9a4a3f; }
 .tile.coral.on { background: rgba(208,106,93,0.22); border-color: #D06A5D; box-shadow: 0 4px 12px rgba(208,106,93,.22); }
 .tile.coral.on .tstat { background: #D06A5D; color: #fff; }
 .tile.exc { background: rgba(208,106,93,0.10); border-color: rgba(208,106,93,0.38); }
-.tile.exc .ticon img { opacity: .45; }
+.tile.exc .ticon img { opacity: .45; filter: saturate(.5); }
 .tile.exc .tname, .tile.exc .tsub, .tile.exc .tprice { opacity: .58; }
 .tile.exc .tbadge { opacity: .5; }
 .tile.exc .tstat { background: rgba(208,106,93,.20); color: #9a4a3f; }
@@ -482,6 +508,7 @@ body.team-c .tile.inc .tstat, body.team-c .tile.on .tstat { background: linear-g
 .tsrow p { margin: 0; flex: 1 1 auto; min-width: 0; word-break: keep-all; }
 .tslab { flex: 0 0 auto; font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 999px; white-space: nowrap; margin-top: 1px; }
 .tslab.safe { background: #fff3d6; color: #8a5a0a; border: 1px solid #f2d79d; }
+.tslab.comp { background: #e8f1ff; color: #1d4ed8; border: 1px solid #c5d9fb; }
 .tslab.pros { background: #e3f8ee; color: #0f7a54; border: 1px solid #b5ead3; }
 .tslab.cons { background: #ffece6; color: #b2401c; border: 1px solid #fbc9b8; }
 
@@ -541,6 +568,8 @@ body.team-c .item-hero { color: #f5e6bf; border-bottom: 2px solid rgba(212,161,6
 .oursum-rows b { font-size: 12px; font-weight: 900; color: var(--navy); white-space: nowrap; }
 .oursum-reason { margin: 6px 0 0; font-size: 10px; font-weight: 800; color: #9a4a3f; line-height: 1.35; word-break: keep-all; }
 .oursum-preview { margin: 4px 0 0; font-size: 10px; font-weight: 800; color: #9a4a3f; line-height: 1.35; word-break: keep-all; }
+.oursum-comp { margin: 5px 0 0; font-size: 10px; font-weight: 700; color: #41598a; line-height: 1.4; word-break: keep-all; }
+.oursum-comp b { font-weight: 900; color: var(--t-dark); margin-right: 3px; }
 .oursum-safety { margin-top: 5px; display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 900; color: var(--t-dark); }
 .oursum-safety span { font-size: 9px; color: #7183a1; }
 .oursum-safety.very b { color: #0f9d6b; }
@@ -555,6 +584,7 @@ body.team-c .item-hero { color: #f5e6bf; border-bottom: 2px solid rgba(212,161,6
 .cmp-card i { font-style: normal; font-size: 8.5px; font-weight: 800; color: #64748f; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .cmp-card span { font-size: 11px; font-weight: 900; color: #1652d8; white-space: nowrap; }
 .cmp-card em { font-style: normal; font-size: 8.5px; font-weight: 700; color: #7c8ba6; line-height: 1.25; word-break: keep-all; }
+.cmp-card em.cmp-desc { color: #41598a; font-weight: 800; }
 .cmp-card u { text-decoration: none; font-size: 7.5px; font-weight: 900; padding: 2px 4px; border-radius: 8px; color: #fff; background: #64748b; margin-top: 2px; white-space: normal; line-height: 1.25; text-align: center; max-width: 100%; }
 .cmp-card u.very { background: #0f9d6b; }
 .cmp-card u.safe { background: #0d9488; }
@@ -677,6 +707,7 @@ body.team-c .item-hero { color: #f5e6bf; border-bottom: 2px solid rgba(212,161,6
   #scr-personal { align-items: center; }
   .phead { width: min(720px, 100%); border-radius: 0 0 20px 20px; margin: 0 auto; }
   .stageWrap { width: min(720px, 100%); }
+  .allbar { width: min(720px, 100%); margin-left: auto; margin-right: auto; }
   .summary { width: min(720px, 100%); margin-left: auto; margin-right: auto; }
   .showcase { top: 70px; }
   .show-left { left: 12%; }

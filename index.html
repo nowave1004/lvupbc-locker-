@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LVUPBC · 우리 팀 라커룸</title>
-<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 v2.2 — 3D 장비 착용, 전체·타자·수비 모드, 실시간 부상체크 상태창, 4팀(A/B/C/우리팀) 락커 비교와 익명 투표">
+<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 v2.3 — 3D 장비 착용, 전체·타자·수비 모드, 실시간 부상 예방체크 상태창, 4팀(A/B/C/우리팀) 락커 비교와 익명 투표">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261223-v23">
 </head>
 <body class="bg-blue team-our">
 
@@ -39,7 +39,7 @@
       <h1>우리 팀 라커룸</h1>
       <p class="intro-sub">3D 장비 입혀 보기 · 전체·타자·수비 모드<br>4팀 락커 비교와 익명 투표까지 한 곳에서</p>
       <button id="btnEnter" type="button" class="btn primary big">웅상 LVUPBC 입장</button>
-      <p class="intro-foot">프로토타입 v2.2 · 얼굴 사진은 이 기기에서만 처리돼요</p>
+      <p class="intro-foot">프로토타입 v2.3 · 얼굴 사진은 이 기기에서만 처리돼요</p>
     </div>
   </section>
 
@@ -59,7 +59,7 @@
     <div class="squad-scroll" id="squadScroll">
       <p class="squad-lead">라커룸에 입장해 장비를 입혀 보세요.</p>
       <div id="squadGrid" class="squad-grid"></div>
-      <p class="note small">프로토타입 v2.2 (현재 기기 저장 · 추후 실시간 공유 연결)</p>
+      <p class="note small">프로토타입 v2.3 (현재 기기 저장 · 추후 실시간 공유 연결)</p>
     </div>
   </section>
 
@@ -78,7 +78,7 @@
         <button type="button" class="corrbtn" id="btnPrevTeam" aria-label="이전 팀 라커룸으로 이동">◀</button>
         <div class="corrbadge" id="corrBadge" aria-live="polite">
           <b id="corrMain">2 / 4 · 우리팀 LVUPBC</b>
-          <span id="corrSub">유니폼 중간값 + 선택 품목 실시간 합산</span>
+          <span id="corrSub">10종 · 839,000원</span>
         </div>
         <button type="button" class="corrbtn" id="btnNextTeam" aria-label="다음 팀 라커룸으로 이동">▶</button>
       </nav>
@@ -105,10 +105,19 @@
       <button type="button" class="lockerbtn" id="btnLocker" aria-label="락커 열기"><span aria-hidden="true">🚪</span><b>락커</b></button>
     </section>
 
-    <!-- Real-time weighted 부상체크 status bar -->
+    <!-- 전체 탭: 23종 아이콘 인디케이터 (포함 = 컬러 · 미포함 = 흐림 · 우리팀은 탭으로 예시 착용) -->
+    <section class="allbar" id="allBar" aria-label="전체 아이템 23종">
+      <div class="allbar-head">
+        <b>전체 아이템 23종</b>
+        <span class="allbar-legend" id="allLegend"></span>
+      </div>
+      <div class="allgrid" id="allGrid"></div>
+    </section>
+
+    <!-- Real-time weighted 부상 예방체크 status bar -->
     <section class="safetybar" id="safetyBar" aria-live="polite" data-safety-pct="" data-safety-grade="">
       <div class="sbar-row">
-        <span class="sbar-lab">부상체크</span>
+        <span class="sbar-lab">부상 예방체크</span>
         <span class="sbar-grade warn" id="safetyGrade">경고</span>
         <b class="sbar-pct" id="safetyPct">61.5%</b>
         <div class="sbar-gauge" aria-hidden="true"><i id="safetyFill"></i></div>
@@ -119,7 +128,7 @@
     <footer class="summary" id="summaryBar">
       <div class="sumtxt">
         <span id="sumKicker">우리팀 LVUPBC · 기본 유니폼 · 전체 장비</span>
-        <div class="sumline"><b id="sumMain">0원</b><em id="sumSub">기본 10종 · 중간가 합산</em></div>
+        <div class="sumline"><b id="sumMain">기본 839,000원</b><em id="sumSub">10종</em></div>
       </div>
       <button type="button" class="cmpbtn" id="btnCompare">비교 · 투표</button>
     </footer>
@@ -131,7 +140,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="hiddenFile" accept="image/*" hidden>
 
-<script src="js/data.js"></script>
-<script src="js/app.js"></script>
+<script src="js/data.js?v=20261223-v23"></script>
+<script src="js/app.js?v=20261223-v23"></script>
 </body>
 </html>
