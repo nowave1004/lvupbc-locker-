@@ -1,16 +1,18 @@
-/* LVUPBC Locker Room v2.1 — full-size showroom lobby
-   · 4 teams (A팀 LOW / B팀 MIDDLE / C팀 HIGH / 우리팀 LVUPBC) with ◀ ▶ corridor tour
-   · modes 전체 / 타자 / 수비 · outerwear priority chips · chest TEAM patch (A/B/C)
-   · locker drawer: Excel 4 tabs + 3-col app-icon grid · our team 1-tap wear / 2-tap detail
+/* LVUPBC Locker Room v2.2 — full-size showroom lobby
+   · corridor left→right: A팀 (LOW·취미반) ← 우리팀 LVUPBC (default) → B팀 (MIDDLE·정식시합 참가팀) → C팀 (HIGH·전국 상위팀)
+   · modes 전체 / 타자 / 수비 (수비=모자, 타자=헬멧) · clothing top chips (풀오버/바람막이/야구잠바/유니폼) on all 3 modes
+   · 실시간 가중치 부상체크 status bar (B팀=100% SAFE · C팀>100% VERY SAFE · 우리팀 경고 · A팀 위험)
+   · locker: Excel 4 tabs + 3-col app-icon grid · coral = 기본 미포함(미리보기 가능 · 금액 미반영)
    · item detail modal · vote/compare sheet · face studio · ADMIN · card save
-   100% client-side · localStorage (lvupbc_locker_v21) */
+   · history/popstate: Android/browser 뒤로가기 closes only the topmost layer
+   100% client-side · localStorage (lvupbc_locker_v22) */
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'lvupbc_locker_v21';
+  var STORAGE_KEY = 'lvupbc_locker_v22';
   var S = null;
   var adminPreview = null;
-  var modalType = null;          // layer 1 type: locker | vote | admin | face | pin | add | confirm-reset
+  var modalType = null;          // layer 1 type: locker | vote | admin | face | pin | confirm-reset
   var layer2Type = null;         // layer 2 type: item | delpin | edit | del
   var editCtx = null;
   var popId = null;
@@ -19,6 +21,11 @@
   var uidN = 0;
   var pendingTileTimer = null;
   var pendingTileId = null;
+
+  // history back-stack for layers (Android / browser back closes only the topmost layer)
+  var histStack = [];            // [{ token, layer }]
+  var histSeq = 0;
+  var closingFromPop = false;
 
   // face studio working vars
   var facePhoto = null;
@@ -42,6 +49,7 @@
   function r2(n) { return Math.round(n * 100) / 100; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function pad2(n) { return String(n).padStart(2, '0'); }
+  function fmtPct(p) { return (p % 1 === 0 ? String(p) : p.toFixed(1)) + '%'; }
 
   var toastTimer = null;
   function toast(msg) {
@@ -79,55 +87,62 @@
   }
 
   // ───────────────────────── state ─────────────────────────
-  function defaultActive() {
-    var m = {}; LV.ITEMS.forEach(function (it) { m[it.id] = true; }); return m;
-  }
-  function defaultSelected() {
-    var m = {}; LV.ITEMS.forEach(function (it) { m[it.id] = true; }); return m;
-  }
-
   function loadState() {
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { raw = null; }
     if (!raw || typeof raw !== 'object') raw = {};
     var st = clone(LV.DEFAULTS);
-    Object.keys(raw).forEach(function (k) { if (k !== 'active' && k !== 'selected') st[k] = raw[k]; });
 
-    if (!Array.isArray(st.players) || !st.players.length) st.players = clone(LV.DEFAULTS.players);
-    st.players = st.players.filter(function (p) { return p && typeof p === 'object'; }).map(function (p, i) {
-      return { id: String(p.id || ('p' + (i + 1))), name: String(p.name || '선수'), number: String(p.number == null ? (i + 1) : p.number), face: p.face || null };
-    });
-    if (!st.players.length) st.players = clone(LV.DEFAULTS.players);
-    if (!st.players.some(function (p) { return p.id === st.activePlayer; })) st.activePlayer = st.players[0].id;
-    if (st.bg !== 'blue' && st.bg !== 'wood') st.bg = 'blue';
-    if (st.view !== 'front' && st.view !== 'back') st.view = 'front';
-    if (LV.TEAM_ORDER.indexOf(st.tab) < 0) st.tab = 'our';
-    if (['all', 'batter', 'defense'].indexOf(st.mode) < 0) st.mode = 'all';
-    if (!LV.catById(st.cat)) st.cat = 'basic';
-    st.topByTeam = (st.topByTeam && typeof st.topByTeam === 'object') ? st.topByTeam : {};
+    // single clean default locker (#99 유망주) — stale extra test players are dropped, only face is kept
+    var keepFace = (Array.isArray(raw.players) && raw.players[0] && typeof raw.players[0].face === 'string') ? raw.players[0].face : null;
+    st.players = [{ id: 'p1', name: '유망주', number: '99', face: keepFace }];
+    st.activePlayer = 'p1';
+
+    if (raw.bg === 'blue' || raw.bg === 'wood') st.bg = raw.bg;
+    if (raw.view === 'front' || raw.view === 'back') st.view = raw.view;
+    if (LV.TEAM_ORDER.indexOf(raw.tab) < 0) st.tab = 'our';
+    if (['all', 'batter', 'defense'].indexOf(raw.mode) < 0) st.mode = 'all';
+    if (!LV.catById(raw.cat)) st.cat = 'basic';
+    st.topByTeam = (raw.topByTeam && typeof raw.topByTeam === 'object') ? raw.topByTeam : {};
     ['a', 'b', 'c', 'our'].forEach(function (tid) {
       var v = st.topByTeam[tid];
-      if (v && ['windbreaker', 'pullover', 'jacket'].indexOf(v) < 0) delete st.topByTeam[tid];
+      if (v && ['none', 'windbreaker', 'pullover', 'jacket'].indexOf(v) < 0) delete st.topByTeam[tid];
     });
-    st.slideOn = st.slideOn !== false;
-    if (!/^\d{4}$/.test(String(st.adminPin || ''))) st.adminPin = '0000';
-    if (!Array.isArray(st.votes) || st.votes.length !== 4) st.votes = [0, 0, 0, 0];
+    st.slideOn = raw.slideOn !== false;
+    if (!/^\d{4}$/.test(String(raw.adminPin || ''))) st.adminPin = '0000';
+    if (!Array.isArray(raw.votes) || raw.votes.length !== 4) st.votes = [0, 0, 0, 0];
     st.votes = st.votes.map(function (n) { return Math.max(0, parseInt(n, 10) || 0); });
-    if (typeof st.myVote !== 'number' || st.myVote < 0 || st.myVote > 3) st.myVote = null;
-    if (!Array.isArray(st.board)) st.board = [];
-    st.board = st.board.filter(function (c) { return c && typeof c.text === 'string'; });
+    if (typeof raw.myVote !== 'number' || raw.myVote < 0 || raw.myVote > 3) st.myVote = null; else st.myVote = raw.myVote;
+    var rawBoard = Array.isArray(raw.board) ? raw.board : [];
+    st.board = rawBoard.filter(function (c) { return c && typeof c.text === 'string'; });
+    st.helperDismissed = raw.helperDismissed === true;
+
+    // our team: default bundle selection (default ON set) + coral preview toggles
+    st.selected = LV.defaultOurSelected();
+    if (raw.selected && typeof raw.selected === 'object') {
+      LV.ITEMS.forEach(function (it) {
+        if (LV.isDefaultOur(it.id) && typeof raw.selected[it.id] === 'boolean') st.selected[it.id] = raw.selected[it.id];
+      });
+    }
+    st.preview = LV.emptyPreview();
+    if (raw.preview && typeof raw.preview === 'object') {
+      LV.ITEMS.forEach(function (it) {
+        if (!LV.isDefaultOur(it.id) && raw.preview[it.id] === true) st.preview[it.id] = true;
+      });
+    }
+    st.active = LV.emptyActive();
+    if (raw.active && typeof raw.active === 'object') {
+      LV.ITEMS.forEach(function (it) { if (typeof raw.active[it.id] === 'boolean') st.active[it.id] = raw.active[it.id]; });
+    }
     st.gear = (raw.gear && typeof raw.gear === 'object') ? raw.gear : {};
     Object.keys(st.gear).forEach(function (id) {
       var g = st.gear[id];
-      if (!g || typeof g.img !== 'string' || !g.img) { delete st.gear[id]; return; }
+      if (!g || typeof g.img !== 'string' || !g.img || !LV.byId(id)) { delete st.gear[id]; return; }
       g.scale = (typeof g.scale === 'number' && g.scale > 0) ? g.scale : 1;
       g.ox = typeof g.ox === 'number' ? g.ox : 0;
       g.oy = typeof g.oy === 'number' ? g.oy : 0;
       g.iw = g.iw || 1; g.ih = g.ih || 1;
     });
-
-    st.active = Object.assign(defaultActive(), (raw.active && typeof raw.active === 'object') ? raw.active : {});
-    st.selected = Object.assign(defaultSelected(), (raw.selected && typeof raw.selected === 'object') ? raw.selected : {});
     return st;
   }
 
@@ -138,13 +153,100 @@
       if (!saveWarned) { saveWarned = true; toast('기기 저장 공간이 부족해요. 이미지를 줄이거나 정리해 주세요.'); }
     }
   }
-  function currentPlayer() {
-    for (var i = 0; i < S.players.length; i++) if (S.players[i].id === S.activePlayer) return S.players[i];
-    S.activePlayer = S.players[0].id; return S.players[0];
+  function currentPlayer() { return S.players[0]; }
+
+  // ───────────────────────── team / bundle helpers ─────────────────────────
+  function isOurTab(tabId) {
+    var t = LV.teamById(tabId || S.tab);
+    return !!(t && !t.included);
   }
-  function playerById(id) {
-    for (var i = 0; i < S.players.length; i++) if (S.players[i].id === id) return S.players[i];
+  /* 우리팀: 아바타에 실제로 입혀진 품목 (기본 ON + 체험 착용 ON), 관리자 활성만 */
+  function ourWornList() {
+    var out = [];
+    LV.ITEMS.forEach(function (it) {
+      if (S.active[it.id] === false) return;
+      if (LV.isDefaultOur(it.id)) { if (S.selected[it.id]) out.push(it.id); }
+      else if (S.preview[it.id]) out.push(it.id);
+    });
+    return out;
+  }
+  /* 우리팀: 기본 합계(금액)에 반영되는 품목 (기본 ON만 · 체험 착용은 미반영) */
+  function ourPricedList() {
+    var out = [];
+    LV.ITEMS.forEach(function (it) {
+      if (S.active[it.id] === false) return;
+      if (LV.isDefaultOur(it.id) && S.selected[it.id]) out.push(it.id);
+    });
+    return out;
+  }
+  /* 우리팀: 체험 착용 중인 연한 코랄(기본 미포함) 품목 */
+  function ourPreviewList() {
+    var out = [];
+    LV.ITEMS.forEach(function (it) {
+      if (S.active[it.id] === false) return;
+      if (!LV.isDefaultOur(it.id) && S.preview[it.id]) out.push(it.id);
+    });
+    return out;
+  }
+  function teamIncluded(tabId) {
+    var t = LV.teamById(tabId || S.tab);
+    if (!t) return [];
+    if (t.included) return t.included.slice();
+    return ourWornList();
+  }
+  function teamTotal(tabId) {
+    var t = LV.teamById(tabId || S.tab);
+    if (!t) return 0;
+    if (t.included) return t.total;
+    return ourPricedList().reduce(function (a, id) { return a + LV.byId(id).avg; }, 0);
+  }
+  function safetyOf(tabId) {
+    var ids = teamIncluded(tabId || S.tab);
+    var pts = LV.safetyPoints(ids);
+    var pct = LV.safetyPct(ids);
+    return { pts: pts, pct: pct, grade: LV.safetyGrade(pct) };
+  }
+  function currentTopOuter(tabId, inc) {
+    tabId = tabId || S.tab;
+    inc = inc || teamIncluded(tabId);
+    var t = LV.teamById(tabId);
+    var chosen = S.topByTeam ? S.topByTeam[tabId] : null;
+    if (chosen === 'none') return null;
+    if (chosen && inc.indexOf(chosen) >= 0) return chosen;
+    if (t && t.defaultTop && t.defaultTop !== 'none' && inc.indexOf(t.defaultTop) >= 0) return t.defaultTop;
+    var cands = ['pullover', 'windbreaker', 'jacket'];
+    for (var i = 0; i < cands.length; i++) if (inc.indexOf(cands[i]) >= 0) return cands[i];
     return null;
+  }
+  function computeWear(tabId) {
+    tabId = tabId || S.tab;
+    var inc = teamIncluded(tabId);
+    function has(id) { return inc.indexOf(id) >= 0; }
+    var top = currentTopOuter(tabId, inc);
+    var wear = {};
+    if (has('shoes')) wear.shoes = true;
+    if (has('backpack') && S.mode === 'all') wear.backpack = true;   /* 백팩은 전체 모드에서만 착용 표시 */
+    if (top) wear[top] = true;
+    if (S.mode === 'all') {
+      if (has('batglove')) wear.batglove = true;
+    } else if (S.mode === 'batter') {
+      ['batglove', 'elbow', 'leg'].forEach(function (id) { if (has(id)) wear[id] = true; });
+      if (has('helmet')) wear.helmet = true;                          /* 타자 모드 기본 = 타자 헬멧 */
+      else if (has('hat')) wear.hat = true;
+      if (has('sliding') && S.slideOn) wear.sliding = true;
+    } else {
+      if (has('glove')) wear.glove = true;
+      if (has('hat')) wear.hat = true;                                /* 수비 모드 기본 = 모자 */
+    }
+    Object.keys(S.gear || {}).forEach(function (id) {
+      if (has(id) && S.gear[id] && S.gear[id].img) wear[id] = true;
+    });
+    return { inc: inc, top: top, wear: wear };
+  }
+  function modeVisible(it) {
+    if (S.mode === 'all') return true;
+    if (S.mode === 'batter') return it.tag === 'batter';
+    return it.tag === 'defense';
   }
 
   // ───────────────────────── background, tone & screens ─────────────────────────
@@ -287,81 +389,24 @@
     }
 
     layers.sort(function (a, b) { return a.z - b.z; });
-    var label = '#' + player.number + ' ' + player.name + ' ' + (view === 'front' ? '앞면' : '뒷면') + ' 아바타';
+    var label = player.number + '번 ' + player.name + ' ' + (view === 'front' ? '앞면' : '뒷면') + ' 아바타';
     return '<div class="stage-inner" role="img" aria-label="' + esc(label) + '" data-view="' + view + '" data-uid="' + uid + '">' +
       layers.map(function (l) { return l.html; }).join('') + '</div>';
   }
 
-  // ───────────────────────── team / mode / wear logic ─────────────────────────
-  function teamIncluded(tabId) {
-    var t = LV.teamById(tabId || S.tab);
-    if (!t) return [];
-    if (t.included) return t.included.slice();
-    var out = [];
-    LV.ITEMS.forEach(function (it) {
-      if (S.active[it.id] !== false && S.selected[it.id]) out.push(it.id);
-    });
-    return out;
-  }
-  function currentTopOuter(tabId, inc) {
-    tabId = tabId || S.tab;
-    inc = inc || teamIncluded(tabId);
-    var cands = ['windbreaker', 'pullover', 'jacket'];
-    var chosen = S.topByTeam ? S.topByTeam[tabId] : null;
-    if (chosen && inc.indexOf(chosen) >= 0) return chosen;
-    var t = LV.teamById(tabId);
-    if (t && t.defaultTop && inc.indexOf(t.defaultTop) >= 0) return t.defaultTop;
-    for (var i = 0; i < cands.length; i++) if (inc.indexOf(cands[i]) >= 0) return cands[i];
-    return null;
-  }
-  function computeWear(tabId) {
-    tabId = tabId || S.tab;
-    var inc = teamIncluded(tabId);
-    function has(id) { return inc.indexOf(id) >= 0; }
-    var top = currentTopOuter(tabId, inc);
-    var wear = {};
-    if (has('shoes')) wear.shoes = true;
-    if (has('backpack')) wear.backpack = true;
-    if (top) wear[top] = true;
-    if (S.mode === 'all') {
-      if (has('batglove')) wear.batglove = true;
-    } else if (S.mode === 'batter') {
-      ['batglove', 'helmet', 'elbow', 'leg'].forEach(function (id) { if (has(id)) wear[id] = true; });
-      if (has('sliding') && S.slideOn) wear.sliding = true;
-    } else {
-      if (has('glove')) wear.glove = true;
-    }
-    Object.keys(S.gear || {}).forEach(function (id) {
-      if (has(id) && S.gear[id] && S.gear[id].img) wear[id] = true;
-    });
-    return { inc: inc, top: top, wear: wear };
-  }
-  function modeVisible(it) {
-    if (S.mode === 'all') return true;
-    if (S.mode === 'batter') return it.tag === 'batter';
-    return it.tag === 'defense';
-  }
-
-  // ───────────────────────── squad locker ─────────────────────────
+  // ───────────────────────── squad locker (single default locker) ─────────────────────────
   function renderSquad() {
-    var html = '';
-    S.players.forEach(function (p) {
-      html += '<button type="button" class="locker-card' + (popId === p.id ? ' pop' : '') + '" data-player="' + esc(p.id) + '" aria-label="' + esc('#' + p.number + ' ' + p.name + ' 라커룸 열기') + '">' +
-        '<div class="mini"><div class="stage">' + stageHTML(p, 'front', null, { mini: true, noNumber: true, noPatch: true, noWear: true }) + '</div></div>' +
-        '<div class="meta"><span class="num">#' + esc(p.number) + '</span><span class="nm">' + esc(p.name) + '</span></div>' +
-        '</button>';
-    });
-    html += '<button type="button" class="locker-card add" data-add="1"><span class="plus">+</span><b>선수 추가</b></button>';
-    html += '<button type="button" class="locker-card empty" data-add="1"><span class="plus-ghost">+</span><span>빈 라커</span></button>';
-    html += '<button type="button" class="locker-card empty" data-add="1"><span class="plus-ghost">+</span><span>빈 라커</span></button>';
-    $('squadGrid').innerHTML = html;
+    var p = S.players[0];
+    $('squadGrid').innerHTML = '<button type="button" class="locker-card' + (popId === p.id ? ' pop' : '') + '" data-player="' + esc(p.id) + '" aria-label="' + esc(p.number + '번 ' + p.name + ' 라커룸 열기') + '">' +
+      '<div class="mini"><div class="stage">' + stageHTML(p, 'front', null, { mini: true, noNumber: true, noPatch: true, noWear: true }) + '</div></div>' +
+      '<div class="meta"><span class="num">' + esc(p.number) + '번</span><span class="nm">' + esc(p.name) + '</span></div>' +
+      '</button>';
     popId = null;
   }
 
   function openPlayer(id) {
-    var found = S.players.some(function (p) { return p.id === id; });
-    if (!found) return;
-    S.activePlayer = id; S.view = 'front';
+    if (!S.players.some(function (p) { return p.id === id; })) return;
+    S.activePlayer = 'p1'; S.view = 'front';
     save();
     showScreen('personal');
     renderPersonal();
@@ -370,7 +415,7 @@
   // ───────────────────────── personal showroom ─────────────────────────
   function renderPersonal() {
     var p = currentPlayer();
-    $('pBadge').innerHTML = '<span class="pn">#' + esc(p.number) + '</span><span class="pname">' + esc(p.name) + '</span>';
+    $('pBadge').innerHTML = '<span class="pn">' + esc(p.number) + '번</span><span class="pname">' + esc(p.name) + '</span>';
     updateFlipUI();
     renderAllShowroom();
     fitStage();
@@ -383,8 +428,10 @@
     renderOuterBar();
     renderShowcase();
     updateStage();
+    renderSafetyBar();
     renderSummary();
     updateFaceBtn();
+    placeFlipBtn();
   }
 
   function updateFlipUI() {
@@ -418,12 +465,38 @@
     if (W <= 0 || H <= 0) return;
     var h = Math.max(160, Math.min(H, W * 1.5));
     st.style.height = h + 'px';
+    placeFlipBtn();
+  }
+
+  /* 앞/뒤 flip button — placed on the RIGHT side of the avatar hat/head, clear of the right showcase column */
+  function placeFlipBtn() {
+    var wrap = $('stageWrap'), st = $('stage'), btn = $('btnFlip');
+    if (!wrap || !st || !btn) return;
+    var wr = wrap.getBoundingClientRect(), sr = st.getBoundingClientRect();
+    if (!wr.width || !sr.width) return;
+    var bw = btn.offsetWidth || 46;
+    // avatar cap/head right edge ≈ 63.7% of stage width
+    var headRight = (sr.left - wr.left) + sr.width * 0.637;
+    var maxRight = wr.width - 6;
+    var showR = $('showRight');
+    if (showR && showR.querySelector('.sc-card')) {
+      var rr = showR.getBoundingClientRect();
+      if (rr.width > 0) maxRight = Math.min(maxRight, (rr.left - wr.left) - 4);
+    }
+    var left = headRight + 5;
+    if (left + bw > maxRight) left = maxRight - bw;
+    if (left < 2) left = 2;
+    var top = (sr.top - wr.top) + sr.height * 0.105;
+    btn.style.left = Math.round(left) + 'px';
+    btn.style.top = Math.round(top) + 'px';
   }
 
   function renderCorridor() {
     var team = LV.teamById(S.tab);
-    var main = $('corrMain'); if (!main || !team) return;
-    main.textContent = team.order + ' / 4 · ' + team.label;
+    var main = $('corrMain'), sub = $('corrSub');
+    if (!main || !team) return;
+    main.textContent = team.order + ' / 4 · ' + team.labelFull;
+    if (sub) sub.textContent = team.basis;
   }
 
   function renderModeBar() {
@@ -434,15 +507,26 @@
     });
   }
 
-  function renderOuterBar() {
-    var bar = $('outerBar'); if (!bar) return;
+  /* 의류 상의(겉옷 우선 전환 칩): 풀오버 / 바람막이 / 야구잠바 / 유니폼 — 항상 전체 모드 탭과 무관하게 노출 */
+  function outerChipsHTML() {
+    var isOur = isOurTab(S.tab);
     var inc = teamIncluded(S.tab);
     var top = currentTopOuter(S.tab, inc);
-    var list = ['windbreaker', 'pullover', 'jacket'].filter(function (id) { return inc.indexOf(id) >= 0; });
-    bar.innerHTML = list.map(function (id) {
+    var list = ['pullover', 'windbreaker', 'jacket'].filter(function (id) {
+      return isOur ? (S.active[id] !== false) : (inc.indexOf(id) >= 0);
+    });
+    var html = '<span class="outerlab">의류 상의</span>';
+    list.forEach(function (id) {
       var on = id === top;
-      return '<button type="button" class="outerchip' + (on ? ' on' : '') + '" data-outer="' + id + '" aria-pressed="' + on + '">' + esc(LV.byId(id).name) + (on ? ' ✓' : '') + '</button>';
-    }).join('');
+      html += '<button type="button" class="outerchip' + (on ? ' on' : '') + '" data-outer="' + id + '" aria-pressed="' + on + '">' + esc(LV.byId(id).name) + (on ? ' ✓' : '') + '</button>';
+    });
+    var uniformOn = !top;
+    html += '<button type="button" class="outerchip' + (uniformOn ? ' on' : '') + '" data-outer="none" aria-pressed="' + uniformOn + '">유니폼' + (uniformOn ? ' ✓' : '') + '</button>';
+    return html;
+  }
+  function renderOuterBar() {
+    var bar = $('outerBar'); if (!bar) return;
+    bar.innerHTML = outerChipsHTML();
   }
 
   function renderShowcase() {
@@ -480,6 +564,18 @@
     l.classList.toggle('mini', mini); r.classList.toggle('mini', mini);
     l.innerHTML = left.map(cardHTML).join('');
     r.innerHTML = right.map(cardHTML).join('');
+    placeFlipBtn();
+  }
+
+  function renderSafetyBar() {
+    var bar = $('safetyBar'); if (!bar) return;
+    var sf = safetyOf(S.tab);
+    bar.dataset.safetyPct = String(sf.pct);
+    bar.dataset.safetyGrade = sf.grade.key;
+    var g = $('safetyGrade'); if (g) { g.textContent = sf.grade.label; g.className = 'sbar-grade ' + sf.grade.key; }
+    var p = $('safetyPct'); if (p) p.textContent = fmtPct(sf.pct);
+    var fill = $('safetyFill'); if (fill) { fill.style.width = Math.max(4, Math.min(100, sf.pct)) + '%'; fill.className = 'sf-' + sf.grade.key; }
+    var note = $('safetyNote'); if (note) note.textContent = LV.COPY.safetyNote;
   }
 
   function renderSummary() {
@@ -489,9 +585,14 @@
     var topName = top ? LV.byId(top).name : '기본 유니폼';
     var modeLabel = { all: '전체 장비', batter: '타자 집중', defense: '수비 집중' }[S.mode];
     var total, sub;
-    if (team.included) { total = team.total; sub = '참고 합계'; }
-    else { total = inc.reduce(function (a, id) { return a + LV.byId(id).avg; }, 0); sub = '선택 ' + inc.length + '종 · 평균가'; }
-    $('sumKicker').textContent = team.label + ' · ' + topName + ' · ' + modeLabel;
+    if (team.included) { total = team.total; sub = team.basis; }
+    else {
+      total = teamTotal('our');
+      var pv = ourPreviewList();
+      var priced = ourPricedList();
+      sub = pv.length ? (LV.COPY.previewBadge + ' ' + pv.length + '종') : ('기본 ' + priced.length + '종 · 중간가 합산');
+    }
+    $('sumKicker').textContent = team.labelFull + ' · ' + topName + ' · ' + modeLabel;
     $('sumMain').textContent = LV.fmt(total);
     $('sumSub').textContent = sub;
   }
@@ -500,8 +601,8 @@
     if (!LV.teamById(id) || S.tab === id) return;
     S.tab = id;
     save();
-    if (modalType === 'locker') refreshLocker(true);
     renderAllShowroom();
+    if (modalType === 'locker') refreshLocker(true);
   }
   function stepTeam(dir) {
     var order = LV.TEAM_ORDER;
@@ -529,10 +630,33 @@
   }
 
   function setTopOuter(id) {
-    if (['windbreaker', 'pullover', 'jacket'].indexOf(id) < 0) return;
+    if (['none', 'windbreaker', 'pullover', 'jacket'].indexOf(id) < 0) return;
+    if (!S.topByTeam) S.topByTeam = {};
+    if (id === 'none') {
+      S.topByTeam[S.tab] = 'none';
+      save(); renderAllShowroom();
+      if (modalType === 'locker') refreshLocker(true);
+      toast('유니폼 상의로 전환했어요');
+      return;
+    }
+    if (isOurTab(S.tab)) {
+      if (S.active[id] === false) return;
+      if (!S.preview[id]) {
+        S.preview[id] = true;
+        S.topByTeam[S.tab] = id;
+        save(); renderAllShowroom();
+        if (modalType === 'locker') refreshLocker(true);
+        toast(LV.byId(id).name + ' · ' + LV.COPY.previewBadge);
+      } else {
+        S.topByTeam[S.tab] = id;
+        save(); renderAllShowroom();
+        if (modalType === 'locker') refreshLocker(true);
+        toast(LV.byId(id).name + '을(를) 맨 위에 입혔어요');
+      }
+      return;
+    }
     var inc = teamIncluded(S.tab);
     if (inc.indexOf(id) < 0) return;
-    if (!S.topByTeam) S.topByTeam = {};
     S.topByTeam[S.tab] = id; save();
     renderAllShowroom();
     if (modalType === 'locker') refreshLocker(true);
@@ -547,11 +671,19 @@
     toast('슬라이딩 장갑 ' + (S.slideOn ? '착용' : '해제'));
   }
 
-  // ───────────────────────── modal layers ─────────────────────────
+  // ───────────────────────── modal layers + history back-stack ─────────────────────────
   function layerEl(n) { return $('layer' + n); }
+
+  function pushLayerHistory(n) {
+    var token = 'lv' + (++histSeq);
+    histStack.push({ token: token, layer: n });
+    try { history.pushState({ lvToken: token, lvLayer: n }, ''); } catch (e) {}
+  }
+
   function openLayer(n, innerHTML, opts) {
     opts = opts || {};
     var root = $('modalRoot');
+    var existed = !!layerEl(n);
     var old = layerEl(n); if (old) old.remove();
     var overlayCls = 'overlay' + (opts.center ? ' center' : '') + (opts.overlayClass ? ' ' + opts.overlayClass : '');
     var sheetCls = 'sheet' + (opts.center ? ' center' : '') + (opts.sheetClass ? ' ' + opts.sheetClass : '');
@@ -563,8 +695,10 @@
     root.classList.add('open');
     if (n === 1) modalType = opts.type || null;
     if (n === 2) layer2Type = opts.type || null;
+    if (!existed) pushLayerHistory(n);
   }
-  function closeLayer(n) {
+
+  function closeLayer(n, fromPop) {
     var el = layerEl(n); if (el) el.remove();
     if (pendingTileTimer) { clearTimeout(pendingTileTimer); pendingTileTimer = null; pendingTileId = null; }
     var root = $('modalRoot');
@@ -580,22 +714,66 @@
     } else if (n === 2) {
       layer2Type = null;
     }
+    if (!fromPop) {
+      var idx = -1;
+      for (var i = histStack.length - 1; i >= 0; i--) {
+        if (histStack[i].layer === n) { idx = i; break; }
+      }
+      if (idx >= 0) {
+        var count = histStack.length - idx;
+        histStack.length = idx;
+        try { history.go(-count); } catch (e) {}
+      }
+    }
+  }
+
+  /* Android / browser back: close only the topmost layer above the history state we landed on */
+  function onPopState(e) {
+    var st = e.state;
+    var targetToken = (st && st.lvToken) ? st.lvToken : null;
+    var idx = -1;
+    if (targetToken) {
+      for (var i = 0; i < histStack.length; i++) {
+        if (histStack[i].token === targetToken) { idx = i; break; }
+      }
+    }
+    if (idx === histStack.length - 1) return;   /* nothing above — already at this layer */
+    var closers = [];
+    while (histStack.length - 1 > idx) closers.push(histStack.pop().layer);
+    if (!closers.length) return;
+    closingFromPop = true;
+    try { closers.forEach(function (n) { closeLayer(n, true); }); }
+    finally { closingFromPop = false; }
   }
 
   // ───────────────────────── locker drawer ─────────────────────────
   function tileHTML(it, isOur, inc) {
     var included = inc.indexOf(it.id) >= 0;
+    var isDef = LV.isDefaultOur(it.id);
     var cls, stat, pressed;
-    if (isOur) { cls = 'tile ' + (included ? 'on' : 'off'); stat = included ? '착용 ✓' : '해제'; pressed = included; }
-    else { cls = 'tile ' + (included ? 'inc' : 'exc'); stat = included ? '포함 ✓' : '미포함'; pressed = included; }
-    return '<div class="' + cls + '" data-tile="' + it.id + '" role="button" tabindex="0" aria-pressed="' + pressed + '" aria-label="' + esc(it.name + ' ' + stat) + '">' +
+    if (isOur) {
+      if (isDef) {
+        cls = 'tile ' + (included ? 'on' : 'off');
+        stat = included ? '착용 ✓' : '해제';
+      } else {
+        /* 연한 코랄색 칸 = 기본 미포함(미리보기 가능) */
+        cls = 'tile coral' + (included ? ' on' : '');
+        stat = included ? '체험 착용' : '미리보기';
+      }
+      pressed = included;
+    } else {
+      cls = 'tile ' + (included ? 'inc' : 'exc');
+      stat = included ? '포함 ✓' : '미포함';
+      pressed = included;
+    }
+    return '<div class="' + cls + '" data-tile="' + it.id + '" data-default="' + (isOur ? (isDef ? '1' : '0') : '') + '" role="button" tabindex="0" aria-pressed="' + pressed + '" aria-label="' + esc(it.name + ' ' + stat) + '">' +
       '<span class="tbadge tb-' + it.tag + '">' + LV.TAGS[it.tag].label + '</span>' +
       '<button type="button" class="tinfo" data-info="' + it.id + '" aria-label="' + esc(it.name + ' 상세 정보') + '">i</button>' +
       '<span class="ticon"><img src="' + it.icon + '" alt="" draggable="false"></span>' +
       '<span class="tname">' + esc(it.name) + '</span>' +
       '<span class="tsub">' + esc(it.season) + '</span>' +
       '<span class="tprice">평균 ' + LV.fmtShort(it.avg) + '</span>' +
-      '<span class="tstat">' + stat + '</span>' +
+      '<span class="tstat">' + esc(stat) + '</span>' +
       '</div>';
   }
 
@@ -603,10 +781,19 @@
     var team = LV.teamById(S.tab);
     var isOur = !team.included;
     var inc = teamIncluded(S.tab);
+    var sf = safetyOf(S.tab);
     var title = isOur ? '우리팀 LVUPBC 락커 · 내 장비' : team.label + ' 락커 · 구성 비교';
     var html = '<div class="lk-head"><span class="door" aria-hidden="true">🚪</span><h3>' + esc(title) + '</h3>' +
       '<span class="tierpill">' + (isOur ? 'MY TEAM' : team.tier) + '</span>' +
       '<button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>';
+
+    /* 팀 부제 · 합산 기준 · 부상체크 */
+    html += '<div class="lk-team" data-team-info="' + team.id + '">' +
+      '<div class="lk-team-l"><b>' + esc(team.labelFull) + '</b><span>' + esc(team.basis) + '</span></div>' +
+      '<div class="lk-safety ' + sf.grade.key + '" data-lk-safety data-pct="' + sf.pct + '" data-grade="' + sf.grade.key + '">' +
+        '<span class="lks-lab">부상체크</span><b class="lks-pct" data-lk-pct>' + fmtPct(sf.pct) + '</b><em class="lks-grade" data-lk-grade>' + sf.grade.label + '</em>' +
+        '<span class="lks-gauge" aria-hidden="true"><i style="width:' + Math.max(4, Math.min(100, sf.pct)) + '%"></i></span>' +
+      '</div></div>';
 
     html += '<div class="lk-modes" role="tablist" aria-label="락커 모드 필터">';
     [['all', '전체'], ['batter', '타자'], ['defense', '수비']].forEach(function (m) {
@@ -615,10 +802,25 @@
     });
     html += '</div>';
 
+    /* 의류 상의 우선 전환 칩 — 전체/타자/수비 모든 탭에서 즉시 적용 */
+    html += '<div class="lk-outer" id="lkOuter" aria-label="의류 상의 우선순위 전환">' + outerChipsHTML() + '</div>';
+
     if (isOur) {
-      html += '<div class="lk-hint our">💡 1번 탭: 착용/해제 · 2번 탭: 가격·용도·장단점</div>';
-    } else if (S.mode !== 'all') {
-      html += '<div class="lk-hint">' + (S.mode === 'batter' ? '타자' : '수비') + ' 모드 자동 필터 중 · 상단 [전체]를 누르면 모든 아이템을 볼 수 있어요!</div>';
+      html += '<div class="lk-notice" data-lk-notice>' +
+        '<p class="ln1" data-notice="1">' + esc(LV.COPY.notice1) + '</p>' +
+        '<p class="ln2" data-notice="2">' + esc(LV.COPY.notice2) + '</p>' +
+        '<p class="ln3" data-notice="3">' + esc(LV.COPY.coralNote) + '</p>' +
+        '</div>';
+      var pv = ourPreviewList();
+      if (pv.length) {
+        html += '<div class="lk-preview" data-lk-preview>' + esc(LV.COPY.previewBadge) + ': ' +
+          esc(pv.map(function (id) { return LV.byId(id).name; }).join(', ')) + '</div>';
+      }
+    } else {
+      if (S.mode !== 'all') {
+        html += '<div class="lk-hint">' + (S.mode === 'batter' ? '타자' : '수비') + ' 모드 자동 필터 중 · 상단 [전체]를 누르면 모든 아이템을 볼 수 있어요!</div>';
+      }
+      html += '<div class="lk-legend">연한 코랄색 칸은 이 팀 기본 구성에 미포함된 품목입니다.</div>';
     }
 
     html += '<div class="xltabs" role="tablist" aria-label="아이템 분류">';
@@ -643,14 +845,13 @@
 
     if (!isOur) {
       body += '<div class="tsumbox" data-teamsum="' + team.id + '">' +
-        '<div class="tsrow"><span class="tslab safe">부상 예방</span><p>' + esc(team.safety) + '</p></div>' +
+        '<div class="tsrow"><span class="tslab safe">부상 체크</span><p>부상체크 ' + fmtPct(sf.pct) + ' · ' + esc(sf.grade.label) + ' — ' + esc(team.safety) + '</p></div>' +
         '<div class="tsrow"><span class="tslab pros">장점</span><p>' + esc(team.pros) + '</p></div>' +
         '<div class="tsrow"><span class="tslab cons">단점</span><p>' + esc(team.cons) + '</p></div>' +
         '</div>';
-      body += '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>';
-    } else {
-      body += '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>';
     }
+    body += '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>';
+    body += '<p class="footnote safety" data-safety-note>' + esc(LV.COPY.safetyNote) + '</p>';
     body += '</div>';
 
     var foot = '<div class="lk-foot"><button type="button" class="btn soft" data-close>닫기</button><button type="button" class="btn primary" id="lkApply">적용하고 닫기</button></div>';
@@ -680,7 +881,7 @@
 
   function handleTileActivate(id) {
     var it = LV.byId(id); if (!it) return;
-    var isOur = !LV.teamById(S.tab).included;
+    var isOur = isOurTab(S.tab);
     if (!isOur) { cancelPendingTile(); openItemModal(id); return; }
     if (pendingTileTimer && pendingTileId === id) {
       clearTimeout(pendingTileTimer); pendingTileTimer = null; pendingTileId = null;
@@ -697,13 +898,29 @@
 
   function toggleOurItem(id) {
     var it = LV.byId(id); if (!it) return;
-    if (LV.teamById(S.tab).included) return;
+    if (!isOurTab(S.tab)) return;
     if (S.active[id] === false) { toast('관리자 설정에서 꺼 둔 아이템이에요'); return; }
-    S.selected[id] = !S.selected[id];
+    if (LV.isDefaultOur(id)) {
+      S.selected[id] = !S.selected[id];
+      save();
+      renderAllShowroom();
+      if (modalType === 'locker') refreshLocker(true);
+      toast(it.name + (S.selected[id] ? ' 착용 ✓' : ' 해제'));
+      return;
+    }
+    /* 연한 코랄색 칸 = 기본 미포함 → 체험 착용(미리보기), 기본 합계 금액에는 미반영 */
+    var on = !S.preview[id];
+    S.preview[id] = on;
+    if (!S.topByTeam) S.topByTeam = {};
+    if (on) {
+      if (['windbreaker', 'pullover', 'jacket'].indexOf(id) >= 0) S.topByTeam[S.tab] = id;
+    } else if (S.topByTeam[S.tab] === id) {
+      delete S.topByTeam[S.tab];
+    }
     save();
     renderAllShowroom();
     if (modalType === 'locker') refreshLocker(true);
-    toast(it.name + (S.selected[id] ? ' 착용 ✓' : ' 해제'));
+    toast(on ? (it.name + ' · ' + LV.COPY.previewBadge) : (it.name + ' 미리보기 해제'));
   }
 
   // ───────────────────────── item detail modal (layer 2) ─────────────────────────
@@ -713,20 +930,31 @@
     var isOur = !team.included;
     var inc = teamIncluded(S.tab);
     var inTeam = inc.indexOf(id) >= 0;
-    var stateTxt = isOur
-      ? ('착용 상태 · 현재 ' + (inTeam ? 'ON ✓' : 'OFF'))
-      : (inTeam ? (team.label + ' 구성에 포함 ✓') : (team.label + ' 구성에 미포함'));
+    var isPreviewItem = isOur && !LV.isDefaultOur(id);
+    var stateTxt;
+    if (isOur) {
+      if (isPreviewItem) stateTxt = inTeam ? ('체험 착용 · ' + LV.COPY.previewBadge) : '기본 미포함(미리보기 가능)';
+      else stateTxt = '기본 포함 · 현재 ' + (inTeam ? '착용 ON ✓' : '해제 OFF');
+    } else {
+      stateTxt = inTeam ? (team.label + ' 구성에 포함 ✓') : (team.label + ' 구성에 미포함');
+    }
     var cat = LV.catById(it.cat);
+    var used = !!it.usedRange;
     var pros = it.pros.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
     var cons = it.cons.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+    var toggleLabel = isPreviewItem ? (inTeam ? '미리보기 해제' : '체험 착용하기') : (inTeam ? '착용 해제' : '착용하기');
     var html = '<div class="item-hero">' +
       '<div class="hero-icon"><img src="' + it.icon + '" alt="" draggable="false"></div>' +
       '<div class="hero-txt"><span class="hero-cat">' + esc(cat.label + ' · ' + it.season) + '</span>' +
       '<span class="hero-name">' + esc(it.name) + '</span>' +
       '<span class="hero-state" data-item-state>' + esc(stateTxt) + '</span></div>' +
       '<button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
-      '<div class="pricebox"><div><span>평균 참고가</span><b>' + LV.fmt(it.avg) + '</b></div>' +
-      '<div><span>참고 범위</span><b>' + LV.fmt(it.low) + ' ~ ' + LV.fmt(it.high) + '</b></div></div>' +
+      '<div class="pricebox' + (used ? ' used' : '') + '">' +
+        '<div><span>' + (used ? '최저(중고)' : '최저') + '</span><b>' + LV.fmt(it.low) + '</b></div>' +
+        '<div class="pmid"><span>평균</span><b>' + LV.fmt(it.avg) + '</b></div>' +
+        '<div><span>' + (used ? '최고(신품)' : '최고') + '</span><b>' + LV.fmt(it.high) + '</b></div>' +
+      '</div>' +
+      (it.clothing ? '<p class="clothing-note" data-clothing-note>👕 ' + esc(LV.COPY.clothingNote) + '</p>' : '') +
       '<section class="mblock"><h4>특성 · 용도</h4><p>' + esc(it.desc) + '</p></section>' +
       '<section class="mblock safe"><h4>부상 예방 <small>(미착용 시 위험)</small></h4><p>' + esc(it.prevent) + '</p></section>' +
       '<div class="proscons">' +
@@ -734,7 +962,7 @@
         '<section class="mblock cons"><h4>단점</h4><ul>' + cons + '</ul></section>' +
       '</div>' +
       '<div class="modal-actions">' +
-      (isOur ? '<button type="button" class="btn ' + (inTeam ? 'soft' : 'primary') + '" id="itemToggle" data-itoggle="' + id + '">' + (inTeam ? '착용 해제' : '착용하기') + '</button>' : '') +
+      (isOur ? '<button type="button" class="btn ' + (inTeam ? 'soft' : 'primary') + '" id="itemToggle" data-itoggle="' + id + '">' + toggleLabel + '</button>' : '') +
       '<button type="button" class="btn primary" data-close>확인</button></div>';
     cancelPendingTile();
     openLayer(2, html, { center: true, sheetClass: 'item-sheet', type: 'item' });
@@ -744,14 +972,21 @@
   function voteOptionsHTML() {
     var total = S.votes.reduce(function (a, b) { return a + b; }, 0);
     var html = '';
-    LV.VOTE_OPTIONS.forEach(function (txt, i) {
+    LV.VOTE_OPTIONS.forEach(function (o, i) {
       var c = S.votes[i];
       var pct = total ? Math.round(c / total * 100) : 0;
       var mine = S.myVote === i;
       html += '<button type="button" class="vopt' + (mine ? ' mine' : '') + '" data-vote="' + i + '" aria-pressed="' + mine + '">' +
         '<span class="fill" style="width:' + (total ? (c / total * 100) : 0) + '%"></span>' +
-        '<span class="vin"><span class="vtext">' + (i + 1) + '. ' + esc(txt) + (mine ? '<span class="minebadge">내 선택</span>' : '') + '</span>' +
+        '<span class="vin"><span class="vtext">' +
+          '<span class="vtitle">' + esc(o.title) + (mine ? '<span class="minebadge">내 선택</span>' : '') + '</span>' +
+          (o.amt ? '<span class="vamt">' + esc(o.amt) + ' <em>' + esc(o.range) + '</em></span>' : '') +
+          (o.desc ? '<span class="vdesc">' + esc(o.desc) + '</span>' : '') +
+        '</span>' +
         '<span class="vmeta"><span class="vcnt">' + c + '표</span><span class="vpct">' + pct + '%</span></span></span></button>';
+      if (i === LV.VOTE_OPTIONS.length - 1) {
+        html += '<p class="vote-after4" data-vote-after4>' + esc(LV.VOTE_AFTER4) + '</p>';
+      }
     });
     html += '<div class="vote-tools"><span class="who" id="voteWho">총 ' + total + '명 참여</span>' +
       '<button type="button" class="btn soft small" id="btnCopyVote">📋 집계만 복사</button></div>';
@@ -760,16 +995,42 @@
 
   function openVoteSheet() {
     var html = '<div class="sheet-head"><h3>비교 · 투표</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>';
-    html += '<div class="cmp-grid">';
-    LV.TEAM_ORDER.forEach(function (id) {
+
+    /* 우리팀 LVUPBC 가격 정보 (상단) — 유니폼 6종 중간값 + 선택 품목 실시간 합산 */
+    var ourPriced = ourPricedList();
+    var ourTotal = teamTotal('our');
+    var uniformIds = LV.UNIFORM6.filter(function (id) { return ourPriced.indexOf(id) >= 0; });
+    var uniformTotal = uniformIds.reduce(function (a, id) { return a + LV.byId(id).avg; }, 0);
+    var restIds = ourPriced.filter(function (id) { return LV.UNIFORM6.indexOf(id) < 0; });
+    var restTotal = ourTotal - uniformTotal;
+    var pv = ourPreviewList();
+    var sfOur = safetyOf('our');
+    html += '<div class="oursum" data-our-summary>' +
+      '<div class="oursum-head">' +
+        '<div class="oursum-ttl"><b>우리팀 LVUPBC</b><span>' + esc(LV.TEAMS.our.basis) + '</span></div>' +
+        '<div class="oursum-amt"><strong id="voteOurTotal">' + LV.fmt(ourTotal) + '</strong><em>현재 ' + ourPriced.length + '종 ON' + (pv.length ? ' · 체험 ' + pv.length + '종' : '') + '</em></div>' +
+      '</div>' +
+      '<div class="oursum-rows">' +
+        '<div><span>유니폼 6종 중간값 (' + uniformIds.length + '종)</span><b>' + LV.fmt(uniformTotal) + '</b></div>' +
+        '<div><span>선택 품목 (' + restIds.length + '종)</span><b>' + LV.fmt(restTotal) + '</b></div>' +
+      '</div>' +
+      '<p class="oursum-reason" data-our-reason>' + esc(LV.COPY.ourReason) + '</p>' +
+      (pv.length ? '<p class="oursum-preview">' + esc(LV.COPY.previewBadge) + ' ' + pv.length + '종: ' + esc(pv.map(function (id) { return LV.byId(id).name; }).join(', ')) + '</p>' : '') +
+      '<div class="oursum-safety ' + sfOur.grade.key + '"><span>부상체크</span><b>' + fmtPct(sfOur.pct) + ' · ' + esc(sfOur.grade.label) + '</b></div>' +
+      '</div>';
+
+    /* A / B / C 참고 카드 */
+    html += '<div class="cmp-grid cmp3">';
+    ['a', 'b', 'c'].forEach(function (id) {
       var t = LV.teamById(id);
-      var total, sub;
-      if (t.included) { total = t.total; sub = t.tier + ' 기준'; }
-      else { var inc = teamIncluded('our'); total = inc.reduce(function (a, iid) { return a + LV.byId(iid).avg; }, 0); sub = '선택 ' + inc.length + '종 · 평균가'; }
+      var sf = safetyOf(id);
       html += '<button type="button" class="cmp-card' + (S.tab === id ? ' on' : '') + '" data-jump-team="' + id + '">' +
-        '<b>' + esc(t.label) + '</b><span>' + LV.fmt(total) + '</span><em>' + esc(sub) + '</em></button>';
+        '<b>' + esc(t.label) + '</b><i>' + esc(t.sub) + '</i>' +
+        '<span>' + LV.fmt(t.total) + '</span><em>' + esc(t.basis) + '</em>' +
+        '<u class="cmp-safe ' + sf.grade.key + '">부상체크 ' + fmtPct(sf.pct) + ' · ' + esc(sf.grade.label) + '</u></button>';
     });
     html += '</div>';
+
     html += '<p class="vote-note">' + esc(LV.COPY.voteNote) + '</p>' +
       '<p class="vote-q">새 단체 장비, 학부모님 생각은?</p>' +
       '<div id="voteBlock">' + voteOptionsHTML() + '</div>' +
@@ -785,7 +1046,8 @@
         '</div>' +
       '</div>' +
       '<div id="boardList"></div>' +
-      '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>';
+      '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>' +
+      '<p class="footnote safety">' + esc(LV.COPY.safetyNote) + '</p>';
     openLayer(1, html, { sheetClass: 'vote', type: 'vote' });
     renderBoardList();
   }
@@ -810,10 +1072,10 @@
   function voteSummaryText() {
     var total = S.votes.reduce(function (a, b) { return a + b; }, 0);
     var lines = ['[LVUPBC 학부모 익명 투표 집계]', '참여 ' + total + '명'];
-    LV.VOTE_OPTIONS.forEach(function (t, i) {
+    LV.VOTE_OPTIONS.forEach(function (o, i) {
       var c = S.votes[i];
       var pct = total ? Math.round(c / total * 100) : 0;
-      lines.push((i + 1) + '. ' + t + ' — ' + c + '표 (' + pct + '%)');
+      lines.push((i + 1) + '. ' + o.title + (o.amt ? ' (' + o.amt + ')' : '') + ' — ' + c + '표 (' + pct + '%)');
     });
     lines.push('※ 익명 집계 · 개인 식별 정보 없음');
     return lines.join('\n');
@@ -930,36 +1192,6 @@
     S.board = S.board.filter(function (c) { return c.id !== editCtx.id; });
     editCtx = null;
     save(); closeLayer(2); refreshVoteUI(); toast('삭제했어요');
-  }
-
-  // ───────────────────────── add player ─────────────────────────
-  function openAddPlayer() {
-    openLayer(1,
-      '<div class="sheet-head"><h3>선수 추가</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
-      '<div class="field"><label for="apName">이름</label><input id="apName" maxlength="12" placeholder="예: 준성" autocomplete="off"></div>' +
-      '<div class="field"><label for="apNum">배번</label><input id="apNum" inputmode="numeric" maxlength="2" placeholder="예: 7" autocomplete="off"></div>' +
-      '<p class="err" id="apErr"></p>' +
-      '<p class="admin-hint">배번은 아바타 앞가슴과 등번호에 바로 새겨져요. 입력한 내용은 이 기기에만 저장돼요.</p>' +
-      '<div class="modal-actions"><button type="button" class="btn soft" data-close>취소</button>' +
-      '<button type="button" class="btn primary" id="apAdd">추가</button></div>',
-      { center: true, type: 'add' });
-    var el = $('apName'); if (el) el.focus();
-  }
-  function submitAddPlayer() {
-    var nameEl = $('apName'), numEl = $('apNum'), err = $('apErr');
-    if (!nameEl || !numEl) return;
-    var name = nameEl.value.trim();
-    var numStr = numEl.value.trim();
-    if (!name) { if (err) err.textContent = '이름을 입력해 주세요.'; nameEl.focus(); return; }
-    if (!/^\d{1,2}$/.test(numStr)) { if (err) err.textContent = '배번은 숫자 1~2자리(0~99)로 입력해 주세요.'; numEl.focus(); return; }
-    var num = String(parseInt(numStr, 10));
-    var id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 100);
-    S.players.push({ id: id, name: name, number: num, face: null });
-    popId = id;
-    save(); closeLayer(1);
-    showScreen('squad'); renderSquad();
-    var sc = $('squadScroll'); if (sc) sc.scrollTop = 0;
-    toast('#' + num + ' ' + name + ' 추가!');
   }
 
   // ───────────────────────── face photo studio (100% client) ─────────────────────────
@@ -1189,7 +1421,7 @@
       '</div>' +
       '<button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>';
 
-    html += '<div class="admin-sec"><h4>1. 품목 활성 / 비활성 (우리팀 · 22종)</h4>' +
+    html += '<div class="admin-sec"><h4>1. 품목 활성 / 비활성 (우리팀 · ' + LV.ITEMS.length + '종)</h4>' +
       '<p class="admin-hint">' + esc(LV.COPY.adminOff) + ' (슬라이더를 움직이면 아바타에 바로 보여요)</p>';
 
     LV.ITEMS.forEach(function (it) {
@@ -1246,7 +1478,7 @@
   function adminToggle(id) {
     var was = S.active[id] !== false;
     S.active[id] = !was;
-    if (!was) S.selected[id] = true;
+    if (!was && LV.isDefaultOur(id)) S.selected[id] = true;
     save();
     openLayer(1, adminHTML(), { type: 'admin', sheetClass: 'admin', overlayClass: 'admin' });
     renderAllShowroom();
@@ -1377,12 +1609,15 @@
   function doReset() {
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     gearOrig = {}; pendingSelReset();
+    var count = histStack.length; histStack.length = 0;
     S = loadState();
     var root = $('modalRoot'); root.classList.remove('open'); root.innerHTML = '';
     modalType = null; layer2Type = null; adminPreview = null;
+    if (count > 0) { try { history.go(-count); } catch (e) {} }
     applyBg();
     renderSquad();
     showScreen('intro');
+    setupHelperBar();
     toast('데모 데이터를 초기화했어요');
   }
   function pendingSelReset() { cancelPendingTile(); }
@@ -1495,11 +1730,11 @@
       ctx.fillText('#' + p.number + ' ' + p.name, 76, 1384);
 
       var team = LV.teamById(S.tab);
-      var inc = teamIncluded(S.tab);
-      var total = team.included ? team.total : inc.reduce(function (a, id) { return a + LV.byId(id).avg; }, 0);
-      var subLine = team.included ? (team.tier + ' 기준 참고 합계') : ('선택 ' + inc.length + '종 · 평균가 기준');
+      var total = teamTotal(S.tab);
+      var priced = ourPricedList();
+      var subLine = team.included ? (team.tier + ' 기준 참고 합계') : ('기본 ' + priced.length + '종 · 중간가 합산');
       ctx.fillStyle = '#5b6d8e'; ctx.font = '700 26px ' + F;
-      ctx.fillText(team.label + ' 구성', 78, 1438);
+      ctx.fillText(team.labelFull + ' 구성', 78, 1438);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#7c8ba6'; ctx.font = '700 22px ' + F;
       ctx.fillText(subLine, 1004, 1438);
@@ -1510,8 +1745,8 @@
       ctx.textAlign = 'right';
       ctx.fillStyle = '#5b6d8e'; ctx.font = '700 22px ' + F;
       if (!team.included) {
-        var lo = inc.reduce(function (a, id) { return a + LV.byId(id).low; }, 0);
-        var hi = inc.reduce(function (a, id) { return a + LV.byId(id).high; }, 0);
+        var lo = priced.reduce(function (a, id) { return a + LV.byId(id).low; }, 0);
+        var hi = priced.reduce(function (a, id) { return a + LV.byId(id).high; }, 0);
         ctx.fillText('최저 ' + LV.fmt(lo) + ' ~ 최고 ' + LV.fmt(hi), 1004, 1508);
       } else {
         ctx.fillText('시중 ' + (team.tier === 'LOW' ? '최저가' : team.tier === 'HIGH' ? '최고가' : '평균가') + ' 기준', 1004, 1508);
@@ -1530,11 +1765,51 @@
     }).then(function () { cardBusy = false; });
   }
 
+  // ───────────────────────── browser helper bar (iPhone Safari / Android KakaoTalk) ─────────────────────────
+  function isKakaoUA() { return /kakaotalk/i.test(navigator.userAgent || ''); }
+  function isIphoneUA() {
+    var ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function hideHelperBar() {
+    var bar = $('helperBar');
+    if (bar) { bar.hidden = true; bar.innerHTML = ''; bar.removeAttribute('data-helper'); }
+    document.body.classList.remove('helper-on');
+  }
+  function setupHelperBar() {
+    var bar = $('helperBar'); if (!bar) return;
+    if (S.helperDismissed) { hideHelperBar(); return; }
+    var kakao = isKakaoUA(), iphone = isIphoneUA();
+    if (!kakao && !iphone) { hideHelperBar(); return; }
+    var html = '';
+    if (iphone) {
+      html = '<span class="hb-ic" aria-hidden="true">📱</span>' +
+        '<span class="hb-txt">' + esc(LV.COPY.helperIphone) + '</span>' +
+        '<button type="button" class="hb-btn" id="hbCopy">링크 복사</button>' +
+        '<button type="button" class="hb-x" id="hbClose" aria-label="안내 닫기">✕</button>';
+    } else {
+      html = '<span class="hb-ic" aria-hidden="true">💬</span>' +
+        '<span class="hb-txt">' + esc(LV.COPY.helperKakao) + '</span>' +
+        '<a class="hb-btn" id="hbOpen" href="' + esc('kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href)) + '">외부 브라우저로 열기</a>' +
+        '<button type="button" class="hb-x" id="hbClose" aria-label="안내 닫기">✕</button>';
+    }
+    bar.innerHTML = html;
+    bar.hidden = false;
+    bar.dataset.helper = iphone ? 'iphone' : 'kakao';
+    document.body.classList.add('helper-on');
+    document.documentElement.style.setProperty('--hb-h', bar.offsetHeight + 'px');
+    var cp = $('hbCopy');
+    if (cp) cp.addEventListener('click', function () {
+      copyText(location.href).then(function (ok) { toast(ok ? '링크를 복사했어요' : '복사할 수 없어요'); });
+    });
+    var cl = $('hbClose');
+    if (cl) cl.addEventListener('click', function () { S.helperDismissed = true; save(); hideHelperBar(); });
+  }
+
   // ───────────────────────── event handlers ─────────────────────────
   function onSquadClick(e) {
     var card = e.target.closest('[data-player]');
     if (card) { openPlayer(card.dataset.player); return; }
-    if (e.target.closest('[data-add]')) openAddPlayer();
   }
 
   function onModalClick(e) {
@@ -1544,6 +1819,10 @@
     // close buttons & overlay backdrop (close only that layer)
     if (t.closest('[data-close]')) { closeLayer(n); return; }
     if (t.classList.contains('overlay')) { closeLayer(n); return; }
+
+    // clothing top chips inside locker
+    var oc = t.closest('.outerchip[data-outer]');
+    if (oc) { setTopOuter(oc.dataset.outer); return; }
 
     // locker
     if (t.closest('#lkApply')) { closeLayer(1); return; }
@@ -1573,7 +1852,6 @@
     if (dl) { startDeleteComment(dl.dataset.del); return; }
 
     // legacy modals
-    if (t.closest('#apAdd')) { submitAddPlayer(); return; }
     if (t.closest('#pinOk')) { submitPin(); return; }
     if (t.closest('#pinSave')) { saveNewPin(); return; }
     if (t.closest('#resetAll')) { askReset(); return; }
@@ -1607,7 +1885,6 @@
     }
     if (e.key !== 'Enter') return;
     if (t.id === 'pinIn') { e.preventDefault(); submitPin(); }
-    else if (t.id === 'apNum' || t.id === 'apName') { e.preventDefault(); submitAddPlayer(); }
     else if (t.id === 'cPin') { e.preventDefault(); verifyCommentPin(); }
     else if (t.id === 'newPin') { e.preventDefault(); saveNewPin(); }
   }
@@ -1635,6 +1912,11 @@
   function init() {
     S = loadState();
     applyBg();
+
+    // normalize any stale state on the current history entry from a previous page load
+    try { history.replaceState(null, ''); } catch (e) {}
+    histStack = [];
+    window.addEventListener('popstate', onPopState);
 
     document.querySelectorAll('[data-bgset]').forEach(function (b) {
       b.addEventListener('click', function () { setBg(b.dataset.bgset); });
@@ -1678,6 +1960,7 @@
 
     showScreen('intro');
     renderSquad();
+    setupHelperBar();
     preloadAssets();
   }
 
@@ -1691,8 +1974,13 @@
     layer2: function () { return layer2Type; },
     face: FACE,
     teamIncluded: teamIncluded,
+    teamTotal: teamTotal,
+    ourPricedList: ourPricedList,
+    ourPreviewList: ourPreviewList,
+    safetyOf: safetyOf,
     currentTopOuter: currentTopOuter,
     computeWear: computeWear,
+    histStack: function () { return histStack.slice(); },
     storageKey: STORAGE_KEY
   };
 })();
