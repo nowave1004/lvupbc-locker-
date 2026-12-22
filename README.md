@@ -101,7 +101,24 @@ js/app.js         상태(localStorage lvupbc_locker_v22)·쇼룸·락커·부상
 assets/           avatar-front/back.png (1024×1536) · gear 17종 · icons 22종(512×512) · face-mask/guide · locker-room-blue/wood · favicon
 ```
 
-## 검증
+## 검증 (2026-12-23, Playwright 360×800 + 보조 UA + 1280×720)
 
-- `work/lvupbc-tests/run_checks_v22.py local|live` — Playwright 360×800 + 보조 UA(iPhone/Kakao) + 1280×720
-- 결과는 커밋 후 README 하단에 기록합니다.
+- 명령: `work/lvupbc-tests/run_checks_v22.py local` · `run_checks_v22.py live`
+- **로컬 `199 / 199 PASS` · 라이브 `199 / 199 PASS`** (v2.2 기능 커밋 `fbb0595`, 복원점 `safe-20261223-v2-2`)
+- 콘솔 에러 0 · 360/1280 가로 오버플로 0 · 금지어 grep 0(`준성`·`홍성무`·`수영초`·`감천초`·`대연초`·`리베이트`·`레글런`·`코치님`·`통야왕이시`)
+- 검증 항목 요약:
+  - 기본 진입 `우리팀 LVUPBC` · 복도 순서 `A팀(LOW)·취미반 ← 우리팀 → B팀(MIDDLE)·정식시합 참가팀 → C팀(HIGH)·전국 상위팀` · 팀별 부제·합산 기준 표시
+  - 팀 기본 포함 범위(A 9종 / B 15종 / C 23종 ALL / 우리팀 기본 10종)와 23품목 단가·합계(A 419,000 / B 779,000 / C 2,643,000 / 우리팀 839,000원)
+  - `부상체크` 실시간 가중치: **A 51.6% 위험 · 우리팀 61.5% 경고 · B 100% SAFE · C 150.7% VERY SAFE** · 락커 토글 시 즉시 갱신
+  - 코랄 미리보기: 탭 시 아바타 체험 착용 · 합계 839,000원 불변 · `체험 착용 · 금액 미반영` 표시 · 수비/타자 모드에서 백팩 숨김 · 수비=모자, 타자=헬멧
+  - 의류 상의 칩(풀오버/바람막이/야구잠바/유니폼) 모든 모드 탭에서 노출·즉시 적용 · 앞/뒤 버튼 모자 오른쪽(쇼케이스 비겹침)
+  - 상품 모달 `최저(중고)/평균/최고(신품)` · 의류 주문제작 안내 · 래글런 · 4안 하단 문구 정확 일치
+  - 브라우저 안내 바: iPhone(`링크 복사`·닫기 기억) / Android KakaoTalk(`kakaotalk://web/openExternal?url=...`)
+  - 뒤로가기(popstate): 상품 모달 → 락커 시트 유지 / 락커 시트 → 쇼룸 유지 / 비교·투표 시트 → 쇼룸 유지 / ADMIN·얼굴 시트 닫힘 / UI 닫기와 히스토리 동기화
+- 라이브 스크린샷: `downloads/lvupbc-v2-2-our-360.png`, `lvupbc-v2-2-team-a-360.png`, `lvupbc-v2-2-team-b-360.png`, `lvupbc-v2-2-team-c-360.png`, `lvupbc-v2-2-locker-360.png`, `lvupbc-v2-2-vote-360.png`, `lvupbc-v2-2-modal-360.png`
+
+## v2.2 한계
+
+- 모든 데이터(얼굴·업로드 이미지·투표·의견·PIN·팀/모드/상의 우선순위·체험 착용·기본 ON 토글)는 이 기기의 `localStorage(lvupbc_locker_v22)`에만 저장됩니다(실시간 공유는 다음 단계).
+- 우리팀 기본 합계는 기본 포함 품목(기본 ON)만 합산하며, 연한 코랄색 칸의 체험 착용은 아바타·부상체크에만 반영됩니다.
+- A/B/C 팀은 비교용 고정 참고 세트이며, 기본 ON 토글·체험 착용은 우리팀 락커에서만 동작합니다.
