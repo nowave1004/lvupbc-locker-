@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LVUPBC · 우리 팀 라커룸</title>
+<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 — 유니폼 입어보기, 장비 비교, 학부모 익명 투표 (프로토타입 v1)">
+<meta name="theme-color" content="#1f6bff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-blue">
+
+<!-- Fixed locker-room background (cover-fit 9:16 frame keeps every overlay anchored) -->
+<div class="bg" aria-hidden="true">
+  <div class="bg-frame">
+    <img id="bgBlue" src="assets/locker-room-blue.png" alt="">
+    <img id="bgWood" src="assets/locker-room-wood.png" alt="">
+  </div>
+  <div class="bg-veil"></div>
+</div>
+
+<main id="app">
+
+  <!-- 1. INTRO -->
+  <section id="scr-intro" class="screen active" aria-label="인트로">
+    <div class="intro-top">
+      <div class="bgseg tiny" role="group" aria-label="라커룸 배경">
+        <button type="button" data-bgset="blue" class="on">블루</button>
+        <button type="button" data-bgset="wood">우드</button>
+      </div>
+    </div>
+    <div class="intro-card">
+      <span class="badge">LVUPBC · 웅상 레벨업 BC</span>
+      <h1>우리 팀 라커룸</h1>
+      <p class="intro-sub">유니폼 입혀 보고 · 장비 비교하고<br>학부모 의견까지 한 곳에서</p>
+      <button id="btnEnter" type="button" class="btn primary big">웅상 LVUPBC 입장</button>
+      <p class="intro-foot">프로토타입 v1 · 얼굴 사진은 이 기기에서만 처리돼요</p>
+    </div>
+  </section>
+
+  <!-- 2. SQUAD LOCKER -->
+  <section id="scr-squad" class="screen" aria-label="스쿼드 라커룸">
+    <header class="squad-head">
+      <button type="button" class="iconbtn" id="btnSquadBack" aria-label="인트로로 돌아가기">←</button>
+      <div class="squad-title">
+        <p class="kicker">LVUPBC · 웅상 레벨업 BC</p>
+        <h2>스쿼드 라커룸</h2>
+      </div>
+      <div class="bgseg tiny" role="group" aria-label="라커룸 배경">
+        <button type="button" data-bgset="blue" class="on">블루</button>
+        <button type="button" data-bgset="wood">우드</button>
+      </div>
+    </header>
+    <div class="squad-scroll" id="squadScroll">
+      <p class="squad-lead">선수를 골라 개인 라커룸으로 들어가 보세요.</p>
+      <div id="squadGrid" class="squad-grid"></div>
+      <p class="note small">프로토타입 v1 (현재 기기 저장 · 추후 Supabase 실시간 공유 연결)</p>
+    </div>
+  </section>
+
+  <!-- 3. PERSONAL LOCKER ROOM -->
+  <section id="scr-personal" class="screen" aria-label="개인 라커룸">
+    <div class="personal-head">
+      <div class="topbar">
+        <button type="button" class="iconbtn" id="btnBackSquad" aria-label="스쿼드로 돌아가기">←</button>
+        <div class="pbadge" id="pBadge"><span class="pn">#1</span><span class="pname">준성</span></div>
+        <div class="spacer"></div>
+        <button type="button" class="pillbtn flip" id="btnFlip" aria-label="앞면과 뒷면 전환">
+          <span class="fv on" data-view="front">앞</span><span class="sl">/</span><span class="fv" data-view="back">뒤</span>
+        </button>
+        <button type="button" class="pillbtn admin" id="btnAdmin">🔒 ADMIN</button>
+      </div>
+      <div class="ptoolbar">
+        <div class="bgseg" role="group" aria-label="라커룸 배경">
+          <button type="button" data-bgset="blue" class="on">블루</button>
+          <button type="button" data-bgset="wood">우드</button>
+        </div>
+        <div class="spacer"></div>
+        <button type="button" class="pillbtn" id="btnFace">📷 얼굴 끼우기</button>
+        <button type="button" class="pillbtn" id="btnCard">💾 카드 저장</button>
+      </div>
+    </div>
+    <div class="pbody">
+      <section class="stageWrap" id="stageWrap" aria-label="아바타 스테이지">
+        <div class="stage-shadow" aria-hidden="true"></div>
+        <div class="stage" id="stage"></div>
+        <button type="button" class="facehint" id="faceHint">📷 얼굴</button>
+      </section>
+      <section class="panel">
+        <nav class="tabs" id="tabs" role="tablist" aria-label="라커룸 탭"></nav>
+        <div class="tabBody" id="tabBody" role="tabpanel"></div>
+      </section>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal-root" id="modalRoot" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="hiddenFile" accept="image/*" hidden>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

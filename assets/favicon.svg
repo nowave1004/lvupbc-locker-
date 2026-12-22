@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#1f6bff"/>
+  <circle cx="32" cy="32" r="21" fill="none" stroke="#ffffff" stroke-width="3" opacity=".85"/>
+  <path d="M18 24 Q32 34 46 24 M18 40 Q32 30 46 40" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+  <text x="32" y="39" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="20" font-weight="900" fill="#ffffff">LV</text>
+</svg>
