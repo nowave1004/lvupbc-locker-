@@ -3,7 +3,7 @@
    · modes 전체 / 타자 / 수비 (수비=모자, 타자=헬멧) · clothing top chips (풀오버/바람막이/야구잠바/유니폼) on all 3 modes
    · 실시간 가중치 부상 예방체크 status bar (B팀 기본 20종=100% SAFE · C팀>100% VERY SAFE · 우리팀 경고 · A팀 위험)
    · 전체 탭: 23종 아이콘 인디케이터 (포함=컬러 · 미포함=흐림) · 우리팀만 탭으로 예시 착용 ON/OFF (+@ delta)
-   · locker: view-only (1탭 = 상세 모달) · secret 7-tap = 기본 적용 ON / 8-tap = OFF for the active team (all 4 teams)
+   · locker: view-only (1탭 = 상세 모달) · secret 7-tap = 기본 적용 ON↔OFF 즉시 토글 for the active team (all 4 teams)
    · every price · count · 구성 · 1안 diff · 부상 예방체크 recalcs live from S.included (localStorage lvupbc_locker_v23)
    · history/popstate: #lv-locker / #lv-vote / #lv-modal / #lv-admin / #lv-face / #lv-pin — Android back closes only the topmost layer */
 (function () {
@@ -19,10 +19,11 @@
   var gearOrig = {};
   var fileHandler = null;
   var uidN = 0;
-  // locker secret gesture: fast consecutive taps on a tile (<=350ms gap) → settle 600ms after the last tap
+  // locker secret gesture: 7 fast consecutive taps on a tile (<=500ms gap) → immediate 기본 적용 ON↔OFF toggle;
+  // 1~6 taps settle 520ms after the last tap → item detail modal
   var tapState = null;          // { id, count, last, timer }
-  var TAP_GAP = 350;
-  var TAP_SETTLE = 600;
+  var TAP_GAP = 500;
+  var TAP_SETTLE = 520;
 
   // history back-stack for layers (Android / browser back closes only the topmost layer)
   var histStack = [];            // [{ token, layer }]
@@ -926,9 +927,10 @@
     tapState = null;
   }
 
-  /* Locker taps: fast consecutive taps (<=350ms gap) on one tile are counted;
-     after a 600ms settle from the last tap → 7 = 기본 적용 ON, 8+ = 기본 적용 OFF, anything else = item detail modal.
-     The 600ms settle guarantees an 8-tap never fires the 7-tap ON first. Works on all 4 teams. */
+  /* Locker taps: fast consecutive taps (<=500ms gap) on one tile are counted.
+     The 7th consecutive tap toggles 기본 적용 ON↔OFF immediately (no waiting delay) and resets tapState,
+     so an 8th tap starts a fresh count and cannot toggle back. 1~6 taps open the item detail modal
+     after a 520ms settle from the last tap (so the 7-tap toggle never pops the modal mid-way). Works on all 4 teams. */
   function handleTileTap(id) {
     var it = LV.byId(id); if (!it) return;
     var now = Date.now();
@@ -940,12 +942,14 @@
     }
     var st = tapState;
     if (st.timer) clearTimeout(st.timer);
+    if (st.count >= 7) {
+      tapState = null;
+      setTeamItemIncluded(id, teamIncluded(S.tab).indexOf(id) < 0);
+      return;
+    }
     st.timer = setTimeout(function () {
       if (tapState === st) tapState = null;
-      var cnt = st.count;
-      if (cnt >= 8) setTeamItemIncluded(id, false);
-      else if (cnt === 7) setTeamItemIncluded(id, true);
-      else openItemModal(id);
+      if (st.count < 7) openItemModal(id);
     }, TAP_SETTLE);
   }
 
