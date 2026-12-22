@@ -99,6 +99,12 @@ assets/locker-room-blue.png · locker-room-wood.png  라커룸 배경 (1080×192
 assets/favicon.svg
 ```
 
+## 검증 (2026-12-22, Playwright 360×800 + 1280×800)
+
+- 로컬 `189 / 189 PASS` · 라이브 `189 / 189 PASS` (`work/lvupbc-tests/run_checks_v2.py`)
+- 콘솔 에러 0 · 가로 스크롤 0 · 3D 장비 PNG 13종 HTTP 200 & naturalWidth>0 · 금지어 grep 0건
+- 라이브 스크린샷: `downloads/lvupbc-v2-lvup-360.png`, `downloads/lvupbc-v2-lvup-back-360.png`, `downloads/lvupbc-v2-elite-360.png`, `downloads/lvupbc-v2-items-360.png`
+
 ## v2 한계 (다음 단계에서 Supabase 연결)
 
 - 모든 데이터(선수·얼굴·업로드 이미지·투표·의견·PIN)는 **이 기기의 localStorage(`lvupbc_locker_v2`)**에만 저장됩니다.
