@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LVUPBC · 우리 팀 라커룸</title>
-<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 — 3D 장비 입어보기, ◀/▶ 4대 팀 라커룸 복도 투어, 학부모 익명 투표 (프로토타입 v2)">
-<meta name="theme-color" content="#1f6bff">
+<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 v2.1 — 3D 장비 착용, 전체·타자·수비 모드, 4팀(A/B/C/우리팀) 락커 비교와 익명 투표">
+<meta name="theme-color" content="#2563eb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -34,9 +34,9 @@
     <div class="intro-card">
       <span class="badge">LVUPBC · 웅상 레벨업 BC</span>
       <h1>우리 팀 라커룸</h1>
-      <p class="intro-sub">3D 장비 입혀 보고 · 4대 팀 라커룸 복도 투어<br>학부모 의견까지 한 곳에서</p>
+      <p class="intro-sub">3D 장비 입혀 보기 · 전체·타자·수비 모드<br>4팀 락커 비교와 익명 투표까지 한 곳에서</p>
       <button id="btnEnter" type="button" class="btn primary big">웅상 LVUPBC 입장</button>
-      <p class="intro-foot">프로토타입 v2 · 얼굴 사진은 이 기기에서만 처리돼요</p>
+      <p class="intro-foot">프로토타입 v2.1 · 얼굴 사진은 이 기기에서만 처리돼요</p>
     </div>
   </section>
 
@@ -56,13 +56,13 @@
     <div class="squad-scroll" id="squadScroll">
       <p class="squad-lead">선수를 골라 개인 라커룸으로 들어가 보세요.</p>
       <div id="squadGrid" class="squad-grid"></div>
-      <p class="note small">프로토타입 v2 (현재 기기 저장 · 추후 Supabase 실시간 공유 연결)</p>
+      <p class="note small">프로토타입 v2.1 (현재 기기 저장 · 추후 실시간 공유 연결)</p>
     </div>
   </section>
 
-  <!-- 3. PERSONAL LOCKER ROOM -->
+  <!-- 3. PERSONAL SHOWROOM LOBBY (full-size) -->
   <section id="scr-personal" class="screen" aria-label="개인 라커룸">
-    <div class="personal-head">
+    <header class="phead" id="pHead">
       <div class="topbar">
         <button type="button" class="iconbtn" id="btnBackSquad" aria-label="스쿼드로 돌아가기">←</button>
         <div class="pbadge" id="pBadge"><span class="pn">#1</span><span class="pname">준성</span></div>
@@ -70,41 +70,42 @@
         <button type="button" class="pillbtn flip" id="btnFlip" aria-label="앞면과 뒷면 전환">
           <span class="fv on" data-view="front">앞</span><span class="sl">/</span><span class="fv" data-view="back">뒤</span>
         </button>
-        <button type="button" class="pillbtn admin" id="btnAdmin">🔒 ADMIN</button>
+        <button type="button" class="iconbtn adminbtn" id="btnAdmin" aria-label="관리자 설정" title="관리자 설정">🔒</button>
+        <button type="button" class="iconbtn" id="btnCard" aria-label="카드 저장" title="카드 저장">💾</button>
       </div>
-      <div class="ptoolbar">
-        <div class="bgseg" role="group" aria-label="라커룸 배경">
-          <button type="button" data-bgset="blue" class="on">블루</button>
-          <button type="button" data-bgset="wood">우드</button>
-        </div>
-        <div class="spacer"></div>
-        <button type="button" class="pillbtn" id="btnFace">📷 얼굴 끼우기</button>
-        <button type="button" class="pillbtn" id="btnCard">💾 카드 저장</button>
-      </div>
-      <!-- ◀ / ▶ 4대 팀 라커룸 복도 투어 바 (상단 4개 팀 탭과 양방향 동기화) -->
+      <!-- ◀ / ▶ 1-line corridor bar -->
       <nav class="corridor" id="corridor" aria-label="팀 라커룸 복도 이동">
         <button type="button" class="corrbtn" id="btnPrevTeam" aria-label="이전 팀 라커룸으로 이동">◀</button>
-        <div class="corrbadge" id="corrBadge" aria-live="polite">
-          <b id="corrMain">1 / 4 · 실속형</b><span id="corrSub">합리 출발팀</span>
-        </div>
+        <div class="corrbadge" id="corrBadge" aria-live="polite"><b id="corrMain">4 / 4 · 우리팀 LVUPBC</b></div>
         <button type="button" class="corrbtn" id="btnNextTeam" aria-label="다음 팀 라커룸으로 이동">▶</button>
       </nav>
-    </div>
-    <div class="pbody">
-      <section class="stageWrap" id="stageWrap" aria-label="아바타 스테이지">
-        <div class="stage-shadow" aria-hidden="true"></div>
-        <div class="stage-glow" aria-hidden="true"></div>
-        <div class="stage" id="stage"></div>
-      </section>
-      <section class="panel">
-        <nav class="tabs" id="tabs" role="tablist" aria-label="라커룸 탭"></nav>
-        <div class="tabBody" id="tabBody" role="tabpanel"></div>
-        <div class="applybar" id="applyDock" hidden>
-          <div class="lt"><span id="pendInfo">변경 없음</span><b>고른 장비를 아바타에 입혀요</b></div>
-          <button type="button" class="btn primary" id="btnApply">적용</button>
-        </div>
-      </section>
-    </div>
+      <!-- Compact 1-line mode switcher -->
+      <div class="modebar" id="modeBar" role="tablist" aria-label="보기 모드">
+        <button type="button" data-mode="all" role="tab" aria-selected="true" class="on">전체</button>
+        <button type="button" data-mode="batter" role="tab" aria-selected="false">타자</button>
+        <button type="button" data-mode="defense" role="tab" aria-selected="false">수비</button>
+      </div>
+      <!-- Outerwear priority quick-switch (1-line chips) -->
+      <div class="outerbar" id="outerBar" aria-label="겉옷 우선순위 전환"></div>
+    </header>
+
+    <section class="stageWrap" id="stageWrap" aria-label="아바타 스테이지">
+      <div class="stage-glow" aria-hidden="true"></div>
+      <div class="stage-shadow" aria-hidden="true"></div>
+      <div class="stage" id="stage"></div>
+      <div class="showcase show-left" id="showLeft" aria-label="왼쪽 쇼케이스"></div>
+      <div class="showcase show-right" id="showRight" aria-label="오른쪽 쇼케이스"></div>
+      <button type="button" class="facebtn" id="btnFace" aria-label="얼굴 사진 끼우기" title="얼굴 사진 끼우기"><span aria-hidden="true">📷</span></button>
+      <button type="button" class="lockerbtn" id="btnLocker" aria-label="락커 열기"><span aria-hidden="true">🚪</span><b>락커</b></button>
+    </section>
+
+    <footer class="summary" id="summaryBar">
+      <div class="sumtxt">
+        <span id="sumKicker">우리팀 LVUPBC · 풀오버 · 전체 장비</span>
+        <div class="sumline"><b id="sumMain">0원</b><em id="sumSub">참고 합계</em></div>
+      </div>
+      <button type="button" class="cmpbtn" id="btnCompare">비교 · 투표</button>
+    </footer>
   </section>
 
 </main>

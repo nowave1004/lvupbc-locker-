@@ -1,98 +1,263 @@
-/* LVUPBC Locker Room v2 — data & constants
-   (verified benchmark prices 2026-12 · 3D transparent PNG gear layers v2) */
+/* LVUPBC Locker Room v2.1 — data & constants
+   · 22 items across 4 Excel-style categories (기본/계절/특수/개인)
+   · 4 teams: A팀 (LOW) / B팀 (MIDDLE) / C팀 (HIGH) / 우리팀 LVUPBC
+   · reference prices (2026-12) · 3D transparent PNG gear layers
+   · NO real school / person / call references (neutral wording only) */
 window.LV = (function () {
   'use strict';
 
-  /* groups: owned = 이미 보유(기본 체크) / team = 단체 공통 비교 품목 / personal = 개인 자유 장비
-     ax, ay, w = ADMIN 사용자 이미지 업로드 시 기본 중심좌표(x,y)와 기준 폭 (1024×1536 아바타 좌표)
-     gear = assets/gear/gear-<파일>-front|back.png 레이어 키 (FRONT_ONLY 품목은 앞면 전용)
-     badge = 별도 3D PNG가 없는 품목의 상태 배지 문구 (억지 2D 도형을 그리지 않는다) */
-  var ITEMS = [
-    // ── 이미 보유 (7종 · LVUPBC 기본 체크)
-    { id: 'hat',        name: '모자',                group: 'owned', ax: 512, ay: 130,  w: 300 },
-    { id: 'top',        name: '상의(LVUPBC)',        group: 'owned', ax: 512, ay: 590,  w: 380 },
-    { id: 'pants',      name: '하의',                group: 'owned', ax: 512, ay: 1050, w: 340 },
-    { id: 'turtleneck', name: '블루 터틀넥 언더셔츠',  group: 'owned', ax: 512, ay: 420,  w: 240 },
-    { id: 'belt',       name: '블루 벨트',           group: 'owned', ax: 512, ay: 735,  w: 290 },
-    { id: 'socks',      name: '블루 양말',           group: 'owned', ax: 512, ay: 1350, w: 360 },
-    { id: 'tracksuit',  name: '츄리닝(트레이닝복)',    group: 'owned', ax: 512, ay: 800,  w: 460, badge: '추가 옵션 · 이미지 준비중' },
-
-    // ── 단체 공통 비교 품목 (최저 / 평균 / 최고)
-    { id: 'basic6',     name: '기본 6종 풀세트',                       group: 'team', low: 105000, avg: 113000, high: 121000, ax: 512, ay: 620,  w: 400, badge: '기본 유니폼 착용' },
-    { id: 'pullover',   name: '풀오버',                                group: 'team', low: 45000,  avg: 58500,  high: 72000,  ax: 512, ay: 600,  w: 380, gear: 'pullover' },
-    { id: 'windbreaker',name: '바람막이',                              group: 'team', low: 55000,  avg: 68000,  high: 82000,  ax: 512, ay: 600,  w: 470, gear: 'windbreaker', splitNote: true },
-    { id: 'jacket',     name: '야구잠바',                              group: 'team', low: 75000,  avg: 92000,  high: 108000, ax: 512, ay: 600,  w: 470, gear: 'jacket', splitNote: true },
-    { id: 'summer',     name: '하계티·넥워머·방한장갑',                 group: 'team', low: 71000,  avg: 83500,  high: 96000,  ax: 512, ay: 430,  w: 300, badge: '추가 옵션 · 이미지 준비중' },
-    { id: 'backpack',   name: '야구가방(백팩)',                         group: 'team', low: 112500, avg: 140750, high: 169000, ax: 512, ay: 620,  w: 420, gear: 'backpack' },
-    { id: 'batglove',   name: '배팅장갑(유소년)',                       group: 'team', low: 29600,  avg: 41350,  high: 53100,  ax: 512, ay: 905,  w: 560, gear: 'batglove' },
-    { id: 'shoes',      name: '인조잔디화 + 스파이크',                  group: 'team', low: 164000, avg: 249500, high: 335000, ax: 512, ay: 1425, w: 420, gear: 'shoes' },
-
-    // ── 개인 자유 장비 (분리 표기)
-    { id: 'glove', name: '글러브(가죽~오더)',  group: 'personal', low: 125000, avg: 605000,  high: 1085000, ax: 250, ay: 905, w: 170, gear: 'glove' },
-    { id: 'bat',   name: '유소년 공인 알벳',    group: 'personal', low: 140000, avg: 245000,  high: 350000,  ax: 790, ay: 880, w: 200, gear: 'bat' }
+  /* ── Categories (Excel sheet tabs) ── */
+  var CATS = [
+    { id: 'basic',    label: '기본아이템' },
+    { id: 'season',   label: '계절아이템' },
+    { id: 'special',  label: '특수아이템' },
+    { id: 'personal', label: '개인아이템' }
   ];
 
-  /* 3D 장비 PNG 레이어 (1024×1536 RGBA · avatar-front-v3 / avatar-back-v2 와 동일 좌표계) */
-  var GEAR_FILES = {
-    pullover: 'pullover', windbreaker: 'windbreaker', jacket: 'jacket', backpack: 'backpack',
-    shoes: 'shoes', batglove: 'batting-gloves', glove: 'glove', bat: 'bat'
+  /* ── Mode tags (tile mini badge) ── */
+  var TAGS = {
+    common:  { label: '공통', cls: 'common' },
+    batter:  { label: '타자', cls: 'batter' },
+    defense: { label: '수비', cls: 'defense' }
   };
-  var FRONT_ONLY = { batglove: true, glove: true, bat: true };
+
+  /* ── 22 Items ──
+     cat: basic | season | special | personal
+     tag: common | batter | defense
+     season: short label shown under the item name
+     low / avg / high: reference price range (KRW, 2026-12)
+     icon: 512×512 RGBA icon path
+     desc / prevent / pros / cons: detail modal content (neutral wording) */
+  var ITEMS = [
+    /* 기본아이템 (9) */
+    { id: 'hat', name: '모자', cat: 'basic', tag: 'common', season: '사계절 · 기본',
+      low: 12000, avg: 18000, high: 25000, icon: 'assets/icons/icon-hat.png',
+      desc: 'LVUPBC 로고가 들어간 야구 모자. 햇빛과 땀을 막고 팀 유니폼의 통일감을 만들어 줘요.',
+      prevent: '강한 햇빛과 눈부심으로 시야가 흐려지는 걸 줄여 줘요. 쓰지 않으면 뜬공 추적이 흔들리기 쉬워요.',
+      pros: ['가볍고 통기성이 좋아요', '팀 로고·배색으로 통일감이 살아나요'],
+      cons: ['겨울철 보온에는 부족해요', '땀 흡수가 느린 소재는 냄새가 남기 쉬워요'] },
+    { id: 'top', name: '상의', cat: 'basic', tag: 'common', season: '사계절 · 기본',
+      low: 36000, avg: 48000, high: 62000, icon: 'assets/icons/icon-top.png',
+      desc: 'LVUPBC 유니폼 상의. 땀을 흡수하고 배출하는 기능성 원단으로 활동성을 살려 줘요.',
+      prevent: '땀에 젖은 옷이 몸에 달라붙어 생기는 체온 저하와 피부 자극을 줄여 줘요. 기능성 상의 없이 땀을 흘리면 움직임이 둔해지기 쉬워요.',
+      pros: ['땀 흡수·건조가 빨라요', '팀 로고와 배색이 깔끔해요'],
+      cons: ['성장기에는 사이즈 교체가 잦아요', '기능성 원단은 세탁 관리가 필요해요'] },
+    { id: 'pants', name: '하의', cat: 'basic', tag: 'common', season: '사계절 · 기본',
+      low: 34000, avg: 46000, high: 60000, icon: 'assets/icons/icon-pants.png',
+      desc: '슬라이딩과 달리기에 편한 기능성 야구 바지. 무릎·허벅지 움직임이 많아 마찰에 강한 원단이 좋아요.',
+      prevent: '슬라이딩·다이빙 때 엉덩이와 무릎의 찰과상을 줄여 줘요. 얇은 면바지로는 찰과상 위험이 커요.',
+      pros: ['활동량 많은 동작에 편해요', '오염과 마찰에 강해요'],
+      cons: ['흰색은 흙·때가 잘 보여요', '성장기에는 기장 조절이 필요해요'] },
+    { id: 'undershirt', name: '언더셔츠', cat: 'basic', tag: 'common', season: '사계절 · 기본',
+      low: 15000, avg: 22000, high: 30000, icon: 'assets/icons/icon-undershirt.png',
+      desc: '유니폼 안에 입는 기능성 언더셔츠. 땀을 흡수하고 겉옷과 피부 사이를 부드럽게 해 줘요.',
+      prevent: '땀에 젖은 유니폼이 피부에 달라붙어 생기는 피부 트러블과 냉증을 줄여 줘요.',
+      pros: ['땀 배출과 체온 유지에 좋아요', '유니폼 마찰을 완화해 줘요'],
+      cons: ['여분 2~3장이 필요해요', '두꺼운 원단은 여름에 더워요'] },
+    { id: 'belt', name: '벨트', cat: 'basic', tag: 'common', season: '사계절 · 기본',
+      low: 8000, avg: 12000, high: 18000, icon: 'assets/icons/icon-belt.png',
+      desc: '바지가 흘러내리지 않게 잡아 주는 야구 벨트. 허리를 고정해 전력질주와 슬라이딩을 안정시켜요.',
+      prevent: '벨트가 풀려 바지가 내려가면 주저앉거나 넘어질 위험이 커져요.',
+      pros: ['허리 고정력이 좋아요', '유니폼 핏이 단정해져요'],
+      cons: ['뻣뻣한 가죽은 초반에 불편해요', '성장기에는 길이 조절이 필요해요'] },
+    { id: 'socks', name: '양말', cat: 'basic', tag: 'common', season: '사계절 · 기본',
+      low: 5000, avg: 8000, high: 12000, icon: 'assets/icons/icon-socks.png',
+      desc: '발목까지 올라오는 야구 양말. 땀 흡수와 발목 보호, 스파이크와의 마찰 완화를 챙겨요.',
+      prevent: '스파이크가 발목을 직접 쓸어 물집과 찰과상이 생기는 걸 줄여 줘요.',
+      pros: ['땀 흡수와 쿠션감이 좋아요', '스파이크 마찰을 완화해 줘요'],
+      cons: ['땀 많은 날은 교체가 필요해요', '얇은 양말은 금세 해져요'] },
+    { id: 'tracksuit', name: '츄리닝', cat: 'basic', tag: 'common', season: '사계절 · 훈련용',
+      low: 38000, avg: 52000, high: 78000, icon: 'assets/icons/icon-tracksuit.png',
+      desc: '훈련 전후 몸을 따뜻하게 유지하는 트레이닝복. 이동과 대기 시간에 체온을 지켜 줘요.',
+      prevent: '경기 전후 근육이 식으면 근육통과 부상 위험이 커져요. 대기 시간 체온 유지에 좋아요.',
+      pros: ['체온 유지와 착용감이 편해요', '이동·대기 시간 활용도가 높아요'],
+      cons: ['경기 중에는 덥고 거추장스러워요', '여분 준비가 필요해요'] },
+    { id: 'backpack', name: '야구가방(백팩)', cat: 'basic', tag: 'common', season: '사계절 · 수납',
+      low: 89000, avg: 128000, high: 169000, icon: 'assets/icons/icon-backpack.png', gear: 'backpack',
+      desc: '헬멧·배트·글러브·유니폼을 담는 야구 백팩. 장비 손상과 분실을 줄이고 무게를 고르게 나눠 줘요.',
+      prevent: '배트와 헬멧을 손에 들고 다니다 넘어지면 다칠 위험이 있어요. 등으로 고르게 나눠 어깨 부담을 줄여요.',
+      pros: ['수납력이 좋아요', '양어깨 분산으로 이동이 편해요'],
+      cons: ['경기 중에는 무겁고 더워요', '장비가 많으면 금방 부족해요'] },
+    { id: 'shoes', name: '스파이크', cat: 'basic', tag: 'common', season: '사계절 · 그립',
+      low: 159000, avg: 209000, high: 289000, icon: 'assets/icons/icon-shoes.png', gear: 'shoes',
+      desc: '인조잔디와 흙에서 그립을 잡아 주는 야구화. 방향 전환과 스타트 때 미끄러짐을 줄여 줘요.',
+      prevent: '미끄러운 운동화로는 스타트와 방향 전환 중 발목이 꺾이기 쉬워요. 발목·무릎 부상 예방의 기본이에요.',
+      pros: ['그립력이 좋아 스타트·회전이 안정돼요', '쿠션으로 발 피로를 덜어 줘요'],
+      cons: ['성장기에는 교체가 잦아요', '인조잔디용·흙용 구분이 필요해요'] },
+
+    /* 계절아이템 (4) */
+    { id: 'windbreaker', name: '바람막이', cat: 'season', tag: 'common', season: '가을용',
+      low: 48000, avg: 68000, high: 88000, icon: 'assets/icons/icon-windbreaker.png', gear: 'windbreaker',
+      desc: '가을 환절기 바람과 찬 공기를 막아 주는 얇은 바람막이. 땀 배출과 보온을 함께 챙겨요.',
+      prevent: '아침·저녁 찬 바람에 몸이 식으면 근육이 뻣뻣해지고 어깨·팔 부상 위험이 커져요.',
+      pros: ['가을 환절기 대응에 좋아요', '가볍고 땀 배출이 쉬워요'],
+      cons: ['한겨울 보온에는 부족해요', '바람을 막는 원단은 통기성이 다소 떨어져요'] },
+    { id: 'pullover', name: '풀오버', cat: 'season', tag: 'common', season: '동계용',
+      low: 52000, avg: 72000, high: 96000, icon: 'assets/icons/icon-pullover.png', gear: 'pullover-hoodie',
+      desc: '유니폼 위에 겹쳐 입는 도톰한 후드형 보온 상의. 넉넉한 레글런 핏으로 던지고 치는 어깨 움직임이 편해요.',
+      prevent: '추운 날씨에 근육과 어깨가 식으면 어깨·팔꿈치 통증과 햄스트링 부상 위험이 높아져요. 대기·준비운동 중 체온 유지에 효과적이에요.',
+      pros: ['보온력이 우수해요', '활동성이 좋고 수년간 착용할 수 있어요'],
+      cons: ['추가 비용이 들어요', '한여름에는 쓰지 않아 가방 부피를 차지해요'] },
+    { id: 'jacket', name: '야구잠바', cat: 'season', tag: 'common', season: '겨울용',
+      low: 78000, avg: 105000, high: 139000, icon: 'assets/icons/icon-jacket.png', gear: 'jacket',
+      desc: '한겨울 훈련과 이동을 버텨 주는 보온 야구잠바. 팀 단체 통일감과 보온을 함께 챙겨요.',
+      prevent: '혹한기 야외 대기에서 체온이 떨어지면 감기와 근육 경직, 부상 위험이 커져요.',
+      pros: ['한겨울 보온에 가장 좋아요', '방풍과 팀 통일감이 뛰어나요'],
+      cons: ['가격 부담이 높아요', '움직임 많은 훈련에는 다소 두꺼워요'] },
+    { id: 'summer', name: '하계티', cat: 'season', tag: 'common', season: '여름용',
+      low: 26000, avg: 38000, high: 52000, icon: 'assets/icons/icon-summer-tee.png',
+      desc: '한여름 땀 배출과 통기성에 집중한 기능성 하계티. 유니폼 안팎으로 입어 쾌적함을 유지해요.',
+      prevent: '한여름에 땀이 마르지 않으면 체온이 오르고 어지럼증과 피부 트러블이 생길 수 있어요.',
+      pros: ['통기성과 땀 배출이 좋아요', '가볍고 건조가 빨라요'],
+      cons: ['보온력은 없어요', '자외선 차단은 따로 챙겨야 해요'] },
+
+    /* 특수아이템 (2) */
+    { id: 'neckwarmer', name: '넥워머', cat: 'special', tag: 'common', season: '겨울용 · 목',
+      low: 12000, avg: 18000, high: 26000, icon: 'assets/icons/icon-neckwarmer.png',
+      desc: '목과 턱을 감싸 찬 공기를 막아 주는 넥워머. 겨울 훈련과 대기 시간에 목 보온에 좋아요.',
+      prevent: '찬 공기를 목으로 마시면 기관지와 목 근육이 붓기 쉬워요. 목을 따뜻하게 지켜 감기와 근육 경직을 줄여요.',
+      pros: ['목과 턱을 따뜻하게 보온해요', '가볍고 착용이 쉬워요'],
+      cons: ['땀이 차면 답답할 수 있어요', '자주 세탁해야 해요'] },
+    { id: 'wintergloves', name: '동계 방한장갑', cat: 'special', tag: 'common', season: '겨울용 · 손',
+      low: 19000, avg: 28000, high: 39000, icon: 'assets/icons/icon-winter-gloves.png',
+      desc: '손을 보온해 주는 겨울 방한장갑. 대기와 이동 시간에 손가락이 굳지 않게 지켜 줘요.',
+      prevent: '손가락이 얼면 감각이 둔해져 배트·글러브 그립이 흔들리고 동상 위험도 있어요.',
+      pros: ['보온력이 좋아요', '미끄럼 방지 코팅이 되어 있어요'],
+      cons: ['경기용 배팅장갑과 별도예요', '두꺼우면 세밀한 동작이 어려워요'] },
+
+    /* 개인아이템 (7) */
+    { id: 'helmet', name: '타자 헬멧', cat: 'personal', tag: 'batter', season: '머리 보호',
+      low: 39000, avg: 69000, high: 89000, icon: 'assets/icons/icon-helmet.png', gear: 'helmet',
+      desc: '타석에서 머리와 턱·관자놀이를 보호하는 타자 헬멧. 사구와 파울 타구로부터 얼굴과 머리를 지켜요.',
+      prevent: '공은 빠르게 날아와요. 헬멧을 쓰지 않으면 머리 충격과 치아·안면 부상으로 이어질 수 있어요.',
+      pros: ['머리·턱·관자놀이를 보호해요', '이너 패드로 착용감이 좋아요'],
+      cons: ['성장기에는 사이즈 교체가 필요해요', '땀이 차고 무겁게 느껴질 수 있어요'] },
+    { id: 'bat', name: '알벳 배트', cat: 'personal', tag: 'batter', season: '사계절 · 타격',
+      low: 159000, avg: 235000, high: 349000, icon: 'assets/icons/icon-bat.png', gear: 'bat',
+      desc: '유소년 공인 알루미늄 배트. 가볍고 균형 잡힌 스윙으로 정확한 타격을 돕고 공인 규격을 충족해요.',
+      prevent: '손에 맞지 않는 무거운 배트는 팔꿈치·손목 부상과 타격 자세 붕괴를 부를 수 있어요.',
+      pros: ['가볍고 스윙 속도가 빨라요', '유소년 공인 규격을 갖췄어요'],
+      cons: ['가격대가 높아요', '성장하면 교체가 필요해요'] },
+    { id: 'batglove', name: '배팅장갑', cat: 'personal', tag: 'batter', season: '사계절 · 그립',
+      low: 25000, avg: 38000, high: 55000, icon: 'assets/icons/icon-batting-gloves.png', gear: 'batting-gloves',
+      desc: '배트 그립을 안정적으로 잡아 주고 손바닥 마찰과 물집을 줄여 주는 배팅장갑.',
+      prevent: '맨손으로 배트를 오래 휘두르면 물집과 손바닥 찰과상이 생기고, 그립이 미끄러져 배트를 놓칠 수 있어요.',
+      pros: ['그립력과 손바닥 보호가 좋아요', '땀을 잘 흡수해요'],
+      cons: ['땀과 흙에 금세 낡아요', '여분 2켤레를 준비하는 게 좋아요'] },
+    { id: 'leg', name: '정강이 보호대', cat: 'personal', tag: 'batter', season: '정강이·발등',
+      low: 22000, avg: 33000, high: 49000, icon: 'assets/icons/icon-leg-guard.png', gear: 'leg-guard',
+      desc: '정강이와 발등을 감싸 사구와 파울 타구로부터 뼈를 지키는 타자 보호대.',
+      prevent: '정강이와 발등은 뼈가 얇아 맞으면 골절과 큰 멍이 생길 수 있어요. 한 번의 사구가 선수생활을 길어지게 할 수 있어요.',
+      pros: ['정강이·발등 충격을 흡수해요', '가볍고 착용이 간단해요'],
+      cons: ['땀이 차고 답답할 수 있어요', '성장기에는 사이즈 교체가 필요해요'] },
+    { id: 'elbow', name: '팔꿈치 보호대', cat: 'personal', tag: 'batter', season: '팔꿈치 보호',
+      low: 14000, avg: 21000, high: 32000, icon: 'assets/icons/icon-elbow-guard.png', gear: 'elbow-guard',
+      desc: '팔꿈치 뼈를 보호하는 타자용 팔꿈치 가드. 사구와 파울 타구 충격을 부드럽게 분산해요.',
+      prevent: '팔꿈치에 공이 맞으면 뼈와 신경이 다칠 수 있고 타격 폼까지 무너져요.',
+      pros: ['팔꿈치 충격을 완화해 줘요', '착용감이 유연해요'],
+      cons: ['오래 쓰면 땀 냄새가 남아요', '사이즈가 안 맞으면 흘러내려요'] },
+    { id: 'sliding', name: '슬라이딩 장갑', cat: 'personal', tag: 'batter', season: '사계절 · 주루',
+      low: 17000, avg: 26000, high: 39000, icon: 'assets/icons/icon-sliding-mitt.png', gear: 'sliding-mitt',
+      desc: '베이스 슬라이딩 때 바닥에 닿는 손과 손목을 보호하는 슬라이딩 장갑. 마찰과 미끄럼을 줄여요.',
+      prevent: '맨손 슬라이딩은 손바닥·손가락·손목의 찰과상과 골절 위험이 커요. 손을 보호하고 베이스 터치를 안정시켜요.',
+      pros: ['손바닥과 손목을 보호해요', '슬라이딩 때 미끄럼을 줄여요'],
+      cons: ['쓰는 손 한쪽만 착용해 관리가 필요해요', '배팅장갑과 별도 비용이에요'] },
+    { id: 'glove', name: '글러브', cat: 'personal', tag: 'defense', season: '사계절 · 포구',
+      low: 264100, avg: 533600, high: 675100, icon: 'assets/icons/icon-glove.png', gear: 'glove',
+      desc: '타구를 잡고 송구를 돕는 포지션별 가죽 글러브. 손 크기에 맞고 길이 들면 공을 잡는 느낌이 달라져요.',
+      prevent: '손에 맞지 않는 글러브로 공을 받으면 손가락이 꺾여 관절과 인대를 다칠 수 있어요.',
+      pros: ['포구와 송구가 안정돼요', '가죽이 손에 익으면 최고의 느낌이에요'],
+      cons: ['가격대가 매우 넓어요', '성장기에는 교체가 잦아요'] }
+  ];
+
+  /* ── 3D gear PNG layers (1024×1536 RGBA, same coordinate system as avatar) ── */
+  var GEAR_FILES = {
+    pullover: 'pullover-hoodie', windbreaker: 'windbreaker', jacket: 'jacket', backpack: 'backpack',
+    shoes: 'shoes', helmet: 'helmet', bat: 'bat', batglove: 'batting-gloves',
+    leg: 'leg-guard', elbow: 'elbow-guard', sliding: 'sliding-mitt', glove: 'glove'
+  };
+  var FRONT_ONLY = { helmet: true, bat: true, batglove: true, leg: true, elbow: true, sliding: true, glove: true };
   var GEAR_NAMES = {
     pullover: '풀오버', windbreaker: '바람막이', jacket: '야구잠바', backpack: '야구가방(백팩)',
-    shoes: '스파이크', batglove: '배팅장갑', glove: '글러브', bat: '배트'
+    shoes: '스파이크', helmet: '타자 헬멧', bat: '알벳 배트', batglove: '배팅장갑',
+    leg: '정강이 보호대', elbow: '팔꿈치 보호대', sliding: '슬라이딩 장갑', glove: '글러브'
   };
-  /* 기존 기본 6종 루틴과 동일한 레이어 순서 (앞면: shoes→pullover→windbreaker→jacket→배번→batglove→glove→bat→backpack,
-     뒷면: shoes→pullover→windbreaker→jacket→등번호→backpack→배번 배지) */
-  var GEAR_Z = { shoes: 20, pullover: 30, windbreaker: 40, jacket: 50, batglove: 60, glove: 70, bat: 80, backpack: 90 };
-  var Z_BASE = 10, Z_FACE = 15, Z_NUM = 55, Z_BADGE = 95, Z_CUSTOM = 120;
+  /* z-index: base 10 → face 15 → shoes 20 → pullover 30 → windbreaker 32 → jacket 34 → number 35
+     → chest patch 38 → backpack 40 → elbow/leg 45 → sliding 50 → helmet 55 → batting gloves 60
+     → glove 70 → bat 80 → backpack badge 95 → admin custom 120 */
+  var GEAR_Z = {
+    shoes: 20, pullover: 30, windbreaker: 32, jacket: 34, backpack: 40,
+    elbow: 45, leg: 45, sliding: 50, helmet: 55, batglove: 60, glove: 70, bat: 80
+  };
+  var Z_BASE = 10, Z_FACE = 15, Z_NUM = 35, Z_PATCH = 38, Z_BADGE = 95, Z_CUSTOM = 120;
 
-  var TABS = [
-    { id: 's1',   label: '실속형',   sub: '합리 출발', tier: 'low',  team: true },
-    { id: 's2',   label: '중급형',   sub: '균형 성장', tier: 'avg',  team: true },
-    { id: 's3',   label: '최상급',   sub: '명문 엘리트', tier: 'high', team: true },
-    { id: 'our',  label: '우리팀',   sub: 'LVUPBC',   tier: 'our',  team: true },
-    { id: 'vote', label: '투표·의견', sub: '익명',     tier: 'vote', team: false }
-  ];
-
-  /* 4대 팀 라커룸 — ◀ / ▶ 복도 투어 순서 (실속형 → 중급형 → 최상급 → 우리팀) */
-  var TEAM_ORDER = ['s1', 's2', 's3', 'our'];
+  /* ── 4 Teams ──
+     A/B/C: fixed reference bundles — A uses lowest reference prices, B average, C highest.
+     our: dynamic selection (관리자 ON + 착용 토글) */
+  var TEAM_ORDER = ['a', 'b', 'c', 'our'];
   var TEAMS = {
-    s1: {
-      id: 's1', order: 1, tier: 'low', short: '실속형', title: '합리 출발팀', label: '실속형 · 합리 출발팀',
-      basis: '최저가 기준',
-      gear: ['pullover', 'shoes'],
-      gearLine: '기본 LVUPBC 유니폼 + 풀오버 + 스파이크',
-      tagline: '꼭 필요한 것부터 차곡차곡, 최저가 출발선',
-      points: ['차분한 라이트 그레이·화이트 라커룸', '시중 최저가 기준 3단 잣대의 시작점', '풀오버 + 스파이크로 기본기부터']
+    a: {
+      id: 'a', order: 1, tier: 'LOW', label: 'A팀 (LOW)', short: 'A팀 (LOW)', tag: '실속 구성',
+      priceKey: 'low', defaultTop: 'pullover',
+      color: '#475569', colorDark: '#334155', soft: '#e2e8f0', tint: '#f1f5f9', stroke: '#cbd5e1',
+      patchFill: '#475569', patchStroke: '#e2e8f0', patchText: '#ffffff',
+      included: ['hat', 'top', 'pants', 'undershirt', 'belt', 'socks', 'tracksuit', 'backpack', 'shoes',
+                 'pullover', 'summer', 'bat', 'batglove', 'glove'],
+      tagline: '꼭 필요한 핵심 장비 위주로 시작하는 최저가 기준 구성',
+      safety: '기본 보호(모자·풀오버) 중심 — 한겨울 보온과 타자 보호대는 별도 개별 준비 권장',
+      pros: '초기 비용 부담 최소화 · 꼭 필요한 핵심 장비 위주 실속 구성',
+      cons: '환절기·혹한기 대응과 사구 대비 보호력 보강은 개인 몫',
+      points: ['차분한 슬레이트 그레이 라커룸', '시중 최저가 기준 3단 잣대의 시작점', '풀오버 + 스파이크로 기본기부터']
     },
-    s2: {
-      id: 's2', order: 2, tier: 'avg', short: '중급형', title: '균형 성장팀', label: '중급형 · 균형 성장팀',
-      basis: '평균가 기준',
-      gear: ['pullover', 'windbreaker', 'backpack', 'shoes', 'batglove'],
-      gearLine: '풀오버 + 바람막이 + 야구가방(백팩) + 스파이크 + 배팅장갑',
-      tagline: '기본에 한 겹 더, 균형 잡힌 성장 구성',
-      points: ['깔끔한 블루·민트 조명 라커룸', '최저·최고의 가운데(중앙값) 평균가 기준', '바람막이·백팩·배팅장갑까지 한 번에']
+    b: {
+      id: 'b', order: 2, tier: 'MIDDLE', label: 'B팀 (MIDDLE)', short: 'B팀 (MIDDLE)', tag: '균형 구성',
+      priceKey: 'avg', defaultTop: 'windbreaker',
+      color: '#0d9488', colorDark: '#0f766e', soft: '#ccfbf1', tint: '#effcf9', stroke: '#99e6dd',
+      patchFill: '#0d9488', patchStroke: '#ccfbf1', patchText: '#ffffff',
+      included: ['hat', 'top', 'pants', 'undershirt', 'belt', 'socks', 'tracksuit', 'backpack', 'shoes',
+                 'windbreaker', 'pullover', 'summer', 'neckwarmer', 'wintergloves',
+                 'helmet', 'bat', 'batglove', 'leg', 'elbow', 'glove'],
+      tagline: '계절 대응과 타자 보호를 함께 챙긴 균형 잡힌 성장 구성',
+      safety: '바람막이·넥워머·방한장갑으로 계절 대응 + 헬멧·팔꿈치·정강이 보호대까지 갖춘 균형 구성',
+      pros: '보온과 보호를 함께 챙긴 중간 구성 · 계절 변화 대응 폭이 넓음',
+      cons: '야구잠바·슬라이딩 장갑 등 일부 옵션은 별도 준비 필요',
+      points: ['깔끔한 에메랄드 민트 조명 라커룸', '시중 평균가 기준 균형 구성', '바람막이·헬멧·보호대까지 한 번에']
     },
-    s3: {
-      id: 's3', order: 3, tier: 'high', short: '최상급', title: '명문 엘리트팀', label: '최상급 · 명문 엘리트팀',
-      basis: '최고가 기준',
-      gear: ['jacket', 'backpack', 'shoes', 'batglove', 'glove', 'bat'],
-      gearLine: '야구잠바 + 야구가방(백팩) + 스파이크 + 배팅장갑 + 글러브 + 배트',
-      tagline: '머리부터 발끝까지, 프리미엄 풀세팅',
-      points: ['딥네이비 + 골드 포인트 광택 조명 라커룸', '시중 최고가 기준 프리미엄 구성', '개인 장비(글러브·배트)까지 풀세팅']
+    c: {
+      id: 'c', order: 3, tier: 'HIGH', label: 'C팀 (HIGH)', short: 'C팀 (HIGH)', tag: '풀세팅',
+      priceKey: 'high', defaultTop: 'jacket',
+      color: '#13203d', colorDark: '#0a142f', soft: '#f6e7c4', tint: '#fbf5e6', stroke: '#d4a13e',
+      gold: '#d4a13e', goldBright: '#fcd366',
+      patchFill: '#13203d', patchStroke: '#d4a13e', patchText: '#fcd366',
+      included: ['hat', 'top', 'pants', 'undershirt', 'belt', 'socks', 'tracksuit', 'backpack', 'shoes',
+                 'windbreaker', 'pullover', 'jacket', 'summer', 'neckwarmer', 'wintergloves',
+                 'helmet', 'bat', 'batglove', 'leg', 'elbow', 'sliding', 'glove'],
+      tagline: '머리부터 발끝까지 갖춘 프리미엄 풀세팅 구성',
+      safety: '헬멧·정강이·팔꿈치·슬라이딩 장갑까지 타자 보호 6종 완비 · 한겨울 야구잠바로 체온 유지',
+      pros: '머리부터 발끝까지 풀세팅 · 부상 예방과 계절 대응 최우선',
+      cons: '초기 비용 부담 최대 · 성장기 교체 비용까지 고려 필요',
+      points: ['딥네이비 + 골드 포인트 광택 조명 라커룸', '시중 최고가 기준 프리미엄 구성', '타자 보호 6종 + 글러브까지 풀세팅']
     },
     our: {
-      id: 'our', order: 4, tier: 'our', short: '우리팀', title: '웅상 LVUPBC', label: '우리팀 · 웅상 LVUPBC',
-      basis: '평균가 기준 · 자유 선택',
-      gear: null,
-      gearLine: '기본 LVUPBC 유니폼',
+      id: 'our', order: 4, tier: 'OUR', label: '우리팀 LVUPBC', short: '우리팀 LVUPBC', tag: '자유 선택',
+      priceKey: 'avg', defaultTop: 'pullover',
+      color: '#2563eb', colorDark: '#1d4ed8', soft: '#dbeafe', tint: '#eff6ff', stroke: '#bfdbfe',
+      patchFill: '#2563eb', patchStroke: '#ffffff', patchText: '#ffffff',
+      included: null,
       tagline: 'LVUPBC 기본 유니폼 + 우리가 고르는 장비',
-      points: ['원본 LVUPBC 블루 팀 라커룸', '관리자(ADMIN)가 켜 둔 아이템만 자유롭게 토글', '[적용]을 누르면 고른 장비가 캐릭터에 그대로 장착']
+      safety: '기본 보호(모자·풀오버) 중심 — 필요한 보호대와 보온 장비를 골라서 챙겨요',
+      pros: '필요한 장비만 골라 착용 · 비용과 보호 수준을 직접 조절',
+      cons: '고른 구성에 따라 보호력이 달라져요 · 1번 탭으로 착용/해제',
+      points: ['원본 LVUPBC 블루 팀 라커룸', '1번 탭 = 착용 ON / 해제 OFF · 2번 탭 = 상세 정보', '[비교 · 투표]에서 4팀 구성을 나란히 비교']
     }
   };
+  /* reference totals: A = low sum, B = avg sum, C = high sum */
+  ['a', 'b', 'c'].forEach(function (id) {
+    var t = TEAMS[id];
+    t.total = ITEMS.reduce(function (a, it) { return a + (t.included.indexOf(it.id) >= 0 ? it[t.priceKey] : 0); }, 0);
+  });
+  TEAMS.a.totalRef = 922100; TEAMS.b.totalRef = 1696600; TEAMS.c.totalRef = 2471100;
 
-  /* 4-option anonymous vote — exact wording from the coach call */
   var VOTE_OPTIONS = [
     '풀오버 + 야구가방(백팩) 진행 찬성',
     '야구잠바(선택 옵션)까지 관심 있어요',
@@ -101,18 +266,13 @@ window.LV = (function () {
   ];
 
   var COPY = {
-    priceNote: '시중 공개가(2026-12) 기준 참고값 · 평균은 최저·최고 중앙값 · 특정 팀·학교 실명 미표기',
-    splitNote: '바람막이·야구잠바는 공개 번들 시세(130,000 / 160,000 / 190,000원)를 품목별로 나눈 참고 배분값이에요.',
+    priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
-    squadNote: '프로토타입 v2 (현재 기기 저장 · 추후 Supabase 실시간 공유 연결)',
-    voteNote: '코치님은 안 보는 학부모 전용 공간이에요 · 이름은 저장되지 않아요.',
-    adminOff: '끄면 ‘우리팀 LVUPBC’ 목록과 우리팀 아바타 장비 레이어에서 빠져요. 이미지를 올리면 흰 배경을 지우고 크기·위치를 맞출 수 있어요.'
-  };
-
-  var GROUPS = {
-    owned:    { title: '이미 보유',        sub: 'LVUPBC 기본 체크', short: '이미 보유' },
-    team:     { title: '단체 공통 비교 품목', sub: '',                short: '단체 공통' },
-    personal: { title: '개인 자유 장비',     sub: '분리 표기',         short: '개인 장비' }
+    squadNote: '프로토타입 v2.1 (현재 기기 저장 · 추후 실시간 공유 연결)',
+    voteNote: '익명 학부모 의견 공간이에요 · 이름은 저장되지 않아요.',
+    adminOff: '끄면 ‘우리팀 LVUPBC’ 목록과 우리팀 아바타 장비 레이어에서 빠져요. 이미지를 올리면 흰 배경을 지우고 크기·위치를 맞출 수 있어요.',
+    modalHint: '1번 탭: 착용/해제 · 2번 탭: 가격·용도·장단점',
+    lockerHint: '아이콘을 한 번 누르면 착용/해제, 두 번 연달아 누르면 상세 정보가 열려요.'
   };
 
   var DEFAULTS = {
@@ -120,8 +280,11 @@ window.LV = (function () {
     activePlayer: 'p1',
     bg: 'blue',
     view: 'front',
-    tab: 's1',
-    lastTeam: 's1',
+    tab: 'our',            // current team (a | b | c | our)
+    mode: 'all',           // showroom mode (all | batter | defense)
+    cat: 'basic',          // Excel tab in locker sheet (basic | season | special | personal)
+    topByTeam: {},         // outerwear priority quick-switch per team
+    slideOn: true,         // sliding mitt toggle in 타자 mode
     adminPin: '0000',
     votes: [0, 0, 0, 0],
     myVote: null,
@@ -132,24 +295,35 @@ window.LV = (function () {
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
     return null;
   }
-  function itemsByGroup(g) {
-    return ITEMS.filter(function (it) { return it.group === g; });
+  function itemsByCat(cat) {
+    return ITEMS.filter(function (it) { return it.cat === cat; });
   }
-  function sum(group, tier) {
-    return itemsByGroup(group).reduce(function (a, it) { return a + (it[tier] || 0); }, 0);
-  }
-  function fmt(n) { return Number(n).toLocaleString('ko-KR') + '원'; }
-  function teamById(id) { return TEAMS[id] || null; }
-  function tabById(id) {
-    for (var i = 0; i < TABS.length; i++) if (TABS[i].id === id) return TABS[i];
+  function catById(id) {
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i];
     return null;
+  }
+  function teamById(id) { return TEAMS[id] || null; }
+  function fmt(n) { return Number(n).toLocaleString('ko-KR') + '원'; }
+  function fmtShort(n) {
+    n = Number(n) || 0;
+    if (n >= 10000) {
+      var man = Math.round(n / 1000) / 10;
+      return (Math.round(man * 10) / 10).toFixed(man % 1 === 0 ? 0 : 1) + '만';
+    }
+    return n.toLocaleString('ko-KR') + '원';
+  }
+  function itemTotalFor(team, key) {
+    return ITEMS.reduce(function (a, it) {
+      return a + (team.included && team.included.indexOf(it.id) >= 0 ? it[key] : 0);
+    }, 0);
   }
 
   return {
-    ITEMS: ITEMS, TABS: TABS, TEAMS: TEAMS, TEAM_ORDER: TEAM_ORDER,
+    CATS: CATS, TAGS: TAGS, ITEMS: ITEMS, TEAMS: TEAMS, TEAM_ORDER: TEAM_ORDER,
     GEAR_FILES: GEAR_FILES, FRONT_ONLY: FRONT_ONLY, GEAR_NAMES: GEAR_NAMES, GEAR_Z: GEAR_Z,
-    Z_BASE: Z_BASE, Z_FACE: Z_FACE, Z_NUM: Z_NUM, Z_BADGE: Z_BADGE, Z_CUSTOM: Z_CUSTOM,
-    VOTE_OPTIONS: VOTE_OPTIONS, COPY: COPY, GROUPS: GROUPS, DEFAULTS: DEFAULTS,
-    byId: byId, itemsByGroup: itemsByGroup, sum: sum, fmt: fmt, teamById: teamById, tabById: tabById
+    Z_BASE: Z_BASE, Z_FACE: Z_FACE, Z_NUM: Z_NUM, Z_PATCH: Z_PATCH, Z_BADGE: Z_BADGE, Z_CUSTOM: Z_CUSTOM,
+    VOTE_OPTIONS: VOTE_OPTIONS, COPY: COPY, DEFAULTS: DEFAULTS,
+    byId: byId, itemsByCat: itemsByCat, catById: catById, teamById: teamById,
+    fmt: fmt, fmtShort: fmtShort, itemTotalFor: itemTotalFor
   };
 })();
