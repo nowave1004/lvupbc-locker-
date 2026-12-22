@@ -109,7 +109,7 @@
     st.topByTeam = (raw.topByTeam && typeof raw.topByTeam === 'object') ? raw.topByTeam : {};
     ['a', 'b', 'c', 'our'].forEach(function (tid) {
       var v = st.topByTeam[tid];
-      if (v && ['none', 'windbreaker', 'pullover', 'jacket'].indexOf(v) < 0) delete st.topByTeam[tid];
+      if (v && ['none', 'windbreaker', 'pullover', 'jacket', 'tracksuit'].indexOf(v) < 0) delete st.topByTeam[tid];
     });
     if (!/^\d{4}$/.test(String(raw.adminPin || ''))) st.adminPin = '0000';
     if (!Array.isArray(raw.votes) || raw.votes.length !== 4) st.votes = [0, 0, 0, 0];
@@ -211,6 +211,13 @@
     var pct = LV.safetyPct(ids);
     return { pts: pts, pct: pct, grade: LV.safetyGrade(pct) };
   }
+  /* 트레이닝(상·하의 일체형 레이어) 사용 가능 여부: 팀 기본 포함이거나 우리팀 예시 착용 중 */
+  function hasTracksuit(tabId, inc) {
+    tabId = tabId || S.tab;
+    inc = inc || teamIncluded(tabId);
+    if (tabId === 'our') inc = inc.concat(ourPreviewList());
+    return inc.indexOf('tracksuit_top') >= 0 || inc.indexOf('tracksuit_bottom') >= 0;
+  }
   function currentTopOuter(tabId, inc) {
     tabId = tabId || S.tab;
     inc = inc || teamIncluded(tabId);
@@ -218,7 +225,9 @@
     var t = LV.teamById(tabId);
     var chosen = S.topByTeam ? S.topByTeam[tabId] : null;
     if (chosen === 'none') return null;
-    if (chosen && inc.indexOf(chosen) >= 0) return chosen;
+    if (chosen === 'tracksuit') {
+      if (inc.indexOf('tracksuit_top') >= 0 || inc.indexOf('tracksuit_bottom') >= 0) return 'tracksuit';
+    } else if (chosen && inc.indexOf(chosen) >= 0) return chosen;
     if (t && t.defaultTop && t.defaultTop !== 'none' && inc.indexOf(t.defaultTop) >= 0) return t.defaultTop;
     var cands = ['pullover', 'windbreaker', 'jacket'];
     for (var i = 0; i < cands.length; i++) if (inc.indexOf(cands[i]) >= 0) return cands[i];
@@ -233,9 +242,14 @@
     var wear = {};
     if (has('shoes')) wear.shoes = true;
     if (has('backpack') && S.mode === 'all') wear.backpack = true;   /* 백팩은 전체 모드에서만 착용 표시 */
-    if (top) wear[top] = true;
+    if (top) wear[top] = true;                                       /* top === 'tracksuit' → 상·하의 일체 트레이닝 레이어 */
     if (S.mode === 'all') {
-      if (has('batglove')) wear.batglove = true;
+      /* v2.3.2: 전체 모드에서도 착용(worn) 중인 보호·개인 장비 레이어를 모두 즉시 마운트 */
+      ['batglove', 'elbow', 'leg', 'sliding', 'glove', 'bat'].forEach(function (id) { if (has(id)) wear[id] = true; });
+      /* 타자 헬멧은 우리팀에서 예시 착용으로 직접 켰을 때만 모자 대신 표시 (A/B/C 기본 전체 모드는 모자 유지) */
+      var helmetPreviewed = (tabId === 'our') && !!(S.preview && S.preview.helmet) && has('helmet');
+      if (helmetPreviewed) wear.helmet = true;
+      else if (has('hat')) wear.hat = true;
     } else if (S.mode === 'batter') {
       ['batglove', 'elbow', 'leg'].forEach(function (id) { if (has(id)) wear[id] = true; });
       if (has('helmet')) wear.helmet = true;                          /* 타자 모드 기본 = 타자 헬멧 */
@@ -375,7 +389,7 @@
         if (view === 'back' && LV.FRONT_ONLY[id]) return;
         var z = LV.GEAR_Z[id] || 50;
         var extra = '';
-        if (id === 'batglove' && cw.wear.sliding && S.mode === 'batter') extra = ' clip-left';
+        if (id === 'batglove' && cw.wear.sliding) extra = ' clip-left';
         layers.push({ z: z, html: '<img class="stage-layer img gear layer-' + id + extra + '" data-gear="' + id + '" data-view="' + view + '" src="assets/gear/gear-' + file + '-' + view + '.png" alt="" draggable="false" style="z-index:' + z + '">' });
       });
     }
@@ -385,8 +399,8 @@
       layers.push({ z: LV.Z_NUM, html: '<svg class="stage-layer num-layer' + (view === 'back' ? ' num-back' : '') + '" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="z-index:' + LV.Z_NUM + '">' + numberSVG(view, player.number) + '</svg>' });
     }
 
-    // 5) TEAM A/B/C chest patch (front only, covers LVUPBC lettering; z 38)
-    if (view === 'front' && !opts.mini && !opts.noPatch && team && team.included) {
+    // 5) TEAM A/B/C chest patch (front only, covers LVUPBC lettering; z 38) — 트레이닝 레이어 위에는 붙이지 않음
+    if (view === 'front' && !opts.mini && !opts.noPatch && team && team.included && !(cw && cw.top === 'tracksuit')) {
       layers.push({ z: LV.Z_PATCH, html: chestPatchSVG(team, cw ? cw.top : null) });
     }
 
@@ -514,18 +528,23 @@
     });
   }
 
-  /* 의류 상의(겉옷 우선 전환 칩): 풀오버 / 바람막이 / 야구잠바 / 유니폼 — 항상 전체 모드 탭과 무관하게 노출 */
+  /* 의류 상의(겉옷 우선 전환 칩): 풀오버 / 바람막이 / 야구잠바 / 트레이닝 / 유니폼 — 항상 전체 모드 탭과 무관하게 노출 */
   function outerChipsHTML() {
     var isOur = isOurTab(S.tab);
     var inc = teamIncluded(S.tab);
     var top = currentTopOuter(S.tab, inc);
-    var list = ['pullover', 'windbreaker', 'jacket'].filter(function (id) {
-      return isOur ? (S.active[id] !== false) : (inc.indexOf(id) >= 0);
-    });
+    var list = ['pullover', 'windbreaker', 'jacket'];
+    var trOn = isOur
+      ? (S.active.tracksuit_top !== false || S.active.tracksuit_bottom !== false)
+      : hasTracksuit(S.tab, inc);
+    if (isOur) list = list.filter(function (id) { return S.active[id] !== false; });
+    else list = list.filter(function (id) { return inc.indexOf(id) >= 0; });
+    if (trOn) list.push('tracksuit');
     var html = '<span class="outerlab">의류 상의</span>';
     list.forEach(function (id) {
       var on = id === top;
-      html += '<button type="button" class="outerchip' + (on ? ' on' : '') + '" data-outer="' + id + '" aria-pressed="' + on + '">' + esc(LV.byId(id).name) + (on ? ' ✓' : '') + '</button>';
+      var label = (id === 'tracksuit') ? (LV.GEAR_NAMES.tracksuit || '트레이닝') : LV.byId(id).name;
+      html += '<button type="button" class="outerchip' + (on ? ' on' : '') + '" data-outer="' + id + '" aria-pressed="' + on + '">' + esc(label) + (on ? ' ✓' : '') + '</button>';
     });
     var uniformOn = !top;
     html += '<button type="button" class="outerchip' + (uniformOn ? ' on' : '') + '" data-outer="none" aria-pressed="' + uniformOn + '">유니폼' + (uniformOn ? ' ✓' : '') + '</button>';
@@ -615,7 +634,7 @@
     var team = LV.teamById(S.tab); if (!team) return;
     var inc = teamIncluded(S.tab);
     var top = currentTopOuter(S.tab, inc);
-    var topName = top ? LV.byId(top).name : '기본 유니폼';
+    var topName = (top === 'tracksuit') ? (LV.GEAR_NAMES.tracksuit || '트레이닝') : (top ? LV.byId(top).name : '기본 유니폼');
     var modeLabel = { all: '전체 장비', batter: '타자 집중', defense: '수비 집중' }[S.mode];
     var mainTxt, subTxt;
     if (isOurTab(S.tab)) {
@@ -635,11 +654,31 @@
     $('sumSub').textContent = subTxt;
   }
 
+  /* 트레이닝 예시 착용: 상·하의를 한 번에 ON/OFF (기어 레이어가 상·하의 일체형이라 쌍으로 다룬다) */
+  function setTracksuitPreview(on) {
+    if (!S.topByTeam) S.topByTeam = {};
+    var topOn = on && S.active.tracksuit_top !== false;
+    var botOn = on && S.active.tracksuit_bottom !== false;
+    S.preview.tracksuit_top = topOn;
+    S.preview.tracksuit_bottom = botOn;
+    if (on && (topOn || botOn)) S.topByTeam.our = 'tracksuit';
+    else if (S.topByTeam.our === 'tracksuit') delete S.topByTeam.our;
+    return topOn || botOn;
+  }
+
   /* 우리팀 예시 착용 ON/OFF (쇼룸 전체 탭 23종 그리드에서 호출) */
   function toggleOurPreview(id) {
     var it = LV.byId(id); if (!it || !isOurTab(S.tab)) return;
     if (S.active[id] === false) { toast('관리자 설정에서 꺼 둔 아이템이에요'); return; }
     if (teamIncluded('our').indexOf(id) >= 0) { openItemModal(id); return; }
+    if (id === 'tracksuit_top' || id === 'tracksuit_bottom') {
+      var trOn = !(S.preview.tracksuit_top || S.preview.tracksuit_bottom);
+      setTracksuitPreview(trOn);
+      save();
+      renderAllShowroom();
+      toast(it.name + (trOn ? ' · 예시 착용 ON' : ' · 예시 착용 OFF'));
+      return;
+    }
     var on = !S.preview[id];
     S.preview[id] = on;
     if (!S.topByTeam) S.topByTeam = {};
@@ -686,13 +725,37 @@
   }
 
   function setTopOuter(id) {
-    if (['none', 'windbreaker', 'pullover', 'jacket'].indexOf(id) < 0) return;
+    if (['none', 'windbreaker', 'pullover', 'jacket', 'tracksuit'].indexOf(id) < 0) return;
     if (!S.topByTeam) S.topByTeam = {};
     if (id === 'none') {
       S.topByTeam[S.tab] = 'none';
       save(); renderAllShowroom();
       if (modalType === 'locker') refreshLocker(true);
       toast('유니폼 상의로 전환했어요');
+      return;
+    }
+    /* v2.3.2: 트레이닝 칩 — 상·하의 일체형 트레이닝 레이어(gear-tracksuit-front/back.png)를 한 번에 착용 */
+    if (id === 'tracksuit') {
+      var trName = LV.GEAR_NAMES.tracksuit || '트레이닝';
+      if (isOurTab(S.tab)) {
+        if (S.active.tracksuit_top === false && S.active.tracksuit_bottom === false) return;
+        var inc0 = teamIncluded('our');
+        var needTop = inc0.indexOf('tracksuit_top') < 0 && S.active.tracksuit_top !== false;
+        var needBot = inc0.indexOf('tracksuit_bottom') < 0 && S.active.tracksuit_bottom !== false;
+        if (needTop) S.preview.tracksuit_top = true;
+        if (needBot) S.preview.tracksuit_bottom = true;
+        S.topByTeam.our = 'tracksuit';
+        save(); renderAllShowroom();
+        if (modalType === 'locker') refreshLocker(true);
+        toast(trName + ((needTop || needBot) ? ' · 예시 착용 ON' : '을(를) 맨 위에 입혔어요'));
+        return;
+      }
+      var incT = teamIncluded(S.tab);
+      if (incT.indexOf('tracksuit_top') < 0 && incT.indexOf('tracksuit_bottom') < 0) return;
+      S.topByTeam[S.tab] = 'tracksuit';
+      save(); renderAllShowroom();
+      if (modalType === 'locker') refreshLocker(true);
+      toast(trName + '을(를) 맨 위에 입혔어요');
       return;
     }
     if (isOurTab(S.tab)) {
@@ -2068,6 +2131,7 @@
     ourPricedList: ourPricedList,
     ourPreviewList: ourPreviewList,
     safetyOf: safetyOf,
+    hasTracksuit: hasTracksuit,
     currentTopOuter: currentTopOuter,
     computeWear: computeWear,
     buildVoteOptions: buildVoteOptions,

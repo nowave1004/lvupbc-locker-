@@ -182,21 +182,23 @@ window.LV = (function () {
 
   /* ── 3D gear PNG layers (1024×1536 RGBA, same coordinate system as avatar) ── */
   var GEAR_FILES = {
+    tracksuit: 'tracksuit',
     pullover: 'pullover-hoodie', windbreaker: 'windbreaker', jacket: 'jacket', backpack: 'backpack',
     shoes: 'shoes', helmet: 'helmet', bat: 'bat', batglove: 'batting-gloves',
     leg: 'leg-guard', elbow: 'elbow-guard', sliding: 'sliding-mitt', glove: 'glove'
   };
   var FRONT_ONLY = { helmet: true, bat: true, batglove: true, leg: true, elbow: true, sliding: true, glove: true };
   var GEAR_NAMES = {
+    tracksuit: '트레이닝',
     pullover: '풀오버', windbreaker: '바람막이', jacket: '야구잠바', backpack: '야구가방(백팩)',
     shoes: '스파이크', helmet: '타자 헬멧', bat: '알벳 배트', batglove: '배팅장갑',
     leg: '정강이 보호대', elbow: '팔꿈치 보호대', sliding: '슬라이딩 장갑', glove: '글러브(시합용)'
   };
-  /* z-index: base 10 → face 15 → shoes 20 → pullover 30 → windbreaker 32 → jacket 34 → number 35
+  /* z-index: base 10 → face 15 → shoes 20 → tracksuit 29 → pullover 30 → windbreaker 32 → jacket 34 → number 35
      → chest patch 38 → backpack 40 → elbow/leg 45 → sliding 50 → helmet 55 → batting gloves 60
      → glove 70 → bat 80 → backpack badge 95 → admin custom 120 */
   var GEAR_Z = {
-    shoes: 20, pullover: 30, windbreaker: 32, jacket: 34, backpack: 40,
+    shoes: 20, tracksuit: 29, pullover: 30, windbreaker: 32, jacket: 34, backpack: 40,
     elbow: 45, leg: 45, sliding: 50, helmet: 55, batglove: 60, glove: 70, bat: 80
   };
   var Z_BASE = 10, Z_FACE = 15, Z_NUM = 35, Z_PATCH = 38, Z_BADGE = 95, Z_CUSTOM = 120;

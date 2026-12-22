@@ -227,13 +227,13 @@ body.team-c .modebar button.on { background: linear-gradient(180deg, #e7c169, #b
 .modebar button.on[data-mode="batter"] { background: #ea580c; color: #fff; box-shadow: 0 4px 10px rgba(234,88,12,.32); }
 .modebar button.on[data-mode="defense"] { background: #0d9488; color: #fff; box-shadow: 0 4px 10px rgba(13,148,136,.32); }
 
-/* Outerwear priority quick-switch chips (의류 상의) */
-.outerbar { display: flex; align-items: center; gap: 5px; padding: 0 10px 6px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+/* Outerwear priority quick-switch chips (의류 상의) — 5 chips (풀오버/바람막이/야구잠바/트레이닝/유니폼) fit one row at 360px */
+.outerbar { display: flex; align-items: center; gap: 4px; padding: 0 8px 6px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .outerbar::-webkit-scrollbar { display: none; }
 .outerbar:empty { display: none; }
-.outerlab { flex: 0 0 auto; font-size: 9.5px; font-weight: 900; color: var(--t-dark); padding-right: 1px; letter-spacing: -.2px; }
+.outerlab { flex: 0 0 auto; font-size: 9px; font-weight: 900; color: var(--t-dark); padding-right: 0; letter-spacing: -.3px; }
 body.team-c .outerlab { color: #f5e6bf; }
-.outerchip { flex: 0 0 auto; height: 29px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--t-stroke); background: #fff; font-weight: 800; font-size: 11.5px; color: var(--t-dark); cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+.outerchip { flex: 0 0 auto; height: 28px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--t-stroke); background: #fff; font-weight: 800; font-size: 10.5px; letter-spacing: -.2px; color: var(--t-dark); cursor: pointer; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 body.team-c .outerchip { background: rgba(255,255,255,.1); color: #f5e6bf; border-color: rgba(212,161,62,.55); }
 .outerchip.on { background: var(--t-main); color: var(--t-on); border-color: var(--t-main); }
 body.team-c .outerchip.on { background: linear-gradient(180deg,#e7c169,#b3872b); color:#1a1202; border-color:#d4a13e; }
@@ -440,9 +440,9 @@ body.team-c .lk-team-l span { color: #cdb98a; }
 .lk-safety.safe .lks-gauge i { background: #0d9488; }
 .lk-safety.warn .lks-gauge i { background: #d97706; }
 .lk-safety.danger .lks-gauge i { background: #dc2626; }
-.lk-outer { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; margin: 0 2px 6px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.lk-outer { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; margin: 0 2px 6px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .lk-outer::-webkit-scrollbar { display: none; }
-.lk-outer .outerchip { height: 27px; font-size: 10.5px; padding: 0 9px; }
+.lk-outer .outerchip { height: 27px; font-size: 10.5px; padding: 0 7px; }
 .lk-notice { flex: 0 0 auto; background: var(--t-tint); border: 1px solid var(--t-stroke); border-radius: 10px; padding: 6px 9px; margin-bottom: 6px; }
 .lk-notice p { margin: 0; font-size: 10px; line-height: 1.42; font-weight: 800; color: var(--t-dark); word-break: keep-all; }
 .lk-notice .ln1 { font-weight: 900; }
