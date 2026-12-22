@@ -68,8 +68,22 @@ assets/           avatar-front/back.png (1024×1536) · gear 17종 · icons 22�
 
 ## 검증
 
-- 스크립트: `work/lvupbc-tests/run_checks_v23.py local` / `run_checks_v23.py live`
-- 결과는 아래 "검증 결과" 절 참고(Playwright 360×800 + 1280×720, 로컬·라이브).
+- 스크립트: `work/lvupbc-tests/run_checks_v23.py local` / `run_checks_v23.py live` (Playwright 360×800 + 1280×720)
+- **로컬 180 / 180 PASS · 라이브 150 / 150 PASS** (기능 커밋 `3ddae58`, 복원점 `safe-20261223-v2-3` = `ad7291a`)
+- 콘솔 에러 0 · 360/1280 가로 오버플로 0 · 금지어 저장소 전체 grep 0 · 구 문구('부상체크'·합산 helper·체험 착용·코랄) 코드/UI 0 · v2.2 잔재 0
+- 핵심 증명:
+  - 라이브 HTML의 CSS/JS 태그에 `?v=20261223-v23` 3곳 부착
+  - 해시 히스토리: `#lv-locker` → `#lv-modal` (모달 뒤로가기 → 락커 유지) · 락커 뒤로가기 → 쇼룸 유지 · `#lv-vote` 뒤로가기 → 쇼룸 유지 · `#lv-pin` → `#lv-admin` 해시 교체 · `#lv-face` · ✕/배경 닫기 시 해시 제거
+  - 우리팀 7연속 탭 → 야구가방(백팩) 기본 적용 ON: 토스트 `기본 적용 ON · 야구가방(백팩)`, 타일 컬러 전환, `기본 967,000원` · 11종 · 부상 예방체크 51% 경고, 1안 차이 9종 · 661,500원(414,000~903,000원), localStorage 저장
+  - 8연속 탭 → 기본 적용 OFF: 토스트 `기본 적용 OFF · 야구가방(백팩)`, 적색 흐림 타일, `기본 839,000원` · 46.9% 경고 복귀 (7탭 ON 오발동 없음)
+  - A/B/C 팀도 7/8탭 동작: A 풀오버 ON 519,000원 44.5% 경고 / B 헬멧 OFF 1,559,500원 92.8% 경고 / C 야구잠바 OFF 2,393,000원 109.7% VERY SAFE 후 복구
+  - 예시 착용 중 품목을 7탭 ON → `+@`에서 빠지고 `기본 964,000원` · 11종으로 이동
+  - A/B/C 미포함 아이콘 탭 → 상세 모달만(예시 착용 불가) · 우리팀 미포함 탭 → 예시 착용 ON/OFF (`+@ +125,000원 = 964,000원`, 360px 한 줄/줄바꿈 깨짐 없음)
+  - 슬라이딩 쇼케이스 카드 → 상세 모달 (`data-toggle-slide` 제거)
+  - 비교 카드 안내 문구 `… · 취미반 수준` / `… · 정식시합 참가팀 수준` / `… · 전국 상위팀 수준` · 락커 안내 `적색 배경은 미포함 아이템 표기입니다.`
+- 라이브 스크린샷: `downloads/lvupbc-v2-3-our-360.png`, `lvupbc-v2-3-our-preview-360.png`, `lvupbc-v2-3-team-b-360.png`, `lvupbc-v2-3-locker-360.png`, `lvupbc-v2-3-vote-360.png`
+
+로컬 보조 스크린샷: `work/lvupbc-tests/v23shots/local-*.png` (desktop 1280×720 포함)
 
 ## 한계
 
