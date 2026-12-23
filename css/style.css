@@ -1,4 +1,5 @@
-/* LVUPBC Locker Room v2.3.5 — 올인원 (메인은 초심플 · 설명은 안내창으로!)
+/* LVUPBC Locker Room v2.3.6 — 올인원 (메인은 초심플 · 설명은 안내창으로!)
+   · v2.3.6: 나·루터(나루TR) 조용한 푸터 링크 — 인트로·스쿼드·쇼룸·비교/투표 시트 하단 (동부산 배치표 .naurutr-foot 스타일 계승 · CTA와 경쟁 0)
    · 3색 상태: 현재(파랑 #2563EB) · 개인 용품(그린 #16A34A/#ECFDF5) · 추후 필요 예상(코랄 #D06A5D) · 가상체험
    · 3대 스탯바(안전 지표·팀 프라이드·장비 채택도) · 메인 화면 금액 표시 0
    · v2.3.5: 초슬림 1줄 배너 + 3탭(현재·개인 용품·추후 필요) 큰 아이콘 모달 · 비교분석표 1화면 + 의견 안내 2화면(카톡방 투표)
@@ -945,6 +946,21 @@ body.team-c .item-hero { color: #f5e6bf; border-bottom: 2px solid rgba(212,161,6
 .mk-chip.on .mk-cname { color: #14532d; }
 .mk-chip.on .mk-check { background: #16A34A; border-color: #16A34A; }
 .mk-privfoot { margin: 10px 0 0; text-align: center; font-size: 10px; font-weight: 800; color: #7c8ba6; }
+
+/* ── v2.3.6: 나·루터(나루TR) 조용한 푸터 링크 (동부산 배치표 .naurutr-foot 스타일 계승) ── */
+.naurutr-foot { margin: 0; padding: 6px 0 0; text-align: center; }
+.naurutr-foot a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; max-width: 100%; padding: 8px 14px; border: 1px solid rgba(198,212,233,.9); border-radius: 999px; background: rgba(255,255,255,.72); color: #7c8ba6; font-size: 11px; font-weight: 700; line-height: 1.35; text-align: center; text-decoration: none; letter-spacing: -.1px; word-break: keep-all; }
+.naurutr-foot a:active { opacity: .7; }
+.naurutr-foot a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.naurutr-foot .nf-arrow { font-size: 10px; opacity: .8; }
+.intro-naurutr { padding-top: 12px; }
+.squad-naurutr { padding-top: 14px; }
+.sheet-naurutr { padding-top: 10px; }
+.sheet-naurutr a { min-height: 34px; padding: 6px 14px; font-size: 10.5px; background: #f8fafd; border-color: #dfe7f3; color: #8291ab; }
+#scr-personal .actionbar { margin-bottom: 4px; }
+.showroom-naurutr { flex: 0 0 auto; width: 100%; max-width: 720px; margin: 0 auto calc(5px + env(safe-area-inset-bottom)); padding: 0; }
+.showroom-naurutr a { min-height: 28px; padding: 3px 12px; font-size: 10.5px; background: rgba(255,255,255,.62); border-color: rgba(255,255,255,.8); color: #6f82a1; }
+body.team-c .showroom-naurutr a { background: rgba(16,28,60,.62); border-color: rgba(212,161,62,.4); color: #cdb98a; }
 
 /* ── Desktop (1280×800) ── */
 @media (min-width: 900px) {

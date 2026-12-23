@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LVUPBC · 우리 팀 라커룸</title>
-<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 v2.3.5 — 3D 장비 착용, 전체·타자·수비 모드, 3대 지표(안전 지표·팀 프라이드·장비 채택도), 4팀(A/B/C/우리팀) 장비 비교분석표와 새 단체 장비 의견 안내, 내 아이의 야구용품 락커">
+<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 v2.3.6 — 3D 장비 착용, 전체·타자·수비 모드, 3대 지표(안전 지표·팀 프라이드·장비 채택도), 4팀(A/B/C/우리팀) 장비 비교분석표와 새 단체 장비 의견 안내, 내 아이의 야구용품 락커">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=20261223-v235">
+<link rel="stylesheet" href="css/style.css?v=20261223-v236">
 </head>
 <body class="bg-blue team-our">
 
@@ -39,8 +39,10 @@
       <h1>우리 팀 라커룸</h1>
       <p class="intro-sub">3D 장비 입혀 보기 · 전체·타자·수비 모드<br>4팀 락커 비교와 익명 투표까지 한 곳에서</p>
       <button id="btnEnter" type="button" class="btn primary big">웅상 LVUPBC 입장</button>
-      <p class="intro-foot">프로토타입 v2.3.5 · 얼굴 사진은 이 기기에서만 처리돼요</p>
+      <p class="intro-foot">프로토타입 v2.3.6 · 얼굴 사진은 이 기기에서만 처리돼요</p>
     </div>
+    <!-- v2.3.6: 나·루터 조용한 푸터 링크 (입장 CTA 아래 · 겹침 0) -->
+    <p class="naurutr-foot intro-naurutr"><a href="https://narouter.kr/portfolio/" target="_blank" rel="noopener">우리 동네 알짜 정보 · 나·루터(나루TR)<span class="nf-arrow" aria-hidden="true"> ↗</span></a></p>
   </section>
 
   <!-- 2. SQUAD LOCKER (single default locker: #99 유망주) -->
@@ -59,7 +61,8 @@
     <div class="squad-scroll" id="squadScroll">
       <p class="squad-lead">라커룸에 입장해 장비를 입혀 보세요.</p>
       <div id="squadGrid" class="squad-grid"></div>
-      <p class="note small">프로토타입 v2.3.5 (현재 기기 저장 · 실시간 서버 공유 연결)</p>
+      <p class="note small">프로토타입 v2.3.6 (현재 기기 저장 · 실시간 서버 공유 연결)</p>
+      <p class="naurutr-foot squad-naurutr"><a href="https://narouter.kr/portfolio/" target="_blank" rel="noopener">우리 동네 알짜 정보 · 나·루터(나루TR)<span class="nf-arrow" aria-hidden="true"> ↗</span></a></p>
     </div>
   </section>
 
@@ -137,6 +140,8 @@
     <footer class="actionbar" id="actionBar">
       <button type="button" class="cmpbtn" id="btnCompare">비교 · 투표</button>
     </footer>
+    <!-- v2.3.6: 나·루터 조용한 푸터 링크 (액션바 아래 초슬림 한 줄) -->
+    <p class="naurutr-foot showroom-naurutr"><a href="https://narouter.kr/portfolio/" target="_blank" rel="noopener">우리 동네 알짜 정보 · 나·루터(나루TR)<span class="nf-arrow" aria-hidden="true"> ↗</span></a></p>
   </section>
 
   <!-- 4. MY KID (내 아이의 야구용품 락커 · 100% localStorage 전용 화면 · #lv-mykid) -->
@@ -162,7 +167,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="hiddenFile" accept="image/*" hidden>
 
-<script src="js/data.js?v=20261223-v235"></script>
-<script src="js/app.js?v=20261223-v235"></script>
+<script src="js/data.js?v=20261223-v236"></script>
+<script src="js/app.js?v=20261223-v236"></script>
 </body>
 </html>

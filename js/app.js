@@ -1,4 +1,5 @@
-/* LVUPBC Locker Room v2.3.5 — 올인원 배포 (메인은 초심플 · 설명은 안내창으로!)
+/* LVUPBC Locker Room v2.3.6 — 올인원 배포 (메인은 초심플 · 설명은 안내창으로!)
+   · v2.3.6: 나·루터(나루TR) 조용한 푸터 링크 — 인트로 · 스쿼드 · 쇼룸 · 비교/투표 시트 하단 (동부산 배치표 .naurutr-foot 감성 · CTA/버튼과 경쟁 0)
    · v2.3.5: 비교·투표 2단계 분리 — ① 팀별 장비 비교분석표(우리팀 MY TEAM 골드 hero + 3대 지표 막대 + A/B/C 대비 델타 칩) ↔ ② 새 단체 장비 의견을 듣습니다(카톡방 익명 투표 안내 · 1~4안 정보 카드)
    · v2.3.5: 쇼룸 하단 23종 벽 → 초슬림 1줄 배너 + 3탭(현재 · 개인 용품 · 추후 필요) 큰 아이콘 모달
    · v2.3.5: 알벳 배트 플로팅 카드 B안(아바타 손 옆 · 락커 버튼 바로 위 · 배경 헬멧 회피) · 안전 지표 MAX 100% 캡 · TIP! 문구 · 비교분석표 중복 빨간 감·코치 문구 삭제
@@ -1562,6 +1563,13 @@
         '<div class="tcmp-l2"><b>' + n + '종</b> · ' + LV.fmt(total) + '</div>' +
       '</div>' + bars + '</div>';
   }
+  /* ── v2.3.6: 나·루터(나루TR) 조용한 푸터 링크 — 동부산 배치표 .naurutr-foot 스타일 계승 ── */
+  var NAURUTR_URL = 'https://narouter.kr/portfolio/';
+  var NAURUTR_FOOT_INNER = '우리 동네 알짜 정보 · 나·루터(나루TR)<span class="nf-arrow" aria-hidden="true"> ↗</span>';
+  function naurutrFootHTML(extraCls) {
+    return '<p class="naurutr-foot' + (extraCls ? ' ' + extraCls : '') + '">' +
+      '<a href="' + NAURUTR_URL + '" target="_blank" rel="noopener">' + NAURUTR_FOOT_INNER + '</a></p>';
+  }
   function compareSheetHTML() {
     return '<div class="sheet-head"><h3>팀별 장비 비교분석표</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
       '<div class="tcmp-list" data-compare-screen>' +
@@ -1571,7 +1579,8 @@
         '<span class="cta-main">새 단체 장비 의견을 듣습니다.</span>' +
         '<span class="cta-sub">익명 투표 창 열기 ›</span>' +
       '</button>' +
-      '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>';
+      '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>' +
+      naurutrFootHTML('sheet-naurutr');
   }
   function openCompareSheet() {
     openLayer(1, compareSheetHTML(), { sheetClass: 'vote compare', type: 'compare' });
@@ -1633,7 +1642,8 @@
         '<p class="mykid-cta-sub">' + esc(LV.COPY.myKidCardSub) + '</p>' +
       '</div>' +
       '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>' +
-      '<p class="footnote safety">' + esc(LV.COPY.safetyNote) + '</p>';
+      '<p class="footnote safety">' + esc(LV.COPY.safetyNote) + '</p>' +
+      naurutrFootHTML('sheet-naurutr');
   }
 
   function openVoteScreen() {

@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.3.5 — data & constants
+/* LVUPBC Locker Room v2.3.6 — data & constants
    · 23 items across 4 Excel-style categories (기본/계절/특수/개인)
    · 4 teams (corridor left→right): A팀 (LOW·취미반) ← 우리팀 LVUPBC → B팀 (MIDDLE·정식시합 참가팀) → C팀 (HIGH·전국 상위팀)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers
@@ -351,10 +351,10 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.3.5',
+    version: 'v2.3.6',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
-    squadNote: '프로토타입 v2.3.5 (현재 기기 저장 · 실시간 서버 공유 연결)',
+    squadNote: '프로토타입 v2.3.6 (현재 기기 저장 · 실시간 서버 공유 연결)',
     voteNote: '익명 학부모 의견 공간이에요 · 이름은 저장되지 않아요.',
     adminOff: '끄면 ‘우리팀 LVUPBC’ 목록과 우리팀 아바타 장비 레이어에서 빠져요. 이미지를 올리면 흰 배경을 지우고 크기·위치를 맞출 수 있어요.',
     notice1: '아이콘을 누르면 상품 상세 정보가 열립니다.',
