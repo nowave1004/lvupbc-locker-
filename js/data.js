@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.3.6 — data & constants
+/* LVUPBC Locker Room v2.3.7 — data & constants
    · 23 items across 4 Excel-style categories (기본/계절/특수/개인)
    · 4 teams (corridor left→right): A팀 (LOW·취미반) ← 우리팀 LVUPBC → B팀 (MIDDLE·정식시합 참가팀) → C팀 (HIGH·전국 상위팀)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers
@@ -222,8 +222,8 @@ window.LV = (function () {
   var TEAM_ORDER = ['a', 'our', 'b', 'c'];
   var TEAMS = {
     a: {
-      id: 'a', order: 1, tier: 'LOW', label: 'A팀 (LOW)', sub: '취미반',
-      labelFull: 'A팀 (LOW) · 취미반', tag: '취미반',
+      id: 'a', order: 1, tier: 'LOW', label: 'A팀 (LOW)', sub: '취미반 수준',
+      labelFull: 'A팀 (LOW) · 취미반 수준', tag: '취미반',
       desc: '핵심 장비만 담은 실속 구성', level: '취미반 수준',
       priceKey: 'low', defaultTop: 'none',
       color: '#475569', colorDark: '#334155', soft: '#e2e8f0', tint: '#f1f5f9', stroke: '#cbd5e1',
@@ -231,25 +231,25 @@ window.LV = (function () {
       included: ['hat', 'top', 'pants', 'undershirt', 'belt', 'socks', 'glove', 'bat', 'shoes']
     },
     b: {
-      id: 'b', order: 3, tier: 'MIDDLE', label: 'B팀 (MIDDLE)', sub: '정식시합 참가팀',
-      labelFull: 'B팀 (MIDDLE) · 정식시합 참가팀', tag: '정식시합 참가팀',
+      id: 'b', order: 3, tier: 'MIDDLE', label: 'B팀 (MIDDLE)', sub: '정식시합 참가팀 수준',
+      labelFull: 'B팀 (MIDDLE) · 정식시합 참가팀 수준', tag: '정식시합 참가팀',
       desc: '계절 대응과 타자 보호를 갖춘 균형 구성', level: '정식시합 참가팀 수준',
       priceKey: 'avg', defaultTop: 'windbreaker',
-      color: '#0d9488', colorDark: '#0f766e', soft: '#ccfbf1', tint: '#effcf9', stroke: '#99e6dd',
-      patchFill: '#0d9488', patchStroke: '#ccfbf1', patchText: '#ffffff',
+      color: '#059669', colorDark: '#047857', soft: '#d1fae5', tint: '#ecfdf5', stroke: '#a7f3d0',
+      patchFill: '#059669', patchStroke: '#d1fae5', patchText: '#ffffff',
       /* v2.3: B팀 기본 포함 20종 — 개인 장비 + 백팩 + 스파이크 포함 (제외: jacket, neckwarmer, wintergloves) */
       included: ['hat', 'top', 'pants', 'undershirt', 'belt', 'socks', 'summer', 'windbreaker', 'pullover',
                  'tracksuit_top', 'tracksuit_bottom', 'backpack', 'shoes', 'helmet', 'bat',
                  'batglove', 'leg', 'elbow', 'sliding', 'glove']
     },
     c: {
-      id: 'c', order: 4, tier: 'HIGH', label: 'C팀 (HIGH)', sub: '전국 상위팀',
-      labelFull: 'C팀 (HIGH) · 전국 상위팀', tag: '전국 상위팀',
+      id: 'c', order: 4, tier: 'HIGH', label: 'C팀 (HIGH)', sub: '전국 상위팀 수준',
+      labelFull: 'C팀 (HIGH) · 전국 상위팀 수준', tag: '전국 상위팀',
       desc: '머리부터 발끝까지 갖춘 풀세팅', level: '전국 상위팀 수준',
       priceKey: 'high', defaultTop: 'jacket',
-      color: '#13203d', colorDark: '#0a142f', soft: '#f6e7c4', tint: '#fbf5e6', stroke: '#d4a13e',
+      color: '#1e3a5f', colorDark: '#0f2540', soft: '#f6e7c4', tint: '#fbf5e6', stroke: '#d4a13e',
       gold: '#d4a13e', goldBright: '#fcd366',
-      patchFill: '#13203d', patchStroke: '#d4a13e', patchText: '#fcd366',
+      patchFill: '#1e3a5f', patchStroke: '#d4a13e', patchText: '#fcd366',
       included: ITEMS.map(function (it) { return it.id; })
     },
     our: {
@@ -351,10 +351,10 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.3.6',
+    version: 'v2.3.7',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
-    squadNote: '프로토타입 v2.3.6 (현재 기기 저장 · 실시간 서버 공유 연결)',
+    squadNote: '프로토타입 v2.3.7 (현재 기기 저장 · 실시간 서버 공유 연결)',
     voteNote: '익명 학부모 의견 공간이에요 · 이름은 저장되지 않아요.',
     adminOff: '끄면 ‘우리팀 LVUPBC’ 목록과 우리팀 아바타 장비 레이어에서 빠져요. 이미지를 올리면 흰 배경을 지우고 크기·위치를 맞출 수 있어요.',
     notice1: '아이콘을 누르면 상품 상세 정보가 열립니다.',

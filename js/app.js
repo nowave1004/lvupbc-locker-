@@ -1,4 +1,5 @@
-/* LVUPBC Locker Room v2.3.6 — 올인원 배포 (메인은 초심플 · 설명은 안내창으로!)
+/* LVUPBC Locker Room v2.3.7 — 올인원 배포 (메인은 초심플 · 설명은 안내창으로!)
+   · v2.3.7: 4팀(현재 팀·4팀 모두) 서버 저장 · 팀별 현재 고유색(A 슬레이트 / B 에메랄드 민트 / C 딥네이비+골드 / 우리팀 로열 블루) · A/B/C 읽기 전용(가상체험 0) · 팀 표기·종수 표기 통일 · 비교 CTA '안건 시안 보기 ›' · 빈 탭 자동 이동
    · v2.3.6: 나·루터(나루TR) 조용한 푸터 링크 — 인트로 · 스쿼드 · 쇼룸 · 비교/투표 시트 하단 (동부산 배치표 .naurutr-foot 감성 · CTA/버튼과 경쟁 0)
    · v2.3.5: 비교·투표 2단계 분리 — ① 팀별 장비 비교분석표(우리팀 MY TEAM 골드 hero + 3대 지표 막대 + A/B/C 대비 델타 칩) ↔ ② 새 단체 장비 의견을 듣습니다(카톡방 익명 투표 안내 · 1~4안 정보 카드)
    · v2.3.5: 쇼룸 하단 23종 벽 → 초슬림 1줄 배너 + 3탭(현재 · 개인 용품 · 추후 필요) 큰 아이콘 모달
@@ -177,6 +178,7 @@
       var src = raw[key];
       if (!src || typeof src !== 'object') return;
       LV.TEAM_ORDER.forEach(function (tid) {
+        if (tid !== 'our') return;   /* v2.3.7: A/B/C 읽기 전용 — 기기에 남은 가상체험·해제 값 무시 */
         var m = src[tid];
         if (m && typeof m === 'object') LV.ITEMS.forEach(function (it) { if (m[it.id] === true) st[key][tid][it.id] = true; });
       });
@@ -246,9 +248,10 @@
 
   /* 우리팀: 기본 확정 금액에 반영되는 품목 (기본 적용 ON) */
   function ourPricedList() { return includedOf('our'); }
-  /* 모든 팀: 가상체험 중인 기본 외 품목 */
+  /* 우리팀 전용: 가상체험 중인 기본 외 품목 (v2.3.7: A/B/C 읽기 전용 — 가상체험 0) */
   function previewList(tabId) {
     tabId = tabId || S.tab;
+    if (tabId !== 'our') return [];
     var inc = includedOf(tabId);
     var pv = previewOf(tabId);
     var out = [];
@@ -260,12 +263,14 @@
     return out;
   }
   function ourPreviewList() { return previewList('our'); }
-  /* 모든 팀: 아바타에 실제로 입혀진 품목 (포함 중 해제 안 한 것 + 가상체험) */
+  /* 아바타에 실제로 입혀진 품목 — v2.3.7: A/B/C는 현재(포함) 품목 그대로 100% 일치, 우리팀만 해제+가상체험 */
   function wornList(tabId) {
     tabId = tabId || S.tab;
+    var inc = includedOf(tabId);
+    if (tabId !== 'our') return inc;
     var off = offOf(tabId);
-    var inc = includedOf(tabId).filter(function (id) { return !off[id]; });
-    return inc.concat(previewList(tabId));
+    var worn = inc.filter(function (id) { return !off[id]; });
+    return worn.concat(previewList(tabId));
   }
   function ourWornList() { return wornList('our'); }
   function teamTotal(tabId) {
@@ -606,8 +611,9 @@
     var main = $('corrMain'), sub = $('corrSub');
     if (!main || !team) return;
     main.textContent = team.order + ' / 4 · ' + team.label + (team.level ? ' · ' + team.level : '');
-    /* v2.3.3: 메인 쇼룸 화면 금액 표시 0 — 현재 종수와 채택도만 */
-    if (sub) sub.textContent = '현재 ' + teamCount(S.tab) + '종 · 채택도 ' + fmtPct(adoptionOf(S.tab).pct);
+    /* v2.3.7: 상단 배너 sub-line — 총 N종 (현재 X · 개인 Y) · 채택도 Z% (하단 배너와 카운트 일치) */
+    var cnt = countStatus(S.tab);
+    if (sub) sub.textContent = '총 ' + teamCount(S.tab) + '종 (현재 ' + cnt.now + ' · 개인 ' + cnt.own + ') · 채택도 ' + fmtPct(adoptionOf(S.tab).pct);
   }
 
   function renderModeBar() {
@@ -750,7 +756,7 @@
     if (!it) return { key: 'expect', label: LV.STATUS.expect.label, short: LV.STATUS.expect.short, cls: 'exc' };
     var inc = teamIncluded(tabId);
     var included = inc.indexOf(id) >= 0;
-    var previewing = !included && previewOf(tabId)[id] === true && S.active[id] !== false;
+    var previewing = (tabId === 'our') && !included && previewOf(tabId)[id] === true && S.active[id] !== false;
     if (included) {
       if (it.cat === 'personal') return { key: 'own', label: LV.STATUS.personal.label, sub: LV.STATUS.personal.sub, short: LV.STATUS.personal.short, cls: 'own' };
       return { key: 'now', label: LV.STATUS.now.label, short: LV.STATUS.now.short, cls: 'inc' };
@@ -762,14 +768,23 @@
   /* v2.3.5: 전체 아이템 3탭(현재 · 개인 용품 · 추후 필요) — 현재 + 개인 용품 + 추후 필요 === 23 (중복·누락 0) */
   var ALLTAB_ORDER = ['now', 'own', 'exp'];
   var allTabsTab = 'now';
-  function allTabsData() {
+  function allTabsData(tabId) {
+    tabId = tabId || S.tab;
     var out = { now: [], own: [], exp: [] };
     LV.ITEMS.forEach(function (it) {
-      var stt = itemStatus(S.tab, it.id);
+      var stt = itemStatus(tabId, it.id);
       var key = (stt.key === 'now') ? 'now' : (stt.key === 'own' ? 'own' : 'exp');
       out[key].push({ it: it, stt: stt });
     });
     return out;
+  }
+  /* v2.3.7: 현재/개인/추후 카운트 — 상단 배너와 하단 배너·락커 헤더가 같은 값을 쓴다 */
+  function countStatus(tabId) {
+    tabId = tabId || S.tab;
+    var inc = includedOf(tabId);
+    var own = 0;
+    inc.forEach(function (id) { var it = LV.byId(id); if (it && it.cat === 'personal') own += 1; });
+    return { now: inc.length - own, own: own, exp: LV.ITEMS.length - inc.length };
   }
   /* 초슬림 1줄 배너 카운트: 현재 N · 개인 N · 추후 N */
   function renderAllBanner() {
@@ -868,6 +883,7 @@
      · 기본 외 품목 → 가상체험 ON/OFF (금액은 기본 금액에 미반영) */
   function toggleWear(id) {
     var tab = S.tab; var it = LV.byId(id); if (!it) return;
+    if (tab !== 'our') { toast('A·B·C팀은 비교 전용이라 착용 변경은 우리팀 LVUPBC에서만 돼요'); return; }
     if (S.active[id] === false) { toast('관리자 설정에서 꺼 둔 아이템이에요'); return; }
     var inc = teamIncluded(tab);
     var pv = previewOf(tab), off = offOf(tab), on = onOf(tab);
@@ -909,6 +925,7 @@
      · 포함 품목은 착용 해제(off)를 풀거나 걸고, 미포함 품목은 가상체험(preview)을 켜고 끈다 */
   function setWearState(id, want) {
     var tab = S.tab; var it = LV.byId(id); if (!it) return;
+    if (tab !== 'our') { toast('A·B·C팀은 비교 전용이라 착용 변경은 우리팀 LVUPBC에서만 돼요'); return; }
     if (S.active[id] === false) { toast('관리자 설정에서 꺼 둔 아이템이에요'); return; }
     if (!S.topByTeam) S.topByTeam = {};
     var inc = teamIncluded(tab);
@@ -972,14 +989,7 @@
     if (['all', 'batter', 'defense'].indexOf(mode) < 0 || S.mode === mode) return;
     S.mode = mode;
     var catChanged = false;
-    if (modalType === 'locker') {
-      var cur = LV.itemsByCat(S.cat).filter(modeVisible);
-      if (!cur.length) {
-        for (var i = 0; i < LV.CATS.length; i++) {
-          if (LV.itemsByCat(LV.CATS[i].id).some(modeVisible)) { S.cat = LV.CATS[i].id; catChanged = true; break; }
-        }
-      }
-    }
+    if (modalType === 'locker') catChanged = ensureLockerTabHasItems();
     save();
     renderAllShowroom();
     if (modalType === 'locker') refreshLocker(!catChanged);
@@ -1151,15 +1161,17 @@
     var team = LV.teamById(S.tab);
     var isOur = !team.included;
     var inc = teamIncluded(S.tab);
+    var cnt = countStatus(S.tab);
     var sf = safetyOf(S.tab);
-    var title = isOur ? '우리팀 LVUPBC 락커 · 내 장비' : team.label + ' 락커 · 구성 비교';
+    /* v2.3.7: 락커 헤더에 팀 라벨+수준 통일 표기 (A팀 (LOW) 락커 · 취미반 수준) */
+    var title = isOur ? '우리팀 LVUPBC 락커 · 내 장비' : team.label + ' 락커 · ' + team.level;
     var html = '<div class="lk-head"><span class="door" aria-hidden="true">🚪</span><h3>' + esc(title) + '</h3>' +
       '<span class="tierpill">' + (isOur ? 'MY TEAM' : team.tier) + '</span>' +
       '<button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>';
 
     /* 팀 이름 · 부제 · 품목 수 · 금액 · 안전 지표 */
     html += '<div class="lk-team" data-team-info="' + team.id + '">' +
-      '<div class="lk-team-l"><b>' + esc(team.labelFull) + '</b><span>' + inc.length + '종 · ' + LV.fmt(teamTotal(S.tab)) + '</span></div>' +
+      '<div class="lk-team-l"><b>' + esc(team.labelFull) + '</b><span>총 ' + inc.length + '종 (현재 ' + cnt.now + ' · 개인 ' + cnt.own + ') · ' + LV.fmt(teamTotal(S.tab)) + '</span></div>' +
       '<div class="lk-safety ' + sf.grade.key + '" data-lk-safety data-pct="' + sf.pct + '" data-grade="' + sf.grade.key + '">' +
         '<span class="lks-lab">안전 지표</span><b class="lks-pct" data-lk-pct>' + fmtPct(sf.pct) + '</b><em class="lks-grade" data-lk-grade>' + sf.grade.label + '</em>' +
         '<span class="lks-gauge" aria-hidden="true"><i style="width:' + Math.max(4, Math.min(100, sf.pct)) + '%"></i></span>' +
@@ -1188,8 +1200,9 @@
       '<p class="ln1" data-notice="1">💡 ' + esc(LV.COPY.notice1) + '</p>' +
       '<button type="button" class="guidebtn" data-lk-guide>' + esc(LV.COPY.guideMore) + '</button>' +
       '</div>';
-    if (!isOur && S.mode !== 'all') {
-      html += '<div class="lk-hint">' + (S.mode === 'batter' ? '타자' : '수비') + ' 모드 자동 필터 중 · 상단 [전체]를 누르면 모든 아이템을 볼 수 있어요!</div>';
+    /* v2.3.7: 모든 팀에서 모드 필터 힌트 + 5연속 탭 히든 수정 모드(우리팀 포함) */
+    if (S.mode !== 'all') {
+      html += '<div class="lk-hint' + (isOur ? ' our' : '') + '">' + (S.mode === 'batter' ? '타자' : '수비') + ' 모드 자동 필터 중 · 상단 [전체]를 누르면 모든 아이템을 볼 수 있어요!</div>';
     }
 
     html += '<div class="xltabs" role="tablist" aria-label="아이템 분류">';
@@ -1227,8 +1240,30 @@
     return html + body + foot;
   }
 
+  /* v2.3.7: 현재 탭에 보이는 아이템이 0개면 아이템이 있는 첫 탭으로 자동 이동 (빈 화면 방지) */
+  function ensureLockerTabHasItems() {
+    function visibleIn(cat) {
+      return LV.itemsByCat(cat).filter(function (it) {
+        if (!modeVisible(it)) return false;
+        if (isOurTab(S.tab) && S.active[it.id] === false) return false;
+        return true;
+      });
+    }
+    if (visibleIn(S.cat).length) return false;
+    for (var i = 0; i < LV.CATS.length; i++) {
+      var cid = LV.CATS[i].id;
+      if (visibleIn(cid).length) {
+        S.cat = cid;
+        save();
+        return true;
+      }
+    }
+    return false;
+  }
+
   function openLocker() {
     cancelPendingTile();
+    ensureLockerTabHasItems();
     openLayer(1, lockerSheetHTML(), { sheetClass: 'locker', type: 'locker' });
     syncLockerEditState();
   }
@@ -1242,6 +1277,7 @@
 
   function refreshLocker(keepScroll) {
     if (modalType !== 'locker') return;
+    ensureLockerTabHasItems();
     var layer = layerEl(1); if (!layer) return;
     var sheet = layer.querySelector('.sheet'); if (!sheet) return;
     var oldBody = sheet.querySelector('.lk-body');
@@ -1262,6 +1298,7 @@
     var t = LV.teamById(tabId); if (!t) return;
     hiddenEdit[tabId] = !hiddenEdit[tabId];
     editTap = null;
+    if (hiddenEdit[tabId]) ensureLockerTabHasItems();
     if (modalType === 'locker') refreshLocker(true);
     toast(hiddenEdit[tabId]
       ? ('히든 수정 모드 ON · ' + t.label + ' · 아이템 1탭으로 ON↔OFF')
@@ -1349,7 +1386,8 @@
     var pros = it.pros.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
     var cons = it.cons.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
     var wornNow = isWornOnAvatar(tab, id);
-    var toggleable = !readOnly && WEARABLE.indexOf(id) >= 0;
+    /* v2.3.7: A/B/C팀은 읽기 전용 — [착용]/[해제]는 우리팀 LVUPBC에서만 */
+    var toggleable = !readOnly && tab === 'our' && WEARABLE.indexOf(id) >= 0;
     var actionBtn = '';
     if (toggleable) {
       actionBtn = '<button type="button" class="btn wear" data-wear="' + it.id + '" data-wear-on="1">착용</button>' +
@@ -1398,7 +1436,8 @@
         '<div class="cg-row"><span class="cg-tile t-now"><img src="assets/icons/icon-top.png" alt=""></span><div class="cg-txt"><b>' + esc(LV.STATUS.now.label) + '</b><span>' + esc(LV.COPY.guideBlue) + '</span></div></div>' +
         '<div class="cg-row"><span class="cg-tile t-own"><img src="assets/icons/icon-helmet.png" alt=""></span><div class="cg-txt"><b>' + esc(LV.STATUS.personal.label) + ' <small>' + esc(LV.STATUS.personal.sub) + '</small></b><span>' + esc(LV.COPY.guideGreen) + '</span></div></div>' +
         '<div class="cg-row"><span class="cg-tile t-exp"><img src="assets/icons/icon-backpack.png" alt=""></span><div class="cg-txt"><b>' + esc(LV.STATUS.expect.label) + '</b><span>' + esc(LV.COPY.guideRed) + '</span></div></div>' +
-        '<div class="cg-row"><span class="cg-badge"><i class="pvtag static">' + esc(LV.STATUS.trial.label) + '</i></span><div class="cg-txt"><b>' + esc(LV.STATUS.trial.label) + '</b><span>' + esc(LV.COPY.guideTrial) + '</span></div></div>' +
+        /* v2.3.7: 가상체험 안내는 우리팀 LVUPBC 전용 */
+        (S.tab === 'our' ? '<div class="cg-row"><span class="cg-badge"><i class="pvtag static">' + esc(LV.STATUS.trial.label) + '</i></span><div class="cg-txt"><b>' + esc(LV.STATUS.trial.label) + '</b><span>' + esc(LV.COPY.guideTrial) + '</span></div></div>' : '') +
       '</div>' +
       /* v2.3.4: TIP! 박스는 우리팀 LVUPBC 창에서만 표시 (A/B/C팀은 숨김) */
       (S.tab === 'our' ? '<div class="cg-tip"><span class="tip-tag">TIP!</span><p>' + esc(LV.COPY.guideTip) + '</p><p class="tip-sub">(' + esc(LV.COPY.guideTipSub) + ')</p></div>' : '') +
@@ -1534,7 +1573,9 @@
       var cls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
       var val = d > 0 ? ('+' + d + '% ▲') : (d === 0 ? '동일 (0%)' : (d + '% ▼'));
       html += '<div class="tcmp-delta ' + cls + '" data-delta-team="' + oid + '" data-delta="' + d + '">' +
-        '<span>' + esc(ot.id.toUpperCase()) + '팀 대비</span><b>' + esc(val) + '</b></div>';
+        '<b class="tcd-name">' + esc(ot.label) + '</b>' +
+        '<span class="tcd-sub">' + esc(ot.level) + '</span>' +
+        '<b class="tcd-val">' + esc(val) + '</b></div>';
     });
     return html;
   }
@@ -1551,7 +1592,7 @@
         '<div class="tcmp-hhead">' +
           '<span class="tmyteam">MY TEAM</span>' +
           '<b class="tcmp-htitle">' + esc(t.labelFull) + '</b>' +
-          '<span class="tcmp-htot"><b>' + n + '종</b> · ' + LV.fmt(total) + '</span>' +
+          '<span class="tcmp-htot"><b>총 ' + n + '종</b> · ' + LV.fmt(total) + '</span>' +
         '</div>' + bars +
         '<div class="tcmp-deltas">' + compareDeltaHTML(ad.pct) + '</div>' +
         '<p class="tcmp-basis" data-delta-basis>' + esc(LV.COPY.compareBasis) + '</p>' +
@@ -1559,8 +1600,8 @@
     }
     return '<div class="tcmp-card t-' + tid + '" data-tcmp="' + tid + '">' +
       '<div class="tcmp-head2">' +
-        '<div class="tcmp-l1">' + esc(t.label + ' · ' + t.level) + '</div>' +
-        '<div class="tcmp-l2"><b>' + n + '종</b> · ' + LV.fmt(total) + '</div>' +
+        '<div class="tcmp-l1">' + esc(t.labelFull) + '</div>' +
+        '<div class="tcmp-l2"><b>총 ' + n + '종</b> · ' + LV.fmt(total) + '</div>' +
       '</div>' + bars + '</div>';
   }
   /* ── v2.3.6: 나·루터(나루TR) 조용한 푸터 링크 — 동부산 배치표 .naurutr-foot 스타일 계승 ── */
@@ -1577,7 +1618,7 @@
       '</div>' +
       '<button type="button" class="btn primary tcmp-cta" id="btnOpenVote" data-open-vote="1">' +
         '<span class="cta-main">새 단체 장비 의견을 듣습니다.</span>' +
-        '<span class="cta-sub">익명 투표 창 열기 ›</span>' +
+        '<span class="cta-sub">안건 시안 보기 ›</span>' +
       '</button>' +
       '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>' +
       naurutrFootHTML('sheet-naurutr');
@@ -2078,6 +2119,8 @@
   function setSessionPin(pin) { try { sessionStorage.setItem(PIN_SESSION_KEY, pin); } catch (e) {} }
   function clearSessionPin() { try { sessionStorage.removeItem(PIN_SESSION_KEY); } catch (e) {} }
 
+  /* v2.3.7: 4팀 서버 저장 — 'all'이면 a → b → c → our 순차 저장, 팀 id면 그 팀만 저장 */
+  var SB_ALL_TEAMS = ['a', 'b', 'c', 'our'];
   function startServerSave(teamId) {
     teamId = teamId || S.tab;
     var pin = getSessionPin();
@@ -2085,9 +2128,13 @@
     openSavePinModal(teamId);
   }
   function openSavePinModal(teamId) {
+    var isAll = (teamId === 'all');
     var t = LV.teamById(teamId) || LV.teamById(S.tab);
+    var who = isAll
+      ? '<b>4팀 모두 (A팀 (LOW) · B팀 (MIDDLE) · C팀 (HIGH) · 우리팀 LVUPBC)</b>'
+      : '<b>' + esc(t ? t.labelFull : teamId) + '</b>';
     var html = '<div class="sheet-head"><h3>☁️ 서버 저장 · 관리자 PIN</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
-      '<p class="admin-hint" data-sb-target="' + esc(teamId) + '"><b>' + esc(t ? t.labelFull : teamId) + '</b> 구성을 서버에 저장해요. 관리자 PIN을 입력하면 이 탭에서는 다시 묻지 않고, 탭을 닫으면 바로 지워져요.</p>' +
+      '<p class="admin-hint" data-sb-target="' + esc(teamId) + '">' + who + ' 구성을 서버에 저장해요. 관리자 PIN을 입력하면 이 탭에서는 다시 묻지 않고, 탭을 닫으면 바로 지워져요.</p>' +
       '<input class="pin-input" id="sbPin" type="password" maxlength="32" placeholder="관리자 PIN (4자리 이상)" aria-label="관리자 PIN" autocomplete="off">' +
       '<p class="err" id="sbPinErr"></p>' +
       '<div class="modal-actions"><button type="button" class="btn soft" data-close>취소</button>' +
@@ -2095,36 +2142,72 @@
     openLayer(2, html, { center: true, type: 'sbsave' });
     var el = $('sbPin'); if (el) el.focus();
   }
-  function submitServerSave(teamId, pin) {
-    teamId = teamId || S.tab;
+  function sbSaveSingle(teamId, pin) {
     var payload = savePayload(teamId);
     payload.p_pin = String(pin || '');
+    return sbWorkerFetch('POST', SB_SAVE_RPC, payload);
+  }
+  function sbErrorFromResponse(d) {
+    var code = d.error || d.code || 'error';
+    if (code === 'bad_pin') {
+      clearSessionPin();
+      var rem = (typeof d.remaining === 'number') ? (' (' + d.remaining + '회 남음)') : '';
+      sbSaveFail('PIN이 맞지 않아요' + rem);
+      var el = $('sbPin'); if (el) { el.value = ''; el.focus(); }
+      return true;
+    }
+    if (code === 'locked') { sbSaveFail('PIN을 5번 틀려 5분 동안 잠겼어요. 잠시 뒤 다시 시도해 주세요.'); return true; }
+    if (code === 'not_configured') { sbSaveFail('관리자 PIN이 아직 서버에 없어요. SQL의 lvupbc_admin_set_pin을 먼저 실행해 주세요.'); return true; }
+    if (code === 'pin_too_short') { sbSaveFail('PIN은 4자 이상이어야 해요.'); return true; }
+    sbSaveFail('저장하지 못했어요. (' + code + ')');
+    return true;
+  }
+  function submitServerSave(teamId, pin) {
+    teamId = teamId || S.tab;
+    pin = String(pin || '');
     var errEl = $('sbPinErr');
+    if (teamId === 'all') {
+      var total = SB_ALL_TEAMS.length;
+      function step(i) {
+        if (i >= total) {
+          setSessionPin(pin);
+          if (layer2Type === 'sbsave') closeLayer(2);
+          var e2 = $('sbAdminErr'); if (e2) e2.textContent = '';
+          toast('4팀 모두 서버에 저장됐어요! 전 학부모님께 반영됩니다.');
+          return;
+        }
+        var tid = SB_ALL_TEAMS[i];
+        var t = LV.teamById(tid);
+        var lab = t ? t.label : tid;
+        if (errEl) errEl.textContent = lab + ' 저장 중… (' + (i + 1) + '/' + total + ')';
+        sbSaveSingle(tid, pin).then(function (res) {
+          if (!res || res.status === 0 || res.status >= 500) { sbSaveFail(lab + ' 저장 실패 · 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
+          if (res.status === 404) { sbSaveFail('서버 준비가 아직 안 됐어요. (lvupbc-setup.sql 실행 필요)'); return; }
+          if (res.status === 401 || res.status === 403) { sbSaveFail('서버가 요청을 거부했어요.'); return; }
+          var d = res.data || {};
+          if (d.ok === true) { step(i + 1); return; }
+          sbErrorFromResponse(d);
+        }).catch(function () {
+          sbSaveFail(lab + ' 저장 실패 · 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        });
+      }
+      step(0);
+      return;
+    }
     if (errEl) errEl.textContent = '저장 중…';
-    sbWorkerFetch('POST', SB_SAVE_RPC, payload).then(function (res) {
+    sbSaveSingle(teamId, pin).then(function (res) {
       if (!res || res.status === 0 || res.status >= 500) { sbSaveFail('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
       if (res.status === 404) { sbSaveFail('서버 준비가 아직 안 됐어요. (lvupbc-setup.sql 실행 필요)'); return; }
       if (res.status === 401 || res.status === 403) { sbSaveFail('서버가 요청을 거부했어요.'); return; }
       var d = res.data || {};
       if (d.ok === true) {
-        setSessionPin(String(pin || ''));
+        setSessionPin(pin);
         if (layer2Type === 'sbsave') closeLayer(2);
         var e2 = $('sbAdminErr'); if (e2) e2.textContent = '';
         toast('서버에 저장됐어요! 전 학부모님께 반영됩니다.');
         return;
       }
-      var code = d.error || d.code || 'error';
-      if (code === 'bad_pin') {
-        clearSessionPin();
-        var rem = (typeof d.remaining === 'number') ? (' (' + d.remaining + '회 남음)') : '';
-        sbSaveFail('PIN이 맞지 않아요' + rem);
-        var el = $('sbPin'); if (el) { el.value = ''; el.focus(); }
-        return;
-      }
-      if (code === 'locked') { sbSaveFail('PIN을 5번 틀려 5분 동안 잠겼어요. 잠시 뒤 다시 시도해 주세요.'); return; }
-      if (code === 'not_configured') { sbSaveFail('관리자 PIN이 아직 서버에 없어요. SQL의 lvupbc_admin_set_pin을 먼저 실행해 주세요.'); return; }
-      if (code === 'pin_too_short') { sbSaveFail('PIN은 4자 이상이어야 해요.'); return; }
-      sbSaveFail('저장하지 못했어요. (' + code + ')');
+      sbErrorFromResponse(d);
     }).catch(function () {
       sbSaveFail('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
     });
@@ -2210,9 +2293,14 @@
       '<p class="admin-hint">선수 · 얼굴 · 업로드 이미지 · 투표 · 의견 · PIN이 모두 처음 상태로 돌아가요.</p>' +
       '<button type="button" class="btn danger" id="resetAll">초기화</button></div>';
 
+    /* v2.3.7: 현재 선택한 팀 + 4팀 모두(A·B·C·우리팀) 서버 저장 — PIN 모달·세션 토큰 하나 재사용 */
+    var curT = LV.teamById(S.tab) || LV.teamById('our');
     html += '<div class="admin-sec" data-sb-admin><h4>4. ☁️ 서버 저장 (전 학부모님 반영)</h4>' +
-      '<p class="admin-hint">우리팀 LVUPBC 포함 품목과 활성 설정을 Supabase 서버에 저장해요. 관리자 PIN을 한 번 입력하면 이 탭에서는 기억하고, 탭을 닫으면 바로 지워져요.</p>' +
-      '<button type="button" class="btn primary" data-sb-save="our">☁️ 서버 저장</button>' +
+      '<p class="admin-hint">현재 선택한 팀 또는 A·B·C·우리팀 4팀 구성을 Supabase 서버에 저장해요. 관리자 PIN을 한 번 입력하면 이 탭에서는 다시 묻지 않고, 탭을 닫으면 바로 지워져요.</p>' +
+      '<div class="sbsave-row" data-sb-actions>' +
+      '<button type="button" class="btn primary" data-sb-save="' + esc(S.tab) + '" data-sb-cur="1">☁️ 현재 팀(' + esc(curT.label) + ') 서버 저장</button>' +
+      '<button type="button" class="btn primary" data-sb-save="all" data-sb-all="1">☁️ 4팀 모두 서버 저장</button>' +
+      '</div>' +
       '<p class="err" id="sbAdminErr"></p></div>';
     return html;
   }
@@ -2760,7 +2848,7 @@
     var edoff = t.closest('[data-edit-off]');
     if (edoff) { if (isHiddenEdit(S.tab)) toggleHiddenEdit(S.tab); return; }
     var sbs = t.closest('[data-sb-save]');
-    if (sbs) { startServerSave(sbs.dataset.sbSave === 'our' ? 'our' : (sbs.dataset.sbSave || S.tab)); return; }
+    if (sbs) { startServerSave(sbs.dataset.sbSave || S.tab); return; }
     if (t.closest('#sbPinOk')) {
       var tgtEl = layerEl(2) ? layerEl(2).querySelector('[data-sb-target]') : null;
       var pinEl = $('sbPin');
@@ -3006,6 +3094,8 @@
     computeWear: computeWear,
     buildVoteOptions: buildVoteOptions,
     allTabsData: allTabsData,
+    countStatus: countStatus,
+    ensureLockerTabHasItems: ensureLockerTabHasItems,
     openAllTabs: openAllTabs,
     openCompareSheet: openCompareSheet,
     openVoteScreen: openVoteScreen,
