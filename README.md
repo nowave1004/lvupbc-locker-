@@ -1,12 +1,46 @@
-# LVUPBC Game Locker Room v2.3.6
+# LVUPBC Game Locker Room v2.3.7
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
-- 복원점 태그: `safe-20261223-v2-3-6` (v2.3.6 작업 전 HEAD `4e2de95` — v2.3.5 README 커밋)
-- 기능 커밋: `b4a4083` (v2.3.6)
+- 복원점 태그: `safe-20261223-v2-3-7` (v2.3.7 작업 전 HEAD `93cf604` — v2.3.6 README 커밋)
+- 기능 커밋: `860b9a4` (v2.3.7)
 - 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
 - 저장 키: `lvupbc_locker_v23` · 화면 유지(sessionStorage): `lvupbc_screen` · 관리자 PIN(탭 전용, sessionStorage): `lvupbc_admin_pin_session`
-- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v236` (v2.3.6)
+- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v237` (v2.3.7)
+
+## v2.3.7 핵심 변경 6+α
+
+### 1. 4팀 Supabase 서버 저장 (`🔒 → 4. ☁️ 서버 저장`)
+- ADMIN 4번 섹션에 두 버튼: **`☁️ 현재 팀(팀명) 서버 저장`** + **`☁️ 4팀 모두 서버 저장`**.
+- 4팀 모두 = `a → b → c → our` 순차 `POST /rest/v1/rpc/lvupbc_save_team` (팀별 `p_included`, `our`만 `p_active` 23종 object).
+- PIN 모달·세션 토큰(`lvupbc_admin_pin_session`) 하나를 재사용. 히든 수정 모드 배너의 인라인 **`☁️ 서버 저장`** 도 현재 열린 팀(`a`/`b`/`c`/`our`)의 `data-sb-save` 로 동작.
+- 중간 팀 실패 시 그 팀에서 중단 + 인라인 오류, PIN 오류·잠금·404·미설정 메시지 기존 유지. **라이브 DB 쓰기 테스트 0건** (Playwright route mock만 사용 · 라이브는 GET 200 읽기만 확인).
+
+### 2. 락커 `현재` 타일·배지 팀별 고유색
+- `our` 로열 블루 `#2563EB` · `a` 슬레이트 `#475569`/`#334155` · `b` 에메랄드 민트 `#059669`/`#047857` · `c` 딥네이비 `#1E3A5F` 테두리 + 골드 `#D4A13E` 내부 강조·골드 글자.
+- `개인 용품` 은 모든 팀 공통 틸 `#0891B2`/`#0E7490`/`#ECFEFF` 로 통일해 B팀 에메랄드 민트와 명확히 구분. `추후 필요(예상)` 는 공통 코랄 muted.
+- `--cur-*`/`--own-*` CSS 변수가 `body.team-*` 따라 전환 → 잠금·전체 아이템 3탭·색상 안내 스와치까지 일관. 히든 수정 1탭으로 `예상 ↔ 현재` 토글 시 즉시 그 팀 고유색으로 교체.
+
+### 3. A·B·C팀 읽기 전용 · `가상체험` 0
+- `previewList`/`itemStatus`/`wornList`/`loadState` 에서 A/B/C 가상체험·착용해제·명시착용 값을 무시(기기에 남은 이전 미리보기 잔상도 로드 시 제거) → 아바타 = 그 팀 `현재` 포함 품목 100% 일치.
+- A/B/C 락커 타일 `가상체험` 배지 0 · 쇼룸 상세창은 `[확인]`만(읽기 전용). `가상체험` 은 `우리팀 LVUPBC` 에서 미보유 아이템 임시 착용만.
+
+### 4. 팀 라벨·종수 표기·CTA 통일
+- 팀 라벨: `A팀 (LOW) · 취미반 수준` / `B팀 (MIDDLE) · 정식시합 참가팀 수준` / `C팀 (HIGH) · 전국 상위팀 수준` — 쇼룸 상단 배너, 락커 헤더(h3 + 팀 라인), 비교 카드, 델타 3칩 모두 동일.
+- 상단 배너 sub-line **`총 N종 (현재 X · 개인 Y) · 채택도 Z%`** ↔ 하단 초슬림 배너 **`현재 X · 개인 Y · 추후 Z`** 카운트 일치.
+- 비교 카드 우측 **`총 N종 · N원`** (hero 포함 4카드).
+- 비교 Hero 델타 칩: 팀명(`A팀 (LOW)`) / 작은 수준 라벨(`취미반 수준`) / `±% ▲▼` 3줄 구성, 360·412 무줄바꿈·무넘침.
+- 비교 CTA sub **`안건 시안 보기 ›`** (`익명 투표 창 열기 ›` 제거). v2.3.6 나·루터 조용한 푸터 링크 4곳 유지.
+
+### 5. 빈 탭 자동 이동 (히든 수정 모드·모드 전환)
+- `ensureLockerTabHasItems()`: 히든 수정 모드 진입 또는 `전체/타자/수비` 모드 전환 시 현재 Excel 탭에 보이는 아이템이 0개면 아이템이 있는 첫 탭으로 자동 이동(빈 화면 0). 모드 필터 힌트(`lk-hint`)는 `우리팀 LVUPBC` 에서도 표시되어 5연속 탭으로 히든 수정 모드 진입 가능.
+
+### 6. 검증 (v2.3.7 · 커밋 `860b9a4`)
+- 스크립트: `work/lvupbc-tests/check_v237.py local` / `check_v237.py live` (Playwright 360×800·DPR 2 + 412×915·DPR 2)
+- **로컬 161 / 161 PASS · 라이브 141 / 141 PASS** (콘솔 오류 0 · pageerror 0 · 가로 오버플로 0)
+- Supabase mock: 인라인 히든 수정 저장 `a·b·c·our` 4팀 각각 exact payload + PIN 1회 세션 재사용 / ADMIN 현재 팀·4팀 모두(`a→b→c→our` 4 POST) / 중간 실패 중단·오류 / 세션 PIN은 sessionStorage만.
+- 라이브 읽기 전용 GET 200: `lvupbc_team_configs` rows `[('our', 11)]` (쓰기 0건).
+- 라이브 스크린샷(`downloads/`): `lvupbc-v2-3-7-compare-360.png` · `lvupbc-v2-3-7-locker-a-360.png` · `lvupbc-v2-3-7-locker-b-360.png` · `lvupbc-v2-3-7-showroom-a-360.png`
 
 ## v2.3.6 핵심 변경 — 나·루터 조용한 푸터 링크 1개
 
