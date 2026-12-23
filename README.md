@@ -1,50 +1,52 @@
-# LVUPBC Game Locker Room v2.4.2 — STEP 2(A/B/C) 아바타 크기·위치 STEP 1 고정 핫픽스
+# LVUPBC Game Locker Room v2.4.3 — [P0 핫픽스] `style.css` 헤더 주석 조기 종료 토큰 제거 → `:root` 색상 변수 복구
 
-- 라이브: https://nowave1004.github.io/lvupbc-locker-/
+- 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 `?v=20261223-v243`
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
-- 복원점 태그: `safe-20261223-v2-4-2` (v2.4.2 작업 전 HEAD `8ccf7f8` — v2.4.1 README 커밋, origin에 태그 푸시 완료)
-- 기능 커밋: `c5255e7` (v2.4.2)
+- 복원점 태그: `safe-20261223-v2-4-3` (v2.4.3 작업 전 HEAD `fa4f196` — v2.4.2 README 커밋, origin에 태그 푸시 완료)
+- 기능 커밋: `ded6a79` (v2.4.3)
 - 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
 - 저장 키: `lvupbc_v24` · 화면 유지(sessionStorage): `lvupbc_v24_screen` · STEP 2 열람 상태(탭 전용, sessionStorage): `lvupbc_v241_seen` · 관리자 PIN(탭 전용, sessionStorage): `lvupbc_admin_pin_session`
-- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v242` (v2.4.2)
 - 라이브 주소 해시: `#intro` `#step1` `#step2` `#step3` `#agenda` `#entry` `#step4` (모달 `#lv-item` `#lv-face` `#lv-pin` `#lv-admin`)
 
-## v2.4.2 변경 사항 (핫픽스 · 단일 주제: STEP 2 무대 크기·위치 STEP 1 기준 고정)
+## v2.4.3 변경 사항 (P0 핫픽스 · 단일 주제: 색상 변수 `:root` 복구)
 
 ### 원인
-- `.stagebox`가 `flex: 1 1 auto`라 하단 보유 품목 카드의 줄 수(A팀 2줄 / B팀 4줄 / C팀 5줄)만큼 무대 높이가 달라져, `fitStages()`가 계산하는 아바타 스케일이 `A 179px → B 147px → C 131px`(360px 기준)로 흔들렸고, 상단 3탭(`.tswitch`, 61px)이 흐름을 차지해 STEP 1(209×313 · top 170)보다 작고 낮게 그려졌습니다.
+- `css/style.css` 2번째 줄 끝에 `*/`가 잘못 닫혀 있어, 3~5번째 줄과 바로 뒤 `:root { --blue: #2563eb; ... }` 블록 전체가 CSS 파싱 오류로 무시되었습니다.
+- 그 결과 `var(--blue)` / `var(--blue-d)` / `var(--navy)`를 쓰는 요소(인트로 `.intro-badge`·`.intro-cta`, STEP 4 `.dtab.on`·`.ftile.on` 등)의 색상이 사라졌습니다(사용자 실기기 캡처 `1000027807`, `1000027809`).
 
-### 수정 (A/B/C 어느 팀을 눌러도 STEP 1과 같은 크기·위치)
-1. **타팀 탭 오버레이**: `.view { position: relative }` · `.view-step2 .tswitch { position: absolute; top: 3px; left: 10px; right: 10px; margin: 0; padding-top: 0; z-index: 6 }` — 흐름 높이 0이라 무대(`.stagebox`)가 STEP 1과 같은 위치(134.22)에서 시작합니다. 탭은 1줄 눌러 담은 컴팩트형(높이 46→36.4px · 글자 11.5/9.5px 유지)이라 아바타 머리(헬멧 2.9% / 기본 모자 4.2% 지점)를 가리지 않습니다(360 기준 탭 아래 173.6 · 헬멧 시작 179.2).
-2. **알약·앞/뒤 위치**: `.view-step2 .stage-pill, .view-step2 .flipbtn { top: 45px }` — 탭 아래 · 머리 양옆(헬멧 좌우 바깥)에 배치(360 기준 `우리팀 대비 ±%` 왼쪽 · `앞 / 뒤` 오른쪽 · 겹침 0).
-3. **품목 칩 영역 고정 높이 + 내부 스크롤**: `.bcard .chips { height: 97.5px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin }` + `::-webkit-scrollbar { width: 4px }` — A(9종)는 그대로, B(20종)·C(23종)는 내부 스크롤로 빠짐없이 열람(가로 오버플로 0).
-4. **하단 페이드 힌트**: `chipsHTML()`이 `.chips-wrap` 래퍼로 감싸고 `syncChipsFade()`가 스크롤 필요 시 `.can-scroll`(하단 그라데이션 페이드), 끝까지 내리면 `.at-end`로 페이드를 숨깁니다.
-5. **하단 카드 높이 STEP 1 일치**: `.view-step2 .bc-head.compact .cnt-pill { padding: 6px 7px }`(헤드 27.8 = STEP 1 27.9) · `.q-done { padding: 2px 9px }`(STEP 2 퀘스트 바 78.2 = STEP 1 78.2) — view top 2px 흔들림도 제거.
-6. **버전·캐시**: `index.html` `?v=20261223-v242` ×3 · `COPY.version 'v2.4.2'` · 인트로 footer `v2.4.2 · 얼굴 사진은 이 기기에서만 처리돼요`.
+### 수정 (1글자 수준 최소 변경)
+1. **`css/style.css` 2번째 줄 끝의 조기 종료 `*/` 제거** — 헤더 주석 블록이 5번째 줄 끝에서만 1번 닫히도록 수정(주석 텍스트도 `*/` 토큰이 다시 들어가지 않게 "조기 종료 토큰 제거"로 표기).
+2. **버전·캐시**: `index.html` `?v=20261223-v243` ×3(meta description `v2.4.3` 포함) · `COPY.version 'v2.4.3'` · 인트로 footer `v2.4.3 · 얼굴 사진은 이 기기에서만 처리돼요` · `js/app.js`·`js/data.js`·`css/style.css` 헤더 버전.
+3. 그 외 CSS/JS 동작 변경 0 — v2.4.2 기능·레이아웃 그대로.
 
-### 실측 (Playwright DPR 2 · 라이브 URL · 로컬 동일)
-| 화면 | 360×800 `.stage` (w×h · top · left) | 412×915 `.stage` (w×h · top · left) |
-|---|---|---|
-| STEP 1 (기준) | 209×313 · 170.14 · 75.5 | 285×428 · 170.14 · 63.5 |
-| STEP 2 A팀 | 209×313 · 170.22 · 75.5 | 285×428 · 170.22 · 63.5 |
-| STEP 2 B팀 | 209×313 · 170.22 · 75.5 | 285×428 · 170.22 · 63.5 |
-| STEP 2 C팀 | 209×313 · 170.22 · 75.5 | 285×428 · 170.22 · 63.5 |
-| **최대 차이** | **w 0 · h 0 · top 0.08 · left 0 px** | **w 0 · h 0 · top 0.08 · left 0 px** |
+### 실측 (Playwright DPR 2 · 360×800 / 412×915 · 로컬·라이브 동일)
+| 항목 | 값 (360 / 412 공통) |
+|---|---|
+| `getComputedStyle(html).getPropertyValue('--blue')` | `#2563eb` |
+| `--blue-d` · `--navy` | `#1d4ed8` · `#12306e` |
+| `.intro-badge` backgroundColor | `rgb(37, 99, 235)` · 글자 `rgb(255, 255, 255)` |
+| `.intro-cta` backgroundImage | `linear-gradient(rgb(37, 99, 235) 0%, rgb(29, 78, 216) 100%)` |
+| STEP 4 `.dtab.on` backgroundColor (4탭 중 1 활성) | `rgb(37, 99, 235)` |
+| STEP 4 `.ftile.on` borderColor (11타일 중 1 착용) | `rgb(37, 99, 235)` · `.ftile.on .fname` color `rgb(29, 78, 216)` |
 
-- 하단 카드(`.bcard`) 높이: STEP 1 272.95 / STEP 2 A·B·C 272.78 (차이 0.17px) · 칩 영역 97.5px 고정 · 4개 화면 `.stagebox` top 모두 134.22 · `.stage-inner` = `.stage` 동일.
-- 360 기준 칩 스크롤: STEP 1 · A팀 96/96(스크롤 없음) · B팀 130/96 · C팀 154/96 → 마지막 칩까지 스크롤 확인 · `.can-scroll` → `.at-end` 전환 확인.
+- STEP 1 / STEP 2 A·B·C 크기·위치 고정 유지(≤ 2px):
+  - 360: stage `209×313`, top `170.14`(STEP 1) / `170.22`(A·B·C) · left `75.5` · .stagebox top `134.22` · .bcard `272.95` / `272.78` · chips `97.5`
+  - 412: stage `285×428`, top `170.14` / `170.22` · left `63.5` · .stagebox top `134.22` · .bcard `272.95` / `272.78` · chips `97.5`
+- CSS 주석 균형 스캔: 중첩·잔여 토큰 0 · 첫 `*/`는 5번째 줄 1곳.
 
-### 검증 결과 (v2.4.2 · 기능 커밋 `c5255e7`)
-- 스크립트: `work/lvupbc-tests/check_v242.py local` / `check_v242.py live` · 회귀: `check_v242_regress.py` (v2.4.1 검증 222건을 v2.4.2 문자열로 치환해 로컬 재실행)
-- **로컬 177 / 177 PASS · 라이브 178 / 178 PASS · v2.4.1 회귀 222 / 222 PASS** (콘솔 오류 0 · 페이지 오류 0 · 실패 요청 0 · 가로 오버플로 0)
-- STEP 2 기능 회귀: `‹ / ›` 화살표 순환(A↔B↔C) · `안 봄 → ✓` 배지 · `구경 완료 N / 3` · CTA 자동 전환 · A/B/C 착장·TEAM 패치·z순서 · `앞 / 뒤` · `글러브`·`알벳 배트` 상세 모달 · 3대 지표 · 단일 `🔒` 관리자(PIN→4탭·23종 체크박스→닫기, 저장 호출 0) · `나·루터(나루TR) ↗` 푸터 — 전부 유지 확인.
-- 라이브 서빙: `index.html` · `css/style.css?v=20261223-v242` · `js/data.js?v=20261223-v242` · `js/app.js?v=20261223-v242` HTTP 200 · `?v=20261223-v242` ×3.
+### 검증 결과 (v2.4.3 · 기능 커밋 `ded6a79`)
+- 스크립트: `work/lvupbc-tests/check_v243.py local` / `check_v243.py live`
+- **로컬 83 / 83 PASS · 라이브 86 / 86 PASS** (콘솔 오류 0 · 페이지 오류 0 · 실패 요청 0 · 가로 오버플로 0)
+- 스모크 회귀: 인트로 → STEP 1 → 2 → 3 → 안건 → 입장 → STEP 4 · 풀오버 토글 · 뒤로가기 체인 · 🔒 관리자(PIN 1234 → 4탭·23종 체크박스 → 닫기, 저장 호출 0) 유지 확인.
+- 라이브 서빙: `index.html` · `css/style.css?v=20261223-v243` · `js/data.js?v=20261223-v243` · `js/app.js?v=20261223-v243` HTTP 200 · `?v=20261223-v243` ×3 · 라이브 CSS 첫 `*/` = 5번째 줄.
 - 라이브 DB: `GET lvupbc_team_configs` 200 읽기만(`our` 11종 · `b` 20종) · RPC 저장 호출 0건 = **라이브 DB 쓰기 0건**.
 - 라이브 스크린샷(`downloads/`):
-  - `lvupbc-v2-4-2-live-step2a-360.png`
-  - `lvupbc-v2-4-2-live-step2b-360.png`
-  - `lvupbc-v2-4-2-live-step2c-360.png`
-- 로그: `work/lvupbc-tests/v242_local.log` · `v242_live.log` · 보조 스크린샷 `work/lvupbc-tests/v242shots/`
+  - `lvupbc-v2-4-3-live-intro-360.png`
+  - `lvupbc-v2-4-3-live-step4-360.png`
+- 로그: `work/lvupbc-tests/v243_local.log` · `v243_live.log` · 보조 스크린샷 `work/lvupbc-tests/v243shots/`
+
+---
+
 
 ---
 
