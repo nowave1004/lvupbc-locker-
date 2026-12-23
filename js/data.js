@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.3 — data & constants
+/* LVUPBC Locker Room v2.3.3 — data & constants
    · 23 items across 4 Excel-style categories (기본/계절/특수/개인)
    · 4 teams (corridor left→right): A팀 (LOW·취미반) ← 우리팀 LVUPBC → B팀 (MIDDLE·정식시합 참가팀) → C팀 (HIGH·전국 상위팀)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers
@@ -188,6 +188,8 @@ window.LV = (function () {
     leg: 'leg-guard', elbow: 'elbow-guard', sliding: 'sliding-mitt', glove: 'glove'
   };
   var FRONT_ONLY = { helmet: true, bat: true, batglove: true, leg: true, elbow: true, sliding: true, glove: true };
+  /* v2.3.3: 손 위에 얹히던 작은 초록 레이스 글러브 레이어는 아바타에서 제외 (쇼케이스 아이콘 glove-showcase.png 만 유지) */
+  var NO_AVATAR_LAYER = { glove: true };
   var GEAR_NAMES = {
     tracksuit: '트레이닝',
     pullover: '풀오버', windbreaker: '바람막이', jacket: '야구잠바', backpack: '야구가방(백팩)',
@@ -262,12 +264,54 @@ window.LV = (function () {
     t.total = ITEMS.reduce(function (acc, it) { return acc + (t.included.indexOf(it.id) >= 0 ? it[t.priceKey] : 0); }, 0);
   });
 
-  /* ── 실시간 부상 예방체크 가중치 (B팀 기본 20종 = 100% SAFE 기준선) ──
-     helmet > elbow > leg > sliding > batglove > glove = bat
-     > 계절 보온(pullover·windbreaker·jacket·neckwarmer·wintergloves)
-     > 기본/기타(shoes·summer·tracksuit·backpack·hat·top·pants·undershirt·belt·socks)
-     v2.3: B팀 기본이 20종으로 확장되며 기준선이 221 → 290으로 커졌고, 경고선을 42%로
-     동적 재보정해 우리팀 기본(경고) / A팀(위험) / B팀(100% SAFE) / C팀(VERY SAFE) 구분을 유지한다. */
+  /* ── 3대 스탯 (v2.3.3) ──
+     ① 안전 지표  = 보호 장비 7종 가중치만 합산 (helmet > elbow > leg > sliding > batglove > glove = bat)
+     ② 팀 프라이드 = 팀 통일 장비 12종(유니폼 6 + 츄리닝 상·하의 + 바람막이 + 풀오버 + 야구잠바 + 야구가방(백팩))
+     ③ 장비 채택도 = B팀(정식시합 참가팀) 기본 20종 = 100% 기준          */
+  var SAFE_ITEMS = [
+    { id: 'helmet',    w: 21, short: '머리·턱 보호' },
+    { id: 'elbow',     w: 20, short: '팔꿈치 보호' },
+    { id: 'leg',       w: 19, short: '정강이·발등 보호' },
+    { id: 'sliding',   w: 18, short: '손·손목 보호' },
+    { id: 'batglove',  w: 17, short: '손바닥 보호' },
+    { id: 'glove',     w: 16, short: '포구·송구 보호' },
+    { id: 'bat',       w: 16, short: '타격 그립 보호' }
+  ];
+  var SAFE_BASE = SAFE_ITEMS.reduce(function (a, s) { return a + s.w; }, 0);   /* 127 */
+  var SAFE_WARN_PCT = 40;
+  function safePoints(ids) {
+    ids = ids || [];
+    return SAFE_ITEMS.reduce(function (acc, s) { return acc + (ids.indexOf(s.id) >= 0 ? s.w : 0); }, 0);
+  }
+  function safePct(ids) {
+    if (!SAFE_BASE) return 0;
+    return Math.round(safePoints(ids) / SAFE_BASE * 1000) / 10;
+  }
+  function safeGrade(pct) {
+    if (pct >= 100) return { key: 'safe', label: 'SAFE' };
+    if (pct >= SAFE_WARN_PCT) return { key: 'warn', label: '경고' };
+    return { key: 'danger', label: '위험' };
+  }
+
+  var PRIDE_ITEMS = ['hat', 'top', 'pants', 'undershirt', 'belt', 'socks',
+    'tracksuit_top', 'tracksuit_bottom', 'windbreaker', 'pullover', 'jacket', 'backpack'];
+  function pridePts(ids) {
+    ids = ids || [];
+    return PRIDE_ITEMS.reduce(function (acc, id) { return acc + (ids.indexOf(id) >= 0 ? 1 : 0); }, 0);
+  }
+  function pridePct(ids) {
+    return Math.round(pridePts(ids) / PRIDE_ITEMS.length * 1000) / 10;
+  }
+
+  /* B팀(정식시합 참가팀) 기본 20종 = 100% 기준 */
+  var B_BASE = TEAMS.b.included.length;
+  function adoptionPct(ids) {
+    ids = ids || [];
+    if (!B_BASE) return 0;
+    return Math.round(ids.length / B_BASE * 1000) / 10;
+  }
+
+  /* v2.3까지 쓰던 전체 가중치 표 — 참고용으로만 남김 (화면 지표는 위 SAFE_ITEMS 기준) */
   var SAFETY_W = {
     helmet: 21, elbow: 20, leg: 19, sliding: 18, batglove: 17,
     glove: 16, bat: 16,
@@ -276,21 +320,11 @@ window.LV = (function () {
     hat: 13, top: 13, pants: 13, undershirt: 13, belt: 13, socks: 13,
     backpack: 12, shoes: 4
   };
-  function safetyPoints(ids) {
-    return (ids || []).reduce(function (acc, id) { return acc + (SAFETY_W[id] || 0); }, 0);
-  }
-  var SAFETY_BASE = safetyPoints(TEAMS.b.included);   /* B팀 기본 20종 = 290 → 100% */
-  var SAFETY_WARN_PCT = 42;                            /* v2.3 recalibration: our 46.9% 경고 · A 39.3% 위험 */
-  function safetyPct(ids) {
-    if (!SAFETY_BASE) return 0;
-    return Math.round(safetyPoints(ids) / SAFETY_BASE * 1000) / 10;
-  }
-  function safetyGrade(pct) {
-    if (pct > 100) return { key: 'very', label: 'VERY SAFE' };
-    if (pct >= 100) return { key: 'safe', label: 'SAFE' };
-    if (pct >= SAFETY_WARN_PCT) return { key: 'warn', label: '경고' };
-    return { key: 'danger', label: '위험' };
-  }
+  var SAFETY_BASE = SAFE_BASE;
+  var SAFETY_WARN_PCT = SAFE_WARN_PCT;
+  var safetyPoints = safePoints;
+  var safetyPct = safePct;
+  var safetyGrade = safeGrade;
 
   /* ── 새 단체 장비 논의안 (4안) ──
      v2.3: 금액·품목 목록·가격 범위는 여기에 하드코딩하지 않고 app.js가 data.js 가격표와
@@ -303,21 +337,50 @@ window.LV = (function () {
   ];
   var VOTE_AFTER4 = '추후 공식 시합 참가 시 필요한 품목(팀 컬러 스파이크 통일, 풀오버·가방·보호 장비 등)은 한 번에 모두 맞추지 않더라도 시기와 필요에 맞춰 순차적으로 구비가 필요한 품목입니다.';
 
+  /* ── 상태 용어 (3색 시스템) ── */
+  var STATUS = {
+    now:     { label: '현재',        short: '현재' },
+    personal:{ label: '개인 용품',   sub: '(개인 준비 장비)', short: '개인' },
+    expect:  { label: '추후 필요 예상', short: '예상' },
+    trial:   { label: '가상체험',     short: '가상체험' }
+  };
+
   var COPY = {
-    version: 'v2.3',
+    version: 'v2.3.3',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
-    squadNote: '프로토타입 v2.3 (현재 기기 저장 · 추후 실시간 공유 연결)',
+    squadNote: '프로토타입 v2.3.3 (현재 기기 저장 · 추후 실시간 공유 연결)',
     voteNote: '익명 학부모 의견 공간이에요 · 이름은 저장되지 않아요.',
     adminOff: '끄면 ‘우리팀 LVUPBC’ 목록과 우리팀 아바타 장비 레이어에서 빠져요. 이미지를 올리면 흰 배경을 지우고 크기·위치를 맞출 수 있어요.',
-    notice1: '아이콘을 한 번 누르면 상품 상세 정보가 열립니다.',
+    notice1: '아이콘을 누르면 상품 상세 정보가 열립니다.',
     notice2: '현재 레벨업BC의 제품은 최상급 품으로 제작되었습니다. 의류는 주문제작으로 재질·옵션에 따라 가격이 변동됩니다.',
-    coralNote: '적색 배경은 미포함 아이템 표기입니다.',
+    coralNote: '붉은색은 추후 필요 예상 아이템 표기입니다.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',
-    safetyNote: '부상 위험도 참고용 자체 점수 · 실제 경기 안전은 규정·착용 상태에 따라 다름',
+    safetyNote: '안전 지표는 보호 장비 7종 가중치 기준 · 실제 경기 안전은 규정·착용 상태에 따라 다름',
     ourReason: '(※ 감·코치진의 개인 비용 지원으로 최상급품 제작)',
     helperIphone: '아이폰 사용 부모님께서는 링크 복사 후 사파리로 이용 부탁드립니다.',
-    helperKakao: '카카오톡 안에서는 일부 기능이 제한될 수 있어요. 외부 브라우저로 열어 주세요.'
+    helperKakao: '카카오톡 안에서는 일부 기능이 제한될 수 있어요. 외부 브라우저로 열어 주세요.',
+    guideTitle: '색상 안내',
+    guideMore: '안내 더보기',
+    guideBlue: '레벨업BC 실제 채택 용품',
+    guideGreen: '본인 장비로 준비한 품목',
+    guideRed: '채택 전 · 순차 구비 검토',
+    guideTrial: '아바타에 미리 입혀 보는 상태 · 기본 금액 미반영',
+    guideTip: '실제 유니폼은 감독·코치님 사비 지원 덕분에 중간 가격으로 최상급 퀄리티를 맞췄습니다.',
+    guideTipSub: '의류는 주문제작으로 재질·옵션별 가격 변동 가능',
+    adoptExplain: 'B팀(100%) 기준 채택도와 현재까지 들어간 예상 비용, 추가 장착 시 예상 비용을 확인할 수 있습니다.',
+    adoptEmpty: '추가 선택한 가상체험 아이템이 없습니다.',
+    safeIntro: '보호 장비 7종에 가중치를 적용해 합산한 지표예요. 헬멧 > 팔꿈치 > 정강이 > 슬라이딩 > 배팅장갑 > 글러브 = 알벳 · B팀(정식시합 참가팀) = 100%.',
+    prideIntro: '유니폼 6종 + 츄리닝 상·하의 + 바람막이 + 풀오버 + 야구잠바 + 야구가방(백팩) 12종을 얼마나 갖췄는지 보여 줘요.',
+    voteDone: '투표 완료! 내 아이의 안전·팀 프라이드·채택도 지표도 궁금하신가요?',
+    voteDonePriv: '🔒 본인 기기에서만 저장 · 외부 공유 0건',
+    myKidPrivFoot: '본인 기기에서만 저장 · 외부 공유 0건',
+    myKidWelcomeTitle: '🔒 안심하고 이용해 주세요 ^^',
+    myKidWelcomeBody: '내 아이의 지표는 학부모님 핸드폰에서만 구성되며, 타인에게 공유되지 않으니 걱정 마세요 ^^',
+    myKidWelcomeSub: '이름·등번호·사진·장비 체크는 모두 본인 기기 안에서만 처리되며, 외부 서버로 전송되지 않습니다.',
+    myKidCompactPriv: '🔒 학부모님 핸드폰 전용 · 타인 공유 없음',
+    myKidStart: '안심하고 시작하기 ▶',
+    myKidPositions: ['투수', '타자', '올리']
   };
 
   function defaultOurSelected() {
@@ -350,7 +413,11 @@ window.LV = (function () {
     votes: [0, 0, 0, 0],
     myVote: null,
     board: [],
-    preview: null,         // our team: showroom 예시 착용 items (non-included, not counted in 기본 금액)
+    preview: null,         // (legacy) our team: showroom 가상체험 items — loadState migrates into previews.our
+    previews: null,        // per-team 가상체험 map: { a:{}, our:{}, b:{}, c:{} }
+    offs: null,            // per-team 착용 해제(map): included item temporarily taken off the avatar view
+    ons: null,             // per-team explicit-on override (전체 모드 헬멧 착용 등)
+    mykid: null,           // 내 아이 지표 (100% localStorage): { name, number, pos, face, owns } | null = 아직 시작 전
     helperDismissed: false
   };
 
@@ -383,10 +450,14 @@ window.LV = (function () {
 
   return {
     CATS: CATS, TAGS: TAGS, ITEMS: ITEMS, TEAMS: TEAMS, TEAM_ORDER: TEAM_ORDER,
-    GEAR_FILES: GEAR_FILES, FRONT_ONLY: FRONT_ONLY, GEAR_NAMES: GEAR_NAMES, GEAR_Z: GEAR_Z,
+    GEAR_FILES: GEAR_FILES, FRONT_ONLY: FRONT_ONLY, NO_AVATAR_LAYER: NO_AVATAR_LAYER, GEAR_NAMES: GEAR_NAMES, GEAR_Z: GEAR_Z,
     Z_BASE: Z_BASE, Z_FACE: Z_FACE, Z_NUM: Z_NUM, Z_PATCH: Z_PATCH, Z_BADGE: Z_BADGE, Z_CUSTOM: Z_CUSTOM,
     DEFAULT_OUR_ON: DEFAULT_OUR_ON, UNIFORM6: UNIFORM6,
     SAFETY_W: SAFETY_W, SAFETY_BASE: SAFETY_BASE, SAFETY_WARN_PCT: SAFETY_WARN_PCT,
+    SAFE_ITEMS: SAFE_ITEMS, SAFE_BASE: SAFE_BASE, SAFE_WARN_PCT: SAFE_WARN_PCT,
+    PRIDE_ITEMS: PRIDE_ITEMS, B_BASE: B_BASE, STATUS: STATUS,
+    safePoints: safePoints, safePct: safePct, safeGrade: safeGrade,
+    pridePts: pridePts, pridePct: pridePct, adoptionPct: adoptionPct,
     safetyPoints: safetyPoints, safetyPct: safetyPct, safetyGrade: safetyGrade,
     VOTE_TITLES: VOTE_TITLES, VOTE_AFTER4: VOTE_AFTER4, COPY: COPY, DEFAULTS: DEFAULTS,
     byId: byId, itemsByCat: itemsByCat, catById: catById, teamById: teamById,
