@@ -1,13 +1,44 @@
-# LVUPBC Game Locker Room v2.4 — 4단계 퀘스트
+# LVUPBC Game Locker Room v2.4.1 — 인트로 복원 + STEP 2 열람 유도/착장 구분 + STEP 3 팀 수준 라벨
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
-- 복원점 태그: `safe-20261223-v2-4` (v2.4 작업 전 HEAD `89d4120` — v2.3.7 README 커밋, origin에 태그 푸시 완료)
-- 기능 커밋: `8e616e0` (v2.4)
+- 복원점 태그: `safe-20261223-v2-4-1` (v2.4.1 작업 전 HEAD `021f8c0` — v2.4 README 커밋, origin에 태그 푸시 완료)
+- 기능 커밋: `1d786a5` (v2.4.1)
 - 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
-- 저장 키: `lvupbc_v24` · 화면 유지(sessionStorage): `lvupbc_v24_screen` · 관리자 PIN(탭 전용, sessionStorage): `lvupbc_admin_pin_session`
-- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v24` (v2.4)
-- 라이브 주소 해시: `#step1` `#step2` `#step3` `#agenda` `#entry` `#step4` (모달 `#lv-item` `#lv-face` `#lv-pin` `#lv-admin`)
+- 저장 키: `lvupbc_v24` · 화면 유지(sessionStorage): `lvupbc_v24_screen` · STEP 2 열람 상태(탭 전용, sessionStorage): `lvupbc_v241_seen` · 관리자 PIN(탭 전용, sessionStorage): `lvupbc_admin_pin_session`
+- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v241` (v2.4.1)
+- 라이브 주소 해시: `#intro` `#step1` `#step2` `#step3` `#agenda` `#entry` `#step4` (모달 `#lv-item` `#lv-face` `#lv-pin` `#lv-admin`)
+
+## v2.4.1 변경 사항 (v2.4 위에 5건)
+
+### 1. 첫 대문(인트로) 복원 — `#intro` → `[라커룸 들어가기]` → STEP 1
+- 첫 접속(`/` 또는 `#intro`)은 **인트로 화면**: 깔끔한 전신 LVUPBC 3D 아바타(`avatar-front.png`) + 파란 라커룸 배경 위 하단 글래스 카드
+  (`LVUPBC · 웅상 레벨업 BC` 배지 · `우리 팀 라커룸` · `유니폼 입혀 보고 · 장비 비교하고 / 학부모 의견까지 한 곳에서` · **`[라커룸 들어가기]`** · `v2.4.1 · 얼굴 사진은 이 기기에서만 처리돼요`).
+- 우상단 `🔒` 단일 관리자 버튼과 조용한 푸터 `우리 동네 알짜 정보 · 나·루터(나루TR) ↗`는 인트로에도 유지(퀘스트 바는 숨김 · 배경 선택/중복 문구 없음).
+- `[라커룸 들어가기]` 탭 → `STEP 1 / 4 · 우리팀 확인하기`. 해시 `#intro → #step1 → #step2 → #step3 → #agenda → #entry → #step4`와 뒤로/앞으로 가기(`popstate`)가 인트로까지 이어집니다.
+- v2.4.1부터 페이지를 새로 열면 인트로부터 시작합니다(단, `#step2` 등 해시로 새로고침하면 그 단계 유지).
+
+### 2. STEP 2 `타팀 구경하기` 3팀 다 보기 유도
+- 상단 3탭 부제를 긍정·중립 라벨로 통일: `A팀 (LOW)` **기본 시작** / `B팀 (MIDDLE)` **추천 균형** / `C팀 (HIGH)` **풀세팅** (하단 카드 제목의 수준 표기 `취미반 수준` · `정식시합 참가팀` · `전국 상위팀`은 그대로).
+- 열람 상태 `seenTeams`(메모리 `Set` + `sessionStorage 'lvupbc_v241_seen'` — 새로 열면 초기화): STEP 2 진입 시 현재 보이는 팀을 자동 열람 처리.
+  - 퀘스트 바 우측 **`구경 완료 N / 3`** 배지(초록 pill) · 탭 우상단 미열람 **`안 봄`**(빨강) / 열람 **`✓`**(흰 바탕+초록).
+  - 하단 메인 버튼 자동 전환: 미열람 팀이 남으면 **`다음 · {팀} ({라벨}) 보기 ›`**(예: `다음 · C팀 (풀세팅) 보기 ›`) → 탭 시 그 팀으로 이동, 3팀 모두 보면 **`다음 · 비교 분석 ›`** → STEP 3.
+  - 강제 잠금 아님 — 상단 `3 비교·안건` 셀이나 `바로 보기 ›`로 언제든 자유 이동.
+
+### 3. STEP 2 아바타 좌·우 `‹` / `›` 원형 화살표
+- STEP 2 무대 좌·우 가장자리·수직 가운데에 반투명 원형 버튼(38×38px · `‹`/`›`) — `A ↔ B ↔ C` 순환(탭 시 팀 색·아바타·패치·칩·배지·CTA 즉시 갱신). `🔒` 관리자 창에는 없음.
+- 360×800 · 412×915에서 아바타 무대(팔 포함)·`글러브`/`알벳 배트` 플로팅 카드·`앞 / 뒤`·`우리팀 대비 ±%` 알약과 겹침 0.
+
+### 4. STEP 2 타팀 아바타 착장 구분 (포함 품목·가격·지표 수치는 불변, 표시 레이어만 팀별 우선순위)
+- **A팀 (LOW · 기본 시작)**: 기본 유니폼만 + `TEAM A` 패치.
+- **B팀 (MIDDLE · 추천 균형)**: **풀오버** + **야구가방(백팩)** + **헬멧** + **팔꿈치 보호대** + **정강이 보호대** + `TEAM B` 패치 (바람막이 X).
+- **C팀 (HIGH · 풀세팅)**: **야구잠바** + **야구가방(백팩)** + **헬멧** + **팔꿈치·정강이 보호대** + `TEAM C` 패치.
+- 앞면 z순서 기존 정합 유지(겉옷 30/34 < 패치 38 < 야구가방 40 < 팔꿈치·정강이 45 < 헬멧 55). 뒷면 전환 시에는 뒷면 지원 레이어만(겉옷 back + 야구가방 back · 헬멧/보호대/패치 없음).
+- `data.js` 각 팀 `stageOuter`/`stageExtra` + `app.js teamStageWear(tid)` — 관리자 창에서 해당 품목을 끄면 그 레이어는 빠집니다.
+
+### 5. STEP 3 비교 분석 — 팀 수준 라벨 추가
+- 골드 `MY TEAM · 우리팀 LVUPBC` 카드 델타 3칩: **`A팀(취미) 대비 +10% ▲`** / **`B팀(시합) 대비 -45% ▼`** / **`C팀(상위) 대비 -60% ▼`** (360px 1줄 · 칩 넘침 0).
+- `4팀 3대 지표 비교` 막대 좌측 라벨: `우리팀` / **`A팀 (취미반)`** / **`B팀 (시합팀)`** / **`C팀 (전국상위)`** — 좌측 라벨 열 `82px`(기존 40px)로 확장, 12줄 모두 1줄 유지·막대 너비 176px(360px) 확보.
 
 ## v2.4 확정 흐름 — 4단계 퀘스트 (단일 흐름)
 
@@ -87,3 +118,17 @@ js/data.js        23품목·가격·chip 이름 · 4팀 기본 included · 3대 
 js/app.js         4단계 해시 라우팅(popstate) · 단일 원본 계산(includedOf/subRange/agendaData) · stageHTML·chestPatchSVG · STEP1~4 렌더 · 자유 피팅 토글 · ⓘ 상세 · 얼굴 스튜디오 · 단일 🔒 관리자(PIN→팀탭→체크→lvupbc_save_team) · Supabase Worker 동기화
 assets/           avatar-front/back.png · avatar-front-v3.png · glove-showcase.png · gear 19종 · icons 22종 · face-mask/soft/guide · locker-room-blue · favicon
 ```
+
+## 검증 (v2.4.1 · 기능 커밋 `1d786a5`)
+- 스크립트: `work/lvupbc-tests/check_v241.py local` / `check_v241.py live` (Playwright 360×800·DPR 2 + 412×915·DPR 2 · 콘솔/페이지 오류 0 · 실패 요청 0 · 가로 오버플로 0)
+- 결과: **로컬 222 / 222 PASS · 라이브 221/221 PASS**
+- 로컬 확인 항목: 정적 검사(`?v=20261223-v241` ×3 · 금지어 0 `준성/홍성무/코치님/을(를)/아쉬워요` · `야구가방(백팩)` 통일 · keep-all · 단일 🔒 · Supabase 상수 · 인트로/탭부제/열람상태/화살표/팀수준 라벨 코드) / 인트로(문구·CTA·🔒·푸터 비겹침·아바타 잘림 0·overflow 0) → `[라커룸 들어가기]` → STEP 1 → STEP 2(진입 자동 열람 1/3 · 탭 `안 봄`/`✓` · 퀘스트 `구경 완료 N / 3` · CTA 자동 `다음 · C팀 (풀세팅) 보기 ›` → `다음 · A팀 (기본 시작) 보기 ›` → `다음 · 비교 분석 ›` · `‹/›` 순환 및 겹침 0 · A/B/C 착장/z순서/뒤집기) → STEP 3(델타 3칩 팀 수준 · 막대 라벨 팀 수준 · 1줄·막대 너비) → 안건 시안 → 초심플 입장 → STEP 4(도크·토글·ⓘ·얼굴) → 새로고침 유지 → 뒤로가기 step4→entry→agenda→step3→step2→step1→intro → 앞으로 가기 → 진행바 셀 이동 / 관리자 흐름(PIN·4팀 탭·23종·B 하계티 OFF 저장·우리팀 backpack ON 저장·실시간 재계산) / 412×915 전 화면 / 새 세션 열람 상태 초기화(1/3).
+- Supabase mock: GET(로컬) · POST `rpc/lvupbc_save_team`(로컬/라이브 route mock)만 사용 — **라이브 DB 쓰기 0건**.
+- 라이브 DB 읽기 전용 확인: `GET lvupbc_team_configs` → 200 · `our` 11종.
+- 라이브 서빙 확인: `index.html` · `css/style.css?v=20261223-v241` · `js/data.js?v=20261223-v241` · `js/app.js?v=20261223-v241` HTTP 200.
+- 라이브 스크린샷(`downloads/`):
+  - `lvupbc-v2-4-1-live-intro-360.png` (첫 대문)
+  - `lvupbc-v2-4-1-live-step2-nudge-360.png` (B팀 착장 + 2/3 열람 유도)
+  - `lvupbc-v2-4-1-live-step2c-360.png` (C팀 풀세팅 착장)
+  - `lvupbc-v2-4-1-live-step3-360.png` (STEP 3 팀 수준 라벨)
+- 로그: `work/lvupbc-tests/v241_local.log` · `v241_live.log` · 로컬 보조 스크린샷 `work/lvupbc-tests/v241shots/`
