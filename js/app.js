@@ -1,10 +1,11 @@
-/* LVUPBC Locker Room v2.4.1 — 인트로(라커룸 들어가기) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+/* LVUPBC Locker Room v2.4.2 — 인트로(라커룸 들어가기) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
    · 단일 흐름: STEP 1 우리팀(보기 전용) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 안건 시안 → STEP 4 입장 + 자유 피팅 쇼룸
    · 단일 🔒 관리자 창: PIN → 팀 탭 4개(우리팀/A팀/B팀/C팀) · 23종 체크박스 · [서버 저장] → 실시간 재계산
    · 단일 원본: Supabase lvupbc_team_configs GET(읽기 공개) → S.included → 모든 화면·지표·안건 금액 실시간 자동 계산
    · 얼굴 사진 스튜디오: 이 기기(localStorage)에서만 처리 · 서버 업로드 없음
    · history/popstate: #intro #step1 #step2 #step3 #agenda #entry #step4 + 모달(#lv-item #lv-face #lv-pin #lv-admin)
    · v2.4.1: 첫 대문(#intro) 복원 · STEP 2 3팀 열람 유도(구경 완료 N/3 · 안 봄/✓ · 자동 다음 버튼) · 좌우 ‹/› 전환
+   · v2.4.2: STEP 2(A/B/C) 아바타 무대 크기·위치 STEP 1 고정(hotfix) — 품목 칩 영역 고정 높이 + 내부 스크롤/하단 페이드 힌트
    · NO real person / school references */
 (function () {
   'use strict';
@@ -453,7 +454,16 @@
       h += '<div class="chiprow"><span class="grp grp-own">개인 ' + own.length + '</span>' +
         own.map(function (it) { return '<span class="chip chip-own" data-chip="' + it.id + '">' + esc(it.chip || it.name) + '</span>'; }).join('') + '</div>';
     }
-    return h + '</div>';
+    return '<div class="chips-wrap">' + h + '</div></div>';
+  }
+  /* v2.4.2: 품목 칩 영역이 고정 높이보다 길면(A 9종 / B 20종 / C 23종) 하단 페이드 힌트 표시 — 끝까지 스크롤하면 숨김 */
+  function syncChipsFade() {
+    Array.prototype.forEach.call(document.querySelectorAll('#view .chips-wrap'), function (w) {
+      var c = w.querySelector('.chips'); if (!c) return;
+      var can = c.scrollHeight > c.clientHeight + 1;
+      w.classList.toggle('can-scroll', can);
+      w.classList.toggle('at-end', !can || c.scrollTop + c.clientHeight >= c.scrollHeight - 2);
+    });
   }
   function miniStatHTML(tid) {
     var sf = safetyOf(tid), pr = prideOf(tid), ad = adoptionOf(tid);
@@ -474,7 +484,7 @@
       '<h1>우리 팀 라커룸</h1>' +
       '<p class="intro-sub">유니폼 입혀 보고 · 장비 비교하고<br>학부모 의견까지 한 곳에서</p>' +
       '<button type="button" class="btn primary big intro-cta" data-go="step1">라커룸 들어가기</button>' +
-      '<p class="intro-foot">v2.4.1 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
+      '<p class="intro-foot">v2.4.2 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
       '</div>';
     return h;
   }
@@ -726,7 +736,7 @@
     else if (step === 'agenda') v.innerHTML = htmlAgenda();
     else if (step === 'entry') v.innerHTML = htmlEntry();
     else v.innerHTML = htmlStep4();
-    requestAnimationFrame(fitStages);
+    requestAnimationFrame(function () { fitStages(); syncChipsFade(); });
   }
 
   // ───────────────────────── item detail modal ─────────────────────────
@@ -1270,10 +1280,13 @@
     mr.addEventListener('change', onModalInput);
     mr.addEventListener('keydown', onModalKeydown);
 
-    window.addEventListener('resize', function () { requestAnimationFrame(fitStages); });
-    window.addEventListener('orientationchange', function () { setTimeout(fitStages, 120); });
+    window.addEventListener('resize', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); }); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { fitStages(); syncChipsFade(); }, 120); });
+    $('view').addEventListener('scroll', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('chips')) syncChipsFade();
+    }, true);
     if (window.ResizeObserver) {
-      try { new ResizeObserver(function () { fitStages(); }).observe($('view')); } catch (e) {}
+      try { new ResizeObserver(function () { fitStages(); syncChipsFade(); }).observe($('view')); } catch (e) {}
     }
     preloadAssets();
     fetchRemoteTeamConfigs();
@@ -1292,6 +1305,7 @@
     nextUnseenTeam: nextUnseenTeam,
     setStep2Team: setStep2Team,
     step2Shift: step2Shift,
+    syncChipsFade: syncChipsFade,
     go: go,
     includedOf: includedOf,
     countStatus: countStatus,
