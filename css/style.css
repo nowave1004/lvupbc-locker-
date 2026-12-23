@@ -1,7 +1,7 @@
-/* LVUPBC Locker Room v2.3.3 — 올인원 (메인은 초심플 · 설명은 안내창으로!)
+/* LVUPBC Locker Room v2.3.4 — 올인원 (메인은 초심플 · 설명은 안내창으로!)
    · 3색 상태: 현재(파랑 #2563EB) · 개인 용품(그린 #16A34A/#ECFDF5) · 추후 필요 예상(코랄 #D06A5D) · 가상체험
    · 3대 스탯바(안전 지표·팀 프라이드·장비 채택도) · 메인 화면 금액 표시 0
-   · 내 아이 지표 (#lv-mykid) 전용 화면 · 얼굴 스튜디오 실시간 아바타 오버레이 */
+   · v2.3.4: 플로팅 쇼케이스(배트·글러브) · 히든 수정 바 · 내 아이의 야구용품 락커 (#lv-mykid) 전용 화면 */
 :root { --coral: #D06A5D; --green: #16A34A; --green-soft: #ECFDF5; }
 
 :root {
@@ -349,6 +349,36 @@ body.team-c .sc-box { background: rgba(12,22,48,.92); border-color: rgba(212,161
 .showcase.mini .sc-box img { width: 48px; height: 48px; }
 .showcase.mini .sc-label { font-size: 9.5px; padding: 2px 6px; }
 
+/* ── v2.3.4: 플로팅 쇼케이스 배지 (배트: 우측 끝·락커 바로 위 / 글러브: 좌측·캐릭터 오른손 아래) ── */
+.showcase.float { top: auto; gap: 0; pointer-events: none; }
+.showcase.float .float-card {
+  pointer-events: auto; width: 56px; padding: 5px 4px 4px; border-radius: 16px; gap: 2px;
+  background: rgba(255,255,255,.80); -webkit-backdrop-filter: blur(7px) saturate(1.1); backdrop-filter: blur(7px) saturate(1.1);
+  border: 1.5px solid rgba(255,255,255,.95);
+  box-shadow: 0 8px 18px rgba(10,25,60,.24), inset 0 1px 0 rgba(255,255,255,.7);
+  transition: transform .1s ease;
+}
+.showcase.float .float-card:active { transform: scale(.95); }
+.showcase.float .sc-box { width: 46px; height: 52px; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.showcase.float .sc-box img { width: 44px; height: 44px; object-fit: contain; display: block; }
+.showcase.float .sc-label { font-size: 9.5px; line-height: 1.25; padding: 1px 6px; box-shadow: none; }
+.showcase.float-bat { right: 10px; bottom: 86px; align-items: flex-end; }
+.showcase.float-bat .float-card { padding-bottom: 5px; }
+.showcase.float-bat .sc-box { height: 72px; }
+.showcase.float-bat .sc-box img { width: 44px; height: 68px; transform: rotate(-14deg); }
+.showcase.float-glove { left: 6px; align-items: flex-start; }
+.showcase.float-glove .sc-box { height: 54px; }
+.showcase.float-glove .sc-box img { width: 48px; height: 48px; }
+body.team-c .showcase.float .float-card { background: rgba(16,28,60,.78); border-color: rgba(212,161,62,.75); }
+
+/* ── v2.3.4: 히든 수정 모드 바 (A/B/C 락커 · 5연속 탭으로 ON) ── */
+.lk-editbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 10px 6px; padding: 8px 9px; border-radius: 13px; background: #ECFDF5; border: 1.5px solid #86efac; }
+.lk-editbar .leb-txt { flex: 1 1 100%; font-size: 11px; font-weight: 800; color: #14532d; line-height: 1.4; word-break: keep-all; }
+.lk-editbar .leb-txt b { font-weight: 900; }
+.lk-editbar .btn { flex: 1 1 auto; min-height: 36px; font-size: 11.5px; border-radius: 11px; padding: 0 10px; white-space: nowrap; }
+.lk-editbar .btn.primary { background: linear-gradient(180deg, #22c55e, #15803d); color: #fff; box-shadow: 0 6px 14px rgba(22,163,74,.26); }
+.lk-editbar .btn.soft { flex: 0 0 auto; }
+
 /* ── 전체 탭 23종 아이콘 인디케이터 (포함 = 컬러 · 미포함 = 흐림 · 우리팀 예시 착용 = 적색 링) ── */
 .allbar { flex: 0 0 auto; margin: 0 10px 6px; padding: 5px 7px 6px; border-radius: 14px; background: rgba(255,255,255,.94); border: 1.5px solid var(--t-stroke); box-shadow: 0 6px 14px rgba(10,25,60,.12); }
 .allbar[hidden] { display: none; }
@@ -695,6 +725,7 @@ body.team-c .item-hero { color: #f5e6bf; border-bottom: 2px solid rgba(212,161,6
 .hero-state.st-trial, .hero-state.st-expect { color: #ffd9d2; }
 .item-actions .btn.wear { background: #2563EB; color: #fff; box-shadow: 0 6px 14px rgba(37,99,235,.3); border: 0; }
 .item-actions .btn.unwear { background: #D06A5D; color: #fff; box-shadow: 0 6px 14px rgba(208,106,93,.3); border: 0; }
+.item-actions[data-toggleable="true"] .btn { height: 46px; font-size: 15px; font-weight: 900; }
 .sheet.guide { padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
 .gd-pct { flex: 0 0 auto; font-size: 16px; font-weight: 900; color: #15803d; background: #ECFDF5; border: 1px solid #bbf7d0; padding: 3px 9px; border-radius: 999px; }
 .gd-intro { margin: 0 2px 9px; font-size: 11.5px; font-weight: 700; color: #41598a; line-height: 1.5; word-break: keep-all; }
@@ -753,7 +784,7 @@ body.team-c .item-hero { color: #f5e6bf; border-bottom: 2px solid rgba(212,161,6
 .vd-btn { width: 100%; height: 46px; font-size: 14.5px; border-radius: 14px; }
 .vd-priv { margin: 6px 0 0; font-size: 10px; font-weight: 800; color: #4f7a63; text-align: center; }
 
-/* ── 내 아이 지표 (#lv-mykid) — 따뜻한 크림/에메랄드 전용 화면 ── */
+/* ── 내 아이의 야구용품 락커 (#lv-mykid) — 따뜻한 크림/에메랄드 전용 화면 ── */
 .mykid { flex-direction: column; z-index: 6; background: linear-gradient(180deg, #FFFBF2 0%, #FFF7E8 34%, #F2FBF5 100%); }
 .mk-head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: linear-gradient(180deg, #FFFDF7, #FFF6E4); border-bottom: 1px solid #F0E2C4; }
 .mk-title { flex: 1 1 auto; min-width: 0; }

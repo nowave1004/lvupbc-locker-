@@ -1,9 +1,9 @@
-/* LVUPBC Locker Room v2.3.3 — data & constants
+/* LVUPBC Locker Room v2.3.4 — data & constants
    · 23 items across 4 Excel-style categories (기본/계절/특수/개인)
    · 4 teams (corridor left→right): A팀 (LOW·취미반) ← 우리팀 LVUPBC → B팀 (MIDDLE·정식시합 참가팀) → C팀 (HIGH·전국 상위팀)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers
    · real-time weighted 부상 예방체크 (B팀 기본 20종 = 100% SAFE 기준선 · 경고선 42% 동적 재보정)
-   · every team's included set is editable at runtime (locker 7-tap ON / 8-tap OFF) and saved in localStorage
+   · every team's included set is editable at runtime (locker 7-tap ON/OFF · v2.3.4 A/B/C 5-tap hidden edit mode) and saved in localStorage
    · NO real school / person / call references (neutral wording only) */
 window.LV = (function () {
   'use strict';
@@ -67,7 +67,7 @@ window.LV = (function () {
     { id: 'socks', name: '양말', cat: 'basic', tag: 'common', season: '사계절 · 기본',
       low: 5000, avg: 8000, high: 12000, icon: 'assets/icons/icon-socks.png',
       desc: '발목까지 올라오는 야구 양말. 땀 흡수와 발목 보호, 스파이크와의 마찰 완화를 챙겨요.',
-      prevent: '스파이크가 발목을 직접 쓸어 물집과 찰과상이 생기는 걸 줄여 줘요.',
+      prevent: '스파이크가 발목을 직접 문질러 물집과 찰과상이 생기는 걸 줄여 줘요.',
       pros: ['땀 흡수와 쿠션감이 좋아요', '스파이크 마찰을 완화해 줘요'],
       cons: ['땀 많은 날은 교체가 필요해요', '얇은 양말은 금세 해져요'] },
     { id: 'tracksuit_top', name: '츄리닝 상의', cat: 'basic', tag: 'common', season: '사계절 · 훈련용', clothing: true,
@@ -145,7 +145,7 @@ window.LV = (function () {
     { id: 'bat', name: '알벳 배트', cat: 'personal', tag: 'batter', season: '사계절 · 타격',
       low: 159000, avg: 235000, high: 349000, icon: 'assets/icons/icon-bat.png', gear: 'bat',
       desc: '유소년 공인 알루미늄 배트. 가볍고 균형 잡힌 스윙으로 정확한 타격을 돕고 공인 규격을 충족해요.',
-      prevent: '손에 맞지 않는 무거운 배트는 팔꿈치·손목 부상과 타격 자세 붕괴를 부를 수 있어요.',
+      prevent: '손에 맞지 않는 무거운 배트는 팔꿈치·손목 부상과 타격 자세가 무너질 수 있어요.',
       pros: ['가볍고 스윙 속도가 빨라요', '유소년 공인 규격을 갖췄어요'],
       cons: ['가격대가 높아요', '성장하면 교체가 필요해요'] },
     { id: 'batglove', name: '배팅장갑', cat: 'personal', tag: 'batter', season: '사계절 · 그립',
@@ -157,7 +157,7 @@ window.LV = (function () {
     { id: 'leg', name: '정강이 보호대', cat: 'personal', tag: 'batter', season: '정강이·발등', usedRange: true,
       low: 25000, avg: 45000, high: 65000, icon: 'assets/icons/icon-leg-guard.png', gear: 'leg-guard',
       desc: '정강이와 발등을 감싸 사구와 파울 타구로부터 뼈를 지키는 타자 보호대.',
-      prevent: '정강이와 발등은 뼈가 얇아 맞으면 골절과 큰 멍이 생길 수 있어요. 한 번의 사구가 선수생활을 길어지게 할 수 있어요.',
+      prevent: '정강이와 발등은 뼈가 얇아 맞으면 골절과 큰 멍이 생길 수 있어요. 한 번의 사고가 선수의 안전을 위협할 수 있어요.',
       pros: ['정강이·발등 충격을 흡수해요', '가볍고 착용이 간단해요'],
       cons: ['땀이 차고 답답할 수 있어요', '성장기에는 사이즈 교체가 필요해요'] },
     { id: 'elbow', name: '팔꿈치 보호대', cat: 'personal', tag: 'batter', season: '팔꿈치 보호', usedRange: true,
@@ -188,8 +188,12 @@ window.LV = (function () {
     leg: 'leg-guard', elbow: 'elbow-guard', sliding: 'sliding-mitt', glove: 'glove'
   };
   var FRONT_ONLY = { helmet: true, bat: true, batglove: true, leg: true, elbow: true, sliding: true, glove: true };
-  /* v2.3.3: 손 위에 얹히던 작은 초록 레이스 글러브 레이어는 아바타에서 제외 (쇼케이스 아이콘 glove-showcase.png 만 유지) */
-  var NO_AVATAR_LAYER = { glove: true };
+  /* v2.3.4: 손에 들던 배트·글러브 레이어를 아바타에서 완전 제외 — 쇼케이스(플로팅) 아이콘으로만 표시 */
+  var NO_AVATAR_LAYER = { glove: true, bat: true };
+  /* v2.3.4: 쇼룸 설명창에서 [착용]/[해제] 두 버튼이 나오는 14종 (나머지 9종은 [확인]만) */
+  var WEARABLE_IDS = ['windbreaker', 'pullover', 'jacket', 'tracksuit_top', 'tracksuit_bottom',
+    'backpack', 'shoes', 'helmet', 'batglove', 'leg', 'elbow', 'sliding', 'bat', 'glove'];
+  var CONFIRM_ONLY_IDS = ['hat', 'top', 'pants', 'undershirt', 'belt', 'socks', 'summer', 'neckwarmer', 'wintergloves'];
   var GEAR_NAMES = {
     tracksuit: '트레이닝',
     pullover: '풀오버', windbreaker: '바람막이', jacket: '야구잠바', backpack: '야구가방(백팩)',
@@ -346,10 +350,10 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.3.3',
+    version: 'v2.3.4',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
-    squadNote: '프로토타입 v2.3.3 (현재 기기 저장 · 추후 실시간 공유 연결)',
+    squadNote: '프로토타입 v2.3.4 (현재 기기 저장 · 실시간 서버 공유 연결)',
     voteNote: '익명 학부모 의견 공간이에요 · 이름은 저장되지 않아요.',
     adminOff: '끄면 ‘우리팀 LVUPBC’ 목록과 우리팀 아바타 장비 레이어에서 빠져요. 이미지를 올리면 흰 배경을 지우고 크기·위치를 맞출 수 있어요.',
     notice1: '아이콘을 누르면 상품 상세 정보가 열립니다.',
@@ -372,11 +376,11 @@ window.LV = (function () {
     adoptEmpty: '추가 선택한 가상체험 아이템이 없습니다.',
     safeIntro: '보호 장비 7종에 가중치를 적용해 합산한 지표예요. 헬멧 > 팔꿈치 > 정강이 > 슬라이딩 > 배팅장갑 > 글러브 = 알벳 · B팀(정식시합 참가팀) = 100%.',
     prideIntro: '유니폼 6종 + 츄리닝 상·하의 + 바람막이 + 풀오버 + 야구잠바 + 야구가방(백팩) 12종을 얼마나 갖췄는지 보여 줘요.',
-    voteDone: '투표 완료! 내 아이의 안전·팀 프라이드·채택도 지표도 궁금하신가요?',
+    voteDone: '투표 완료! 내 아이의 야구용품 락커도 궁금하신가요?',
     voteDonePriv: '🔒 본인 기기에서만 저장 · 외부 공유 0건',
     myKidPrivFoot: '본인 기기에서만 저장 · 외부 공유 0건',
     myKidWelcomeTitle: '🔒 안심하고 이용해 주세요 ^^',
-    myKidWelcomeBody: '내 아이의 지표는 학부모님 핸드폰에서만 구성되며, 타인에게 공유되지 않으니 걱정 마세요 ^^',
+    myKidWelcomeBody: '내 아이의 야구용품 락커는 학부모님 핸드폰에서만 구성되며, 타인에게 공유되지 않으니 걱정 마세요^^',
     myKidWelcomeSub: '이름·등번호·사진·장비 체크는 모두 본인 기기 안에서만 처리되며, 외부 서버로 전송되지 않습니다.',
     myKidCompactPriv: '🔒 학부모님 핸드폰 전용 · 타인 공유 없음',
     myKidStart: '안심하고 시작하기 ▶',
@@ -417,7 +421,7 @@ window.LV = (function () {
     previews: null,        // per-team 가상체험 map: { a:{}, our:{}, b:{}, c:{} }
     offs: null,            // per-team 착용 해제(map): included item temporarily taken off the avatar view
     ons: null,             // per-team explicit-on override (전체 모드 헬멧 착용 등)
-    mykid: null,           // 내 아이 지표 (100% localStorage): { name, number, pos, face, owns } | null = 아직 시작 전
+    mykid: null,           // 내 아이의 야구용품 락커 (100% localStorage): { name, number, pos, face, owns } | null = 아직 시작 전
     helperDismissed: false
   };
 
@@ -451,6 +455,7 @@ window.LV = (function () {
   return {
     CATS: CATS, TAGS: TAGS, ITEMS: ITEMS, TEAMS: TEAMS, TEAM_ORDER: TEAM_ORDER,
     GEAR_FILES: GEAR_FILES, FRONT_ONLY: FRONT_ONLY, NO_AVATAR_LAYER: NO_AVATAR_LAYER, GEAR_NAMES: GEAR_NAMES, GEAR_Z: GEAR_Z,
+    WEARABLE_IDS: WEARABLE_IDS, CONFIRM_ONLY_IDS: CONFIRM_ONLY_IDS,
     Z_BASE: Z_BASE, Z_FACE: Z_FACE, Z_NUM: Z_NUM, Z_PATCH: Z_PATCH, Z_BADGE: Z_BADGE, Z_CUSTOM: Z_CUSTOM,
     DEFAULT_OUR_ON: DEFAULT_OUR_ON, UNIFORM6: UNIFORM6,
     SAFETY_W: SAFETY_W, SAFETY_BASE: SAFETY_BASE, SAFETY_WARN_PCT: SAFETY_WARN_PCT,
