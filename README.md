@@ -1,14 +1,28 @@
-# LVUPBC Game Locker Room v2.3.5
+# LVUPBC Game Locker Room v2.3.6
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
-- 복원점 태그: `safe-20261223-v2-3-5` (v2.3.5 작업 전 HEAD `602bf69`)
-- 기능 커밋: `d89088e` (v2.3.5)
+- 복원점 태그: `safe-20261223-v2-3-6` (v2.3.6 작업 전 HEAD `4e2de95` — v2.3.5 README 커밋)
+- 기능 커밋: `b4a4083` (v2.3.6)
 - 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
 - 저장 키: `lvupbc_locker_v23` · 화면 유지(sessionStorage): `lvupbc_screen` · 관리자 PIN(탭 전용, sessionStorage): `lvupbc_admin_pin_session`
-- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v235` (v2.3.5)
+- 캐시 무효화: `index.html`의 CSS/JS 태그에 `?v=20261223-v236` (v2.3.6)
 
-## v2.3.5 핵심 변경 9종
+## v2.3.6 핵심 변경 — 나·루터 조용한 푸터 링크 1개
+
+- **링크 문구**: `우리 동네 알짜 정보 · 나·루터(나루TR) ↗`
+- **주소**: `https://narouter.kr/portfolio/` · `target="_blank" rel="noopener"`
+- **스타일**: 동부산 배치표(`dongbusan-roster`)의 `.naurutr-foot` 감성 계승 — `11px` muted slate(`#7c8ba6`), 1px hairline border, 999px 알약, 반투명 흰 배경. 기본 터치 높이 44px(인트로·스쿼드), 시트 34px, 쇼룸 28px. CTA·버튼과 경쟁하지 않음.
+- **배치 4곳**
+  1. **인트로** — `.intro-card` 바깥 바로 아래 (입장 CTA·카드와 겹침 0, `360×800`에서 카드 `top 435` · 링크 `730~774`)
+  2. **스쿼드** — `#squadScroll` 끝, 버전 문구 아래
+  3. **쇼룸** — `#actionBar`(비교 · 투표) 아래 초슬림 한 줄. 액션바 아래 여백 8→4px로 줄이고 안전영역 inset을 푸터로 이동. 스테이지 높이 428→399px(−29px), 아바타·쇼케이스·락커·버튼 겹침 0
+  4. **비교분석표 · 투표 시트** — 시트 맨 마지막 요소(안내 문단 아래), 34px 초슬림 알약
+- **team-c(다크)** 쇼룸 푸터는 딥네이비/골드 톤으로 자동 전환.
+- **손대지 않은 것**: 배트 B안 배치, 3탭 전체 아이템 모달, 비교분석표 hero·델타 3칩, 카톡 무기명 투표 안내 배너·1~4안 카드, 락커·5연속 탭 히든 수정, Supabase 동기화.
+- **버전 표기**: `index.html` meta·intro-foot·squad note, `data.js` `COPY.version`·`squadNote` → v2.3.6. 캐시 무효화 `?v=20261223-v236`(CSS·data·app ×3).
+
+## v2.3.5 핵심 변경 9종 (이력)
 
 ### 1. `비교 · 투표` → 2단계 분리
 - **1화면 `팀별 장비 비교분석표`** (`#btnCompare` → `openCompareSheet`, modal type `compare`): 4팀 비교 카드 + 3대 지표 막대그래프만. 하단 기본 CTA **`새 단체 장비 의견을 듣습니다.`**(서브라벨 `익명 투표 창 열기 ›`).
@@ -80,7 +94,21 @@
   - `lvupbc_save_team(p_pin text, p_team_id text, p_included jsonb, p_active jsonb default null)` — SECURITY DEFINER · bcrypt 검증 · 5회 실패 5분 잠금 · upsert · anon/authenticated 실행 허용
   - 실행 후 1회: `select public.lvupbc_admin_set_pin('원하는PIN');`
 
-## 검증 (v2.3.5 · 커밋 `d89088e`)
+## 검증 (v2.3.6 · 커밋 `b4a4083`)
+
+- 스크립트: `work/lvupbc-tests/check_v236.py local` / `check_v236.py live` (Playwright **360×800 · DPR 2** + **412×915 · DPR 2** + **1280×800 데스크톱**)
+- **로컬 63 / 63 PASS · 라이브 63 / 63 PASS**
+- 콘솔 오류 0 · pageerror 0 · 360/412/1280 가로 스크롤 0
+- 링크 속성 4곳 모두 `href="https://narouter.kr/portfolio/"` · `target="_blank"` · `rel="noopener"` · 문구 `우리 동네 알짜 정보 · 나·루터(나루TR) ↗` · `fs≤11px` · `radius 999px`
+- 겹침 검증: 인트로(카드·입장 CTA 아래) · 스쿼드(카드·버전 문구 아래) · 쇼룸(액션바 아래, 버튼·스테이지·락커·📷·앞뒤·배너·스탯바·배트/글러브 쇼케이스와 겹침 0) · 비교분석표·투표 시트(앞 문단 아래·마지막 요소)
+- 링크 중심 `elementFromPoint` = 링크 · 실제 클릭 → 새 탭에서 `https://narouter.kr/portfolio/` 요청 확인(360·412)
+- 회귀: 비교분석표 hero `MY TEAM` 1 · 델타 칩 3 · CTA 문구 · 투표 시트 카톡 무기명 안내 · 1~4안 카드 4 · `0표` 0건 · 내 아이 락커 CTA · 뒤로 → 비교분석표 · 배너 → 3탭 모달(탭 3) · 모달 닫힘 후 쇼룸 유지
+- 라이브 스크린샷(`downloads/`):
+  - `lvupbc-v2-3-6-intro-360.png`
+  - `lvupbc-v2-3-6-showroom-360.png`
+  - `work/lvupbc-tests/v236shots/compare_top_360.png` · `compare_bottom_360.png` · `vote_bottom_360.png`
+
+## 검증 (v2.3.5 · 커밋 `d89088e`) — 이력
 
 - 스크립트: `work/lvupbc-tests/check_v235.py local` / `check_v235.py live` (Playwright **360×800 · DPR 2** + **412×915 Galaxy · DPR 2**)
 - **로컬 197 / 197 PASS · 라이브 197 / 197 PASS**
@@ -100,7 +128,7 @@
 ## 파일 구성
 
 ```
-index.html        인트로 · 스쿼드([입장 ▶]) · 개인 쇼룸 · 초슬림 배너(#allBanner) · 3대 스탯바 · 액션바 · #scr-mykid · ?v=20261223-v235
+index.html        인트로 · 스쿼드([입장 ▶]) · 개인 쇼룸 · 초슬림 배너(#allBanner) · 3대 스탯바 · 액션바 · .naurutr-foot 푸터 링크 · #scr-mykid · ?v=20261223-v236
 css/style.css     팀 테마 · 3색 상태 · .statbars · .showcase.float · .allbanner · .at-tab/.at-card(3탭 모달) · .tcmp-*(비교분석표) · .vnotice/.vcard/.mykid-cta · .lk-editbar · .mykid
 js/data.js        23품목·가격 · 4팀 기본 included(B 20종) · 3대 지표(safePct 100% 캡) · STATUS/COPY · WEARABLE_IDS(14)/CONFIRM_ONLY_IDS(9) · NO_AVATAR_LAYER(bat·glove)
 js/app.js         S.included/previews/offs/ons/mykid · 비교분석표/의견 화면 · 3탭 모달 · [착용]/[해제] 즉시 적용 · 플로팅 쇼케이스(B안) · 7탭/5탭 히든 수정 · Supabase Worker 동기화 · #lv-mykid · 얼굴 스튜디오 · ADMIN · 카드 저장
