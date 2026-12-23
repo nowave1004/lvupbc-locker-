@@ -1,4 +1,75 @@
-# LVUPBC Game Locker Room v2.4.3 — [P0 핫픽스] `style.css` 헤더 주석 조기 종료 토큰 제거 → `:root` 색상 변수 복구
+# LVUPBC Game Locker Room v2.4.4 — 안건 시안 중립화(1안) + `4안`→`전달 말씀 · 남기는 글` 큰 카드 + 🔒 관리자 [남기는 글] 입력·Supabase 서버 저장
+
+- 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 `?v=20261223-v244`
+- 저장소: https://github.com/nowave1004/lvupbc-locker-
+- 복원점 태그: `safe-20261223-v2-4-4` (v2.4.4 작업 전 HEAD `2c11ce8` — v2.4.3 README 커밋, origin에 태그 푸시 완료)
+- 기능 커밋: `decd89a` (v2.4.4)
+- 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
+- 저장 키: `lvupbc_v24` · 화면 유지(sessionStorage): `lvupbc_v24_screen` · STEP 2 열람 상태(탭 전용, sessionStorage): `lvupbc_v241_seen` · 관리자 PIN(탭 전용, sessionStorage): `lvupbc_admin_pin_session` · 남기는 글 캐시/폴백(localStorage): `lvupbc_note_v244`
+- 라이브 주소 해시: `#intro` `#step1` `#step2` `#step3` `#agenda` `#entry` `#step4` (모달 `#lv-item` `#lv-face` `#lv-pin` `#lv-admin`)
+- Supabase SQL(새 메모 테이블·RPC 1회 실행): `documents/lvupbc-note-setup.sql` — 기존 `lvupbc_settings`·`lvupbc_team_configs`·`lvupbc_save_team`·`lvupbc_admin_set_pin`은 건드리지 않음 · idempotent · pglast 파싱 OK(20 statements)
+
+## v2.4.4 변경 사항
+
+### 1. `안건 시안 확인` (STEP 3-B) — 1안 중립화 + 4안 제거
+- **1안 · 일괄 구비**: `.acard.primary` · `.ac-badge.on` 강조 클래스 제거 → 2안·3안과 **완벽히 동일한 기본 흰 카드**(테두리·배경·그림자·배지 색 실측 동일). `B팀 대비 차액 9종` · `부족 9종 · 예상 합계 720,500원 (464,000~983,000원)` 실시간 계산은 그대로.
+- **2안 · 동계 풀세트 / 3안 · 보온+이동**: 기존 내용·금액(`약 34만~57만원` / `약 19만~32만원`) 그대로.
+- **4안 · 부담 최소(`야구가방(백팩) 단독 우선 진행`) 완전 제거** — data.js `AGENDA` 3안만 유지(코드·화면 `4안`/`부담 최소`/`단독 우선 진행` 0건).
+- 그 자리에 **`전달 말씀 · 남기는 글` 큰 카드(`.acard-note`)** · `flex: 1 1 auto; min-height: 150px` · 좌상단 배지 `전달 말씀 · 남기는 글` · 우상단 `학부모회 안내`(관리 문구 없음) · 본문 `.note-body`(`white-space: pre-line; word-break: keep-all;`).
+- 저장 글이 없을 때 기본 안내문:
+  ```
+  학부모님들께서 편하게 보시고 단톡방 무기명 투표에 자유롭게 의견 남겨 주세요.
+  궁금한 점이나 의견 있으시면 언제든 말씀 부탁드립니다.
+  ```
+- 하단 고정 문구 **`팀 여건에 맞춰 일괄 또는 순차 구비로 협의 진행합니다.`** 그대로 유지.
+- 일정(fit): 360×800 · 412×915에서 한 화면에 다 들어감(스크롤 0 · 가로 오버플로 0 · 겹침 0).
+
+### 2. 🔒 단일 관리자 창 — `[남기는 글]` 탭 추가 (탭 5개)
+- 관리자 창 상단 탭: `우리팀 / A팀 / B팀 / C팀 / 남기는 글` — 5열 1줄(360px에서 각 62px · 글자 잘림 0 · 시트 가로 넘침 0). 팀 탭 4개의 23종 체크박스·`[서버 저장]`은 그대로.
+- `[남기는 글]` 탭: `<textarea id="adNote" maxlength="600">`(높이 176px · 6~8줄) · 글자 수 표시 `0 / 600` · **`[☁️ 메모 서버 저장]`** 버튼.
+- 저장 성공 시 `lvupbc_notes`(id=`agenda`) 반영 + 상태 즉시 갱신 + `안건 시안` 카드 바로 갱신 + `localStorage(lvupbc_note_v244)` 캐시 · 성공 안내 `저장 완료! 학부모님 화면에 바로 반영됐어요.`
+- **미설치 폴백**: RPC/테이블이 아직 없을 때(404 · PGRST202 · PGRST205 · 42P01 · 42883)는 조용히 `localStorage`에 저장하고 `서버 메모 설정 SQL 실행 후 전원 공유돼요. (지금은 이 기기에만 저장됐어요)` 안내. 폴백 글(`local_only`)은 서버 행이 빈 값이어도 새로고침 후 보존.
+- 서버 읽기: `GET /rest/v1/lvupbc_notes?id=eq.agenda&select=id,body,updated_at` → 있으면 즉시 표시(다른 기기·학부모님 폰에도 반영).
+- PIN 검증·실패 5회/5분 잠금은 기존 `lvupbc_settings`(bcrypt) 로직을 `lvupbc_save_agenda_note` RPC가 그대로 재사용. 문구는 앞뒤 공백 제거 후 600자 절단.
+
+### 3. Supabase SQL — `documents/lvupbc-note-setup.sql`
+- `public.lvupbc_notes (id text primary key, body text not null default '', updated_at timestamptz not null default now())` · 기본 행 `id='agenda'`.
+- RLS 켜기 · `anon, authenticated`는 `SELECT`만 (`lvupbc_notes_public_read`) · INSERT/UPDATE/DELETE 권한 회수.
+- `public.lvupbc_save_agenda_note(p_pin text, p_note text)` (`security definer`, `search_path = public, extensions`, `grant execute ... to anon, authenticated`).
+- 여러 번 실행해도 안전(idempotent). 실행 후 `notify pgrst, 'reload schema'` + 확인용 SELECT 1행(`note_table=1 · note_function=1 · note_row=1 · note_pin_state`).
+
+### 4. 버전·캐시
+- `index.html` `?v=20261223-v244` ×3(meta description `v2.4.4`) · `COPY.version 'v2.4.4'` · 인트로 footer `v2.4.4 · 얼굴 사진은 이 기기에서만 처리돼요` · `js/app.js`·`js/data.js`·`css/style.css` 헤더 버전.
+- `css/style.css` 헤더 주석 첫 `*/`는 6번째 줄 1곳 · 주석 균형 OK · `:root` 색상 변수 정상.
+
+### 실측 (Playwright DPR 2 · 360×800 / 412×915 · 로컬·라이브 동일)
+| 항목 | 360×800 | 412×915 |
+|---|---|---|
+| 안건 카드 3개 높이 (1안 / 2안 / 3안) | 121.5 / 79.4 / 79.4 | 106.1 / 79.4 / 79.4 |
+| `.acard-note` 높이 (min-height 150) | **199.6px** | **330.0px** |
+| `.view-scroll` scrollHeight / clientHeight | 572 / 572 (스크롤 0) | 687 / 687 (스크롤 0) |
+| 하단 문구 → 버튼 → 나·루터 푸터 | ag-note 687–702 · foot 706–766 · footer 766–800 | ag-note 802–817 · foot 821–881 · footer 881–915 |
+| 1안 vs 2·3안 스타일 | 테두리·배경·그림자·배지 색 **전부 동일** | 동일 |
+| 관리자 5탭 (360) | 각 62px · 1줄(y 동일) · 줄바꿈/잘림/넘침 0 | — |
+| textarea 높이 · 카운터 | 176px · `0 / 600` → `67 / 600` | — |
+
+### 검증 결과 (v2.4.4 · 기능 커밋 `decd89a`)
+- 스크립트: `work/lvupbc-tests/check_v244.py local` / `check_v244.py live`
+- **로컬 172 / 172 PASS · 라이브 177 / 177 PASS** (콘솔 오류 0 · 페이지 오류 0 · 실패 요청 0 · 가로 오버플로 0)
+- 안건 시안: `.acard` 3개 · `.acard.primary` 0 · `.ac-badge.on` 0 · 1·3안 스타일 = 2안 동일 · 4안/단독 가방 문구 0 · 기본 안내문 2줄 · `.acard-note` 199.6/330.0px(≥150) · `팀 여건에 맞춰 일괄 또는 순차 구비로 협의 진행합니다.` 유지 · 클리핑/겹침 0 · 360·412 한 화면.
+- 관리자 [남기는 글]: PIN 1234 → 5탭 1줄 → textarea maxlength 600 · height 176 · `0 / 600` → `67 / 600` → `[☁️ 메모 서버 저장]` → mock RPC `lvupbc_save_agenda_note` payload `{p_pin:'1234', p_note}` 일치 → `저장 완료!` → 모달 뒤 안건 시안 `.note-body` 즉시 갱신 → 닫힘 → 새로고침 후 로컬 캐시로 유지 → 재열람 시 textarea 미리 채움.
+- 폴백: mock 404/PGRST202 → `localStorage` 저장 · `서버 메모 설정 SQL 실행 후 전원 공유돼요` 안내 · 600자 본문도 가로 넘침 0 · 서버 빈 행에서도 local_only 글 보존.
+- 회귀: `--blue === #2563eb` · STEP 1/A/B/C 크기·위치 오차 ≤ 2px · STEP 4 색 · 스모크(인트로→1→2→3→안건→입장→4·풀오버 토글·뒤로가기 체인·관리자 창 23종) 유지.
+- 라이브 서빙: `index.html` · `css/style.css?v=20261223-v244` · `js/data.js?v=20261223-v244` · `js/app.js?v=20261223-v244` HTTP 200 · `?v=20261223-v244` ×3 · 라이브 JS에 v2.4.4 기능 반영.
+- 라이브 DB: `GET lvupbc_team_configs` 200 읽기만(`our` 11종 · `b` 20종 · 1안 차액 9종 720,500원) · `GET lvupbc_notes`는 아직 404(PGRST205 = SQL 미실행) → 기본 안내문 표시·저장 시 폴백. RPC는 전부 route mock = **라이브 DB 쓰기 0건**.
+- 라이브 스크린샷(`downloads/`):
+  - `lvupbc-v2-4-4-live-agenda-360.png`
+  - `lvupbc-v2-4-4-live-admin-note-360.png`
+- 로그: `work/lvupbc-tests/v244_local.log` · `v244_live.log` · 보조 스크린샷 `work/lvupbc-tests/v244shots/`
+
+---
+
+# (이전) LVUPBC Game Locker Room v2.4.3 — [P0 핫픽스] `style.css` 헤더 주석 조기 종료 토큰 제거 → `:root` 색상 변수 복구
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 `?v=20261223-v243`
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
