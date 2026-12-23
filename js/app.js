@@ -1,12 +1,13 @@
-/* LVUPBC Locker Room v2.4.3 — 인트로(라커룸 들어가기) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+/* LVUPBC Locker Room v2.4.4 — 인트로(라커룸 들어가기) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
    · 단일 흐름: STEP 1 우리팀(보기 전용) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 안건 시안 → STEP 4 입장 + 자유 피팅 쇼룸
-   · 단일 🔒 관리자 창: PIN → 팀 탭 4개(우리팀/A팀/B팀/C팀) · 23종 체크박스 · [서버 저장] → 실시간 재계산
+   · 단일 🔒 관리자 창: PIN → 탭 5개(우리팀/A팀/B팀/C팀/남기는 글) · 23종 체크박스 · [서버 저장] → 실시간 재계산
    · 단일 원본: Supabase lvupbc_team_configs GET(읽기 공개) → S.included → 모든 화면·지표·안건 금액 실시간 자동 계산
    · 얼굴 사진 스튜디오: 이 기기(localStorage)에서만 처리 · 서버 업로드 없음
    · history/popstate: #intro #step1 #step2 #step3 #agenda #entry #step4 + 모달(#lv-item #lv-face #lv-pin #lv-admin)
    · v2.4.1: 첫 대문(#intro) 복원 · STEP 2 3팀 열람 유도(구경 완료 N/3 · 안 봄/✓ · 자동 다음 버튼) · 좌우 ‹/› 전환
    · v2.4.2: STEP 2(A/B/C) 아바타 무대 크기·위치 STEP 1 고정(hotfix) — 품목 칩 영역 고정 높이 + 내부 스크롤/하단 페이드 힌트
    · v2.4.3: (P0 hotfix) style.css 헤더 주석 조기 종료 토큰 제거 → :root 색상 변수 복구 · 펌웨어 변경 없음
+   · v2.4.4: 안건 시안 1안 중립화(2·3안과 동일 흰 카드) · 기존 단독 가방 안 제거 → '전달 말씀 · 남기는 글' 큰 카드 · 🔒 관리자 [남기는 글] 탭 → lvupbc_save_agenda_note 서버 저장(미설치 시 localStorage 폴백)
    · NO real person / school references */
 (function () {
   'use strict';
@@ -18,6 +19,9 @@
   var SB_KEY = 'sb_publishable_EVuI8Kmhkp7h9r32se4mgw_QvN_7_hv';
   var SB_CONFIG_PATH = '/rest/v1/lvupbc_team_configs';
   var SB_SAVE_RPC = '/rest/v1/rpc/lvupbc_save_team';
+  var SB_NOTE_PATH = '/rest/v1/lvupbc_notes?id=eq.agenda&select=id,body,updated_at';
+  var SB_NOTE_RPC = '/rest/v1/rpc/lvupbc_save_agenda_note';
+  var NOTE_CACHE_KEY = 'lvupbc_note_v244';   /* 서버 미설치 시 폴백 + 즉시 표시용 캐시 (localStorage) */
   var NAURUTR_URL = 'https://narouter.kr/portfolio/';
 
   var SEEN_KEY = 'lvupbc_v241_seen';          /* STEP 2 3팀 열람 상태 — 탭(sessionStorage)에만 · 새로 열면 처음부터 유도 */
@@ -33,6 +37,13 @@
   var adminTeam = 'our';
   var adminDraft = null;           // { our:[], a:[], b:[], c:[] }
   var adminSaving = false;
+  var noteText = null;             // '남기는 글' 저장값 (null/빈 값이면 기본 안내문)
+  var noteSource = 'default';      // 'default' | 'server' | 'local'
+  var noteLocalOnly = false;       // true = 서버 미설치 폴백으로 이 기기에만 저장된 글 (서버 행이 빈 값이어도 지우지 않음)
+  var adminNoteDraft = '';         // 관리자 [남기는 글] 탭 입력값
+  var adminNoteSaving = false;
+  var adminNoteNotice = '';        // 메모 탭 안내 문구
+  var adminNoteNoticeOk = false;
   var fitTab = 'all';
   var toastTimer = null;
   var longTimer = null;
@@ -193,6 +204,46 @@
   function manRange(low, high) {
     function man(n) { return Math.round(n / 10000) + '만'; }
     return '약 ' + man(low) + '~' + man(high) + '원';
+  }
+
+  // ───────────────────────── v2.4.4 '전달 말씀 · 남기는 글' (서버 lvupbc_notes + localStorage 폴백) ─────────────────────────
+  function noteDisplay() {
+    var v = (typeof noteText === 'string') ? noteText.trim() : '';
+    return v ? v : LV.AGENDA_MEMO_DEFAULT;
+  }
+  function loadLocalNote() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(NOTE_CACHE_KEY) || 'null');
+      if (raw && typeof raw.body === 'string' && raw.body.trim()) {
+        noteText = raw.body; noteSource = 'local'; noteLocalOnly = raw.local_only === true;
+      }
+    } catch (e) {}
+  }
+  function saveLocalNote(txt, localOnly) {
+    try {
+      if (txt) localStorage.setItem(NOTE_CACHE_KEY, JSON.stringify({ body: txt, local_only: !!localOnly, saved_at: new Date().toISOString() }));
+      else localStorage.removeItem(NOTE_CACHE_KEY);
+    } catch (e) {}
+  }
+  function fetchRemoteNote() {
+    sbWorkerFetch('GET', SB_NOTE_PATH, null).then(function (res) {
+      if (!res || res.status !== 200 || !Array.isArray(res.data)) return;   /* 테이블 미설치(404/PGRST205) → 로컬 캐시/기본 문구 유지 */
+      var row = null;
+      for (var i = 0; i < res.data.length; i++) if (res.data[i] && res.data[i].id === 'agenda') row = res.data[i];
+      if (!row || typeof row.body !== 'string') return;
+      var body = row.body;
+      if (body.trim()) {
+        var changed = (body !== noteText);
+        noteText = body; noteSource = 'server'; noteLocalOnly = false;
+        saveLocalNote(body, false);
+        if (changed) render();
+      } else if (noteText && !noteLocalOnly) {
+        /* 서버가 진본인데 비어 있음 → 기본 안내문으로 되돌림 (폴백 전용 로컬 글은 건드리지 않음) */
+        noteText = null; noteSource = 'default';
+        saveLocalNote('');
+        render();
+      }
+    }).catch(function () {});
   }
 
   // ───────────────────────── tone / stage / layers ─────────────────────────
@@ -374,7 +425,7 @@
     root.classList.remove('open'); root.innerHTML = '';
     var t = modalType; modalType = null;
     if (t === 'face') { facePhoto = null; faceDrag = null; }
-    if (t === 'admin') { adminDraft = null; adminSaving = false; }
+    if (t === 'admin') { adminDraft = null; adminSaving = false; adminNoteSaving = false; adminNoteNotice = ''; adminNoteNoticeOk = false; }
     if (!fromPop && history.state && history.state.lvModal) {
       try { history.back(); } catch (e) {}
     }
@@ -485,7 +536,7 @@
       '<h1>우리 팀 라커룸</h1>' +
       '<p class="intro-sub">유니폼 입혀 보고 · 장비 비교하고<br>학부모 의견까지 한 곳에서</p>' +
       '<button type="button" class="btn primary big intro-cta" data-go="step1">라커룸 들어가기</button>' +
-      '<p class="intro-foot">v2.4.3 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
+      '<p class="intro-foot">v2.4.4 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
       '</div>';
     return h;
   }
@@ -608,9 +659,10 @@
     var opts = agendaData();
     var h = '<div class="view-scroll agenda">';
     h += '<div class="ag-head"><h2>' + esc(LV.AGENDA_HEAD) + '</h2><p>' + esc(LV.AGENDA_SUB) + '</p></div>';
+    /* v2.4.4: 1·2·3안 모두 동일한 기본 흰 카드(중립화) — 기존 단독 가방 안은 제거 → '전달 말씀 · 남기는 글' 큰 카드 */
     opts.forEach(function (o, i) {
-      h += '<div class="acard' + (i === 0 ? ' primary' : '') + '" data-agenda="' + i + '" data-agenda-kind="' + o.kind + '" data-agenda-low="' + o.low + '" data-agenda-avg="' + o.avg + '" data-agenda-high="' + o.high + '" data-agenda-count="' + o.count + '">' +
-        '<div class="ac-top"><span class="ac-badge' + (i === 0 ? ' on' : '') + '">' + esc(o.badge) + '</span>' +
+      h += '<div class="acard" data-agenda="' + i + '" data-agenda-kind="' + o.kind + '" data-agenda-low="' + o.low + '" data-agenda-avg="' + o.avg + '" data-agenda-high="' + o.high + '" data-agenda-count="' + o.count + '">' +
+        '<div class="ac-top"><span class="ac-badge">' + esc(o.badge) + '</span>' +
         (i === 0 ? '<span class="ac-right">B팀 대비 차액 ' + o.count + '종</span>' : '<span class="ac-right">' + manRange(o.low, o.high) + '</span>') +
         '</div>' +
         '<h3 class="ac-title">' + esc(o.title) + '</h3>' +
@@ -622,6 +674,11 @@
       }
       h += '</div>';
     });
+    h += '<div class="acard-note" data-agenda-note>' +
+      '<div class="note-head"><span class="note-badge">' + esc(LV.AGENDA_MEMO_TITLE) + '</span>' +
+      '<span class="note-sub">' + esc(LV.AGENDA_MEMO_SUB) + '</span></div>' +
+      '<div class="note-body" data-note-body>' + esc(noteDisplay()) + '</div>' +
+      '</div>';
     h += '<p class="ag-note">' + esc(LV.AGENDA_NOTE) + '</p>';
     h += '</div>';
     h += '<div class="btnrow view-foot"><button type="button" class="btn ghost" data-go="step3">‹ 이전</button>' +
@@ -985,11 +1042,22 @@
   }
   function adminHTML() {
     var t = LV.teamById(adminTeam);
-    var labels = { our: '우리팀', a: 'A팀', b: 'B팀', c: 'C팀' };
-    var tabs = ['our', 'a', 'b', 'c'].map(function (tid) {
+    var labels = { our: '우리팀', a: 'A팀', b: 'B팀', c: 'C팀', note: '남기는 글' };
+    var tabs = ['our', 'a', 'b', 'c', 'note'].map(function (tid) {
       var on = adminTeam === tid;
       return '<button type="button" class="ad-team' + (on ? ' on' : '') + '" data-adteam="' + tid + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' + labels[tid] + '</button>';
     }).join('');
+    if (adminTeam === 'note') {
+      return '<div class="sheet-head"><h3>🔒 관리자 설정</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
+        '<div class="ad-teams five" role="tablist" aria-label="관리자 탭 선택">' + tabs + '</div>' +
+        '<p class="admin-hint">학부모님 화면의 <b>전달 말씀 · 남기는 글</b> 카드에 그대로 보여요. 비워 두면 기본 안내문이 나와요.</p>' +
+        '<div class="ad-list ad-note-list">' +
+          '<textarea id="adNote" class="ad-note" maxlength="' + LV.AGENDA_MEMO_MAX + '" placeholder="학부모님께 드리는 말씀을 자유롭게 적어 주세요. (최대 600자)" aria-label="남기는 글 입력">' + esc(adminNoteDraft) + '</textarea>' +
+          '<div class="ad-note-meta"><span id="adNoteCount">' + adminNoteDraft.length + ' / ' + LV.AGENDA_MEMO_MAX + '</span></div>' +
+        '</div>' +
+        '<p class="err' + (adminNoteNoticeOk ? ' ok' : '') + '" id="adErr" role="alert">' + esc(adminNoteNotice) + '</p>' +
+        '<div class="ad-foot"><button type="button" class="btn primary" id="adNoteSave"' + (adminNoteSaving ? ' disabled' : '') + '>☁️ 메모 서버 저장</button></div>';
+    }
     var list = '';
     LV.ITEMS.forEach(function (it) {
       var on = adminDraft[adminTeam].indexOf(it.id) >= 0;
@@ -999,7 +1067,7 @@
         '<span class="ad-name">' + esc(it.name) + '</span></label>';
     });
     return '<div class="sheet-head"><h3>🔒 관리자 설정</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
-      '<div class="ad-teams" role="tablist" aria-label="팀 선택">' + tabs + '</div>' +
+      '<div class="ad-teams five" role="tablist" aria-label="관리자 탭 선택">' + tabs + '</div>' +
       '<p class="admin-hint">' + esc(t.labelFull) + ' · 체크한 품목이 이 팀의 기본 구성이 돼요. <b>[서버 저장]</b>을 누르면 모든 화면에 바로 반영됩니다.</p>' +
       '<div class="ad-list" data-adlist="' + adminTeam + '">' + list + '</div>' +
       '<p class="err" id="adErr" role="alert"></p>' +
@@ -1010,7 +1078,16 @@
     adminDraft = {};
     TEAM_KEY.forEach(function (tid) { adminDraft[tid] = includedOf(tid).slice(); });
     adminSaving = false;
+    adminNoteDraft = (typeof noteText === 'string') ? noteText.slice(0, LV.AGENDA_MEMO_MAX) : '';
+    adminNoteSaving = false; adminNoteNotice = ''; adminNoteNoticeOk = false;
     openModal('admin', adminHTML(), { sheetClass: 'admin', replace: true });
+  }
+  function adminSwitchTeam(tid) {
+    var tn = $('adNote');
+    if (tn) adminNoteDraft = tn.value.slice(0, LV.AGENDA_MEMO_MAX);
+    adminTeam = tid;
+    adminNoteNotice = ''; adminNoteNoticeOk = false;
+    rerenderAdmin(false);
   }
   function rerenderAdmin(keepScroll) {
     var root = $('modalRoot');
@@ -1070,6 +1147,63 @@
       adminSaving = false;
       var b3 = $('adSave'); if (b3) b3.disabled = false;
       adminErr('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  // ───────────────────────── v2.4.4 관리자 [남기는 글] 저장 (lvupbc_save_agenda_note · 미설치 시 localStorage 폴백) ─────────────────────────
+  function adminNoteSetMsg(msg, ok) {
+    adminNoteNotice = msg || ''; adminNoteNoticeOk = !!ok;
+    var e = $('adErr');
+    if (e) { e.textContent = msg || ''; e.classList.toggle('ok', !!ok); }
+  }
+  function applyNoteLocal(val, src) {
+    noteText = val;
+    noteSource = src || 'local';
+    noteLocalOnly = (src !== 'server');
+    saveLocalNote(val, noteLocalOnly);
+    render();
+  }
+  function adminNoteSave() {
+    if (adminNoteSaving) return;
+    var pin = getSessionPin();
+    if (!pin) { adminNoteSetMsg('관리자 PIN이 필요해요. 🔒 버튼을 다시 눌러 주세요.', false); return; }
+    var ta = $('adNote'); if (ta) adminNoteDraft = ta.value.slice(0, LV.AGENDA_MEMO_MAX);
+    var val = adminNoteDraft.slice(0, LV.AGENDA_MEMO_MAX).trim();
+    adminNoteSaving = true;
+    adminNoteSetMsg('저장 중…', false);
+    var btn = $('adNoteSave'); if (btn) btn.disabled = true;
+    sbWorkerFetch('POST', SB_NOTE_RPC, { p_pin: pin, p_note: val }).then(function (res) {
+      adminNoteSaving = false;
+      var b2 = $('adNoteSave'); if (b2) b2.disabled = false;
+      var d = (res && res.data) || {};
+      var code = d.code || '';
+      var notInstalled = res && (res.status === 404 || code === 'PGRST202' || code === 'PGRST205' || code === '42P01' || code === '42883');
+      if (notInstalled) {
+        applyNoteLocal(val, 'local');
+        adminNoteSetMsg('서버 메모 설정 SQL 실행 후 전원 공유돼요. (지금은 이 기기에만 저장됐어요)', true);
+        toast('이 기기에 저장했어요. 서버 공유는 SQL 설정 후 가능해요.');
+        return;
+      }
+      if (!res || res.status === 0 || res.status >= 500) { adminNoteSetMsg('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', false); return; }
+      if (res.status === 401 || res.status === 403) { adminNoteSetMsg('서버가 요청을 거부했어요.', false); return; }
+      if (d.ok === true) {
+        applyNoteLocal(val, 'server');
+        adminNoteSetMsg('저장 완료! 학부모님 화면에 바로 반영됐어요.', true);
+        toast('남기는 글을 저장했어요!');
+        return;
+      }
+      if (d.error === 'bad_pin') {
+        clearSessionPin();
+        adminNoteSetMsg('PIN이 맞지 않아요' + (typeof d.remaining === 'number' ? (' (' + d.remaining + '회 남음)') : ''), false);
+        return;
+      }
+      if (d.error === 'locked') { adminNoteSetMsg('PIN을 5번 틀려 5분 동안 잠겼어요. 잠시 뒤 다시 시도해 주세요.', false); return; }
+      if (d.error === 'not_configured') { adminNoteSetMsg('관리자 PIN이 아직 서버에 없어요. SQL의 lvupbc_admin_set_pin을 먼저 실행해 주세요.', false); return; }
+      adminNoteSetMsg('저장하지 못했어요. (' + (d.error || code || 'error') + ')', false);
+    }).catch(function () {
+      adminNoteSaving = false;
+      var b3 = $('adNoteSave'); if (b3) b3.disabled = false;
+      adminNoteSetMsg('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', false);
     });
   }
 
@@ -1217,8 +1351,9 @@
     if (t.classList && t.classList.contains('overlay')) { closeModal(false); return; }
     if (t.closest('#pinOk')) { submitPin(); return; }
     if (t.closest('#adSave')) { adminSave(); return; }
+    if (t.closest('#adNoteSave')) { adminNoteSave(); return; }
     var at = t.closest('[data-adteam]');
-    if (at) { adminTeam = at.dataset.adteam; rerenderAdmin(false); return; }
+    if (at) { adminSwitchTeam(at.dataset.adteam); return; }
     if (t.closest('#facePick') || t.closest('#faceRepick')) { pickFile(handleFaceFile); return; }
     if (t.closest('#faceReset')) {
       faceEdit = { z: FACE_Z0, tx: 0, ty: 0 };
@@ -1233,6 +1368,11 @@
   function onModalInput(e) {
     var t = e.target; if (!t) return;
     if (t.id === 'faceZoom') { faceEdit.z = parseFloat(t.value) || FACE_Z0; drawFaceEditor(); return; }
+    if (t.id === 'adNote') {
+      adminNoteDraft = t.value.slice(0, LV.AGENDA_MEMO_MAX);
+      var nc = $('adNoteCount'); if (nc) nc.textContent = adminNoteDraft.length + ' / ' + LV.AGENDA_MEMO_MAX;
+      return;
+    }
     if (t.dataset && t.dataset.aditem) { adminSetDraft(t.dataset.aditem, !!t.checked); return; }
   }
   function onModalKeydown(e) {
@@ -1259,6 +1399,7 @@
   function init() {
     S = loadState();
     loadSeen();
+    loadLocalNote();
     window.addEventListener('popstate', onPopState);
     var initStep = stepFromHash() || 'intro';
     S.step = initStep;
@@ -1291,6 +1432,7 @@
     }
     preloadAssets();
     fetchRemoteTeamConfigs();
+    fetchRemoteNote();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -1315,6 +1457,15 @@
     adoptionOf: adoptionOf,
     relDelta: relDelta,
     agendaData: agendaData,
+    noteDisplay: noteDisplay,
+    noteText: function () { return noteText; },
+    noteSource: function () { return noteSource; },
+    noteLocalOnly: function () { return noteLocalOnly; },
+    adminNoteSave: adminNoteSave,
+    adminNoteDraft: function () { return adminNoteDraft; },
+    adminSwitchTeam: adminSwitchTeam,
+    fetchRemoteNote: fetchRemoteNote,
+    sbNoteRpc: SB_NOTE_RPC,
     openItemModal: openItemModal,
     openPinModal: openPinModal,
     openAdmin: openAdmin,
@@ -1322,7 +1473,7 @@
     adminSave: adminSave,
     adminDraft: function () { return adminDraft; },
     adminTeam: function () { return adminTeam; },
-    setAdminTeam: function (t) { adminTeam = t; rerenderAdmin(false); },
+    setAdminTeam: adminSwitchTeam,
     toggleFit: toggleFit,
     defaultFitWorn: defaultFitWorn,
     fitWornMap: fitWornMap,

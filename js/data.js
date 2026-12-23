@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.4.3 — data & constants
+/* LVUPBC Locker Room v2.4.4 — data & constants
    · 23 items across 4 categories (기본/계절/특수/개인) · 4 teams (A LOW / B MIDDLE / C HIGH / 우리팀 LVUPBC)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers · 좌표 정합 그대로 재사용
    · 3대 지표: 안전 지표(상한 100% 캡) · 팀 프라이드 · 장비 채택도(B팀 기본 20종 = 100% 기준)
@@ -361,7 +361,7 @@ window.LV = (function () {
   var safetyPct = safePct;
   var safetyGrade = safeGrade;
 
-  /* ── v2.4: 새 단체 장비 안건 (시안 미리보기) 4안 — 큰 금액 → 작은 금액 순서 고정 ──
+  /* ── v2.4.4: 새 단체 장비 안건 (시안 미리보기) 3안 — 큰 금액 → 작은 금액 순서 고정 · 기존 단독 가방 안 제거(→ 전달 말씀 · 남기는 글 카드) ──
      금액·품목 수·차집합은 app.js가 data.js 가격표와 현재 팀 included 배열에서 실시간 계산한다. */
   var AGENDA = [
     { key: 'bulk',   badge: '1안 · 일괄 구비', title: 'B팀 기준 부족 장비 일괄 구비',
@@ -369,13 +369,16 @@ window.LV = (function () {
     { key: 'winter', badge: '2안 · 동계 풀세트', title: '풀오버 + 야구가방(백팩) + 야구잠바',
       desc: '겨울철 훈련 보온과 단체 이동 편의를 함께 챙기는 실속 구성입니다.', kind: 'set', ids: ['pullover', 'backpack', 'jacket'] },
     { key: 'warm',   badge: '3안 · 보온+이동', title: '동계 풀오버 + 야구가방(백팩)',
-      desc: '보온과 이동에 꼭 필요한 품목만 먼저 챙기는 구성입니다.', kind: 'set', ids: ['pullover', 'backpack'] },
-    { key: 'bag',    badge: '4안 · 부담 최소', title: '야구가방(백팩) 단독 우선 진행',
-      desc: '부담을 최소화하고 가장 필요한 이동용 가방부터 맞춥니다.', kind: 'set', ids: ['backpack'] }
+      desc: '보온과 이동에 꼭 필요한 품목만 먼저 챙기는 구성입니다.', kind: 'set', ids: ['pullover', 'backpack'] }
   ];
   var AGENDA_HEAD = '새 단체 장비 안건 (시안 미리보기)';
   var AGENDA_SUB = '실제 투표는 카톡방 무기명(노출X)으로 진행됩니다.';
   var AGENDA_NOTE = '팀 여건에 맞춰 일괄 또는 순차 구비로 협의 진행합니다.';
+  /* v2.4.4: 안건 시안 하단 '전달 말씀 · 남기는 글' 큰 카드 — 관리자(🔒) 메모 탭에서 서버 저장(lvupbc_save_agenda_note) */
+  var AGENDA_MEMO_TITLE = '전달 말씀 · 남기는 글';
+  var AGENDA_MEMO_SUB = '학부모회 안내';
+  var AGENDA_MEMO_DEFAULT = '학부모님들께서 편하게 보시고 단톡방 무기명 투표에 자유롭게 의견 남겨 주세요.\n궁금한 점이나 의견 있으시면 언제든 말씀 부탁드립니다.';
+  var AGENDA_MEMO_MAX = 600;
 
   /* ── 상태 용어 ── */
   var STATUS = {
@@ -386,7 +389,7 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.4.3',
+    version: 'v2.4.4',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',
@@ -458,6 +461,7 @@ window.LV = (function () {
     pridePts: pridePts, pridePct: pridePct, adoptionPct: adoptionPct,
     safetyPoints: safetyPoints, safetyPct: safetyPct, safetyGrade: safetyGrade,
     AGENDA: AGENDA, AGENDA_HEAD: AGENDA_HEAD, AGENDA_SUB: AGENDA_SUB, AGENDA_NOTE: AGENDA_NOTE,
+    AGENDA_MEMO_TITLE: AGENDA_MEMO_TITLE, AGENDA_MEMO_SUB: AGENDA_MEMO_SUB, AGENDA_MEMO_DEFAULT: AGENDA_MEMO_DEFAULT, AGENDA_MEMO_MAX: AGENDA_MEMO_MAX,
     FIT_GROUPS: FIT_GROUPS, FIT_ITEMS: FIT_ITEMS, CHIP_NAMES: CHIP_NAMES,
     COPY: COPY, DEFAULTS: DEFAULTS,
     byId: byId, itemsByCat: itemsByCat, catById: catById, teamById: teamById,
