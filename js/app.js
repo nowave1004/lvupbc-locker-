@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.4.4 — 인트로(라커룸 들어가기) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+/* LVUPBC Locker Room v2.4.5 — 인트로(라커룸 들어가기) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
    · 단일 흐름: STEP 1 우리팀(보기 전용) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 안건 시안 → STEP 4 입장 + 자유 피팅 쇼룸
    · 단일 🔒 관리자 창: PIN → 탭 5개(우리팀/A팀/B팀/C팀/남기는 글) · 23종 체크박스 · [서버 저장] → 실시간 재계산
    · 단일 원본: Supabase lvupbc_team_configs GET(읽기 공개) → S.included → 모든 화면·지표·안건 금액 실시간 자동 계산
@@ -8,6 +8,7 @@
    · v2.4.2: STEP 2(A/B/C) 아바타 무대 크기·위치 STEP 1 고정(hotfix) — 품목 칩 영역 고정 높이 + 내부 스크롤/하단 페이드 힌트
    · v2.4.3: (P0 hotfix) style.css 헤더 주석 조기 종료 토큰 제거 → :root 색상 변수 복구 · 펌웨어 변경 없음
    · v2.4.4: 안건 시안 1안 중립화(2·3안과 동일 흰 카드) · 기존 단독 가방 안 제거 → '전달 말씀 · 남기는 글' 큰 카드 · 🔒 관리자 [남기는 글] 탭 → lvupbc_save_agenda_note 서버 저장(미설치 시 localStorage 폴백)
+   · v2.4.5: STEP 3 3개 지표 카드(.mcard) 분리 + 우리팀 ★ 강조(연파랑 행·14px 막대·17px 숫자) · 안건 시안 기본 '남기는 글' 교체 + .note-body 내부 스크롤(600자 오버플로 방어)
    · NO real person / school references */
 (function () {
   'use strict';
@@ -536,7 +537,7 @@
       '<h1>우리 팀 라커룸</h1>' +
       '<p class="intro-sub">유니폼 입혀 보고 · 장비 비교하고<br>학부모 의견까지 한 곳에서</p>' +
       '<button type="button" class="btn primary big intro-cta" data-go="step1">라커룸 들어가기</button>' +
-      '<p class="intro-foot">v2.4.4 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
+      '<p class="intro-foot">v2.4.5 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
       '</div>';
     return h;
   }
@@ -620,33 +621,40 @@
       return '<div class="dchip ' + cls + '" data-delta-team="' + oid + '" data-delta="' + d + '"><b>' + esc(t.deltaLabel || t.shortLabel || t.label) + ' 대비</b> <span>' + txt + '</span></div>';
     }).join('');
   }
-  function barRowHTML(label, pct, cls) {
-    var w = Math.max(0, Math.min(100, pct));
-    return '<div class="brow"><span class="bl">' + label + '</span>' +
-      '<span class="btrack" aria-hidden="true"><i class="' + cls + '" style="width:' + (w > 0 ? Math.max(4, w) : 0) + '%"></i></span>' +
-      '<b class="bv bv-' + cls + '">' + fmtPct(pct) + '</b></div>';
+  /* v2.4.5: 지표 카드 1줄 — 우리팀 ★ 줄은 연파랑 강조(14px 막대·17px 숫자·13px 라벨), 타팀 3줄은 차분(6px 막대·9.5px 숫자·9px 라벨) */
+  function mcRowHTML(label, pct, cls, wPct) {
+    var w = Math.max(0, Math.min(100, wPct));
+    var fill = (pct > 0) ? Math.max(4, w) : 0;
+    if (cls === 'our') {
+      return '<div class="mc-row our" data-mrow="our"><span class="mc-l">우리팀 ★</span>' +
+        '<span class="mc-track" aria-hidden="true"><i class="our" style="width:' + r1(fill) + '%"></i></span>' +
+        '<b class="mc-v">' + fmtPct(pct) + '</b></div>';
+    }
+    return '<div class="mc-row" data-mrow="' + cls + '"><span class="mc-l">' + label + '</span>' +
+      '<span class="mc-track" aria-hidden="true"><i class="' + cls + '" style="width:' + r1(fill) + '%"></i></span>' +
+      '<b class="mc-v ' + cls + '">' + fmtPct(pct) + '</b></div>';
   }
-  function cmpGroupHTML(title, sub, getter) {
-    return '<div class="cgroup"><div class="cg-head"><b>' + title + '</b><span>' + sub + '</span></div>' +
-      barRowHTML('우리팀', getter('our'), 'our') +
-      barRowHTML(esc(LV.teamById('a').barLabel), getter('a'), 'a') +
-      barRowHTML(esc(LV.teamById('b').barLabel), getter('b'), 'b') +
-      barRowHTML(esc(LV.teamById('c').barLabel), getter('c'), 'c') + '</div>';
+  function cmpMetricCardHTML(key, title, tag, getter) {
+    var pcts = ['our', 'a', 'b', 'c'].map(function (id) { return getter(id); });
+    var maxPct = Math.max.apply(null, pcts.concat([100]));   /* 115%(C팀) 초과분도 100% 폭 안에 비례 표시 */
+    var h = '<section class="mcard" data-metric-card="' + key + '">' +
+      '<div class="mc-head"><span class="mc-title">' + title + '</span><span class="mc-tag">' + tag + '</span></div>' +
+      mcRowHTML('우리팀 ★', pcts[0], 'our', pcts[0] / maxPct * 100);
+    ['a', 'b', 'c'].forEach(function (tid, i) {
+      h += mcRowHTML(esc(LV.teamById(tid).barLabel), pcts[i + 1], tid, pcts[i + 1] / maxPct * 100);
+    });
+    return h + '</section>';
   }
   function htmlStep3() {
     var cnt = countStatus('our');
-    var h = '<div class="view-scroll">';
+    var h = '<div class="view-scroll s3">';
     h += '<section class="hero-card" data-hero-our>' +
       '<span class="mytag">MY TEAM</span>' +
       '<div class="hero-top"><h2>우리팀 LVUPBC</h2><span class="cnt-pill gold">현재 ' + cnt.now + ' · 개인 ' + cnt.own + '</span></div>' +
-      '<p class="hero-sub">장비 채택도 기준 상대 비교 (실시간)</p>' +
       '<div class="deltas">' + deltaChipsHTML() + '</div></section>';
-    h += '<section class="cmp-card" data-compare-card>' +
-      '<div class="cmp-head"><h3>4팀 3대 지표 비교</h3><span>안전 지표 상한 100%</span></div>' +
-      cmpGroupHTML('안전 지표', '부상 예방 가중치', function (id) { return safetyOf(id).pct; }) +
-      cmpGroupHTML('팀 프라이드', '유니폼·단체복', function (id) { return prideOf(id).pct; }) +
-      cmpGroupHTML('장비 채택도', 'B팀 기준', function (id) { return adoptionOf(id).pct; }) +
-      '</section>';
+    h += cmpMetricCardHTML('safety', '🛡️ 안전 지표', '부상 예방 · 상한 100%', function (id) { return safetyOf(id).pct; });
+    h += cmpMetricCardHTML('pride', '👑 팀 프라이드', '유니폼 · 단체복', function (id) { return prideOf(id).pct; });
+    h += cmpMetricCardHTML('adoption', '📊 장비 채택도', 'B팀 기준 100%', function (id) { return adoptionOf(id).pct; });
     h += '<div class="agree-note" data-agree-note><b>새 단체 장비 의견을 듣습니다</b><span>실제 투표는 카톡방 무기명(노출X)으로 진행됩니다.</span></div>';
     h += '</div>';
     h += '<div class="btnrow view-foot"><button type="button" class="btn ghost" data-go="step2">‹ 이전</button>' +

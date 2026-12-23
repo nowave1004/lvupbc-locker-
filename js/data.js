@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.4.4 — data & constants
+/* LVUPBC Locker Room v2.4.5 — data & constants
    · 23 items across 4 categories (기본/계절/특수/개인) · 4 teams (A LOW / B MIDDLE / C HIGH / 우리팀 LVUPBC)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers · 좌표 정합 그대로 재사용
    · 3대 지표: 안전 지표(상한 100% 캡) · 팀 프라이드 · 장비 채택도(B팀 기본 20종 = 100% 기준)
@@ -377,7 +377,8 @@ window.LV = (function () {
   /* v2.4.4: 안건 시안 하단 '전달 말씀 · 남기는 글' 큰 카드 — 관리자(🔒) 메모 탭에서 서버 저장(lvupbc_save_agenda_note) */
   var AGENDA_MEMO_TITLE = '전달 말씀 · 남기는 글';
   var AGENDA_MEMO_SUB = '학부모회 안내';
-  var AGENDA_MEMO_DEFAULT = '학부모님들께서 편하게 보시고 단톡방 무기명 투표에 자유롭게 의견 남겨 주세요.\n궁금한 점이나 의견 있으시면 언제든 말씀 부탁드립니다.';
+  /* v2.4.5: 기본 '남기는 글' 안내문 교체 (DB 행 없음/빈 값/관리자 미작성 시 표시) */
+  var AGENDA_MEMO_DEFAULT = '내년부터 우리 팀이 전국대회 등 정식 대회에 참가하는 팀으로 도약을 앞두고 있습니다.\n동계 훈련과 시설 확장이 함께 진행되는 만큼, 무리하지 않고 순차적으로 준비하려 합니다.\n\n이번 논의는 그 첫걸음으로, 동계에 운동하는 아이들에게 필요한 부분부터 시합팀 기준에 맞춰 함께 고민해 보려 합니다.\n제 개인적인 생각으로는 3안 정도의 준비는 함께 해보면 어떨까 싶지만, 편하게 둘러보신 뒤 단톡방 무기명(노출X) 투표로 소중한 의견 남겨 주세요^^';
   var AGENDA_MEMO_MAX = 600;
 
   /* ── 상태 용어 ── */
@@ -389,7 +390,7 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.4.4',
+    version: 'v2.4.5',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',
