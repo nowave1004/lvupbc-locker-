@@ -1,4 +1,76 @@
-# LVUPBC Game Locker Room v2.4.4 — 안건 시안 중립화(1안) + `4안`→`전달 말씀 · 남기는 글` 큰 카드 + 🔒 관리자 [남기는 글] 입력·Supabase 서버 저장
+# LVUPBC Game Locker Room v2.4.5 — STEP 3 3개 지표 카드(`.mcard`) 분리 + `우리팀 ★` 강조(v3 시안) + 안건 시안 기본 `남기는 글` 교체 & 600자 오버플로 방어 + no-cache 메타
+
+- 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 `?v=20261223-v245`
+- 저장소: https://github.com/nowave1004/lvupbc-locker-
+- 복원점 태그: `safe-20261223-v2-4-5` (v2.4.5 작업 전 HEAD `f154efa` — v2.4.4 README 커밋, origin에 태그 푸시 완료)
+- 기능 커밋: `1a1ff6b` (v2.4.5)
+- 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
+- 저장 키: `lvupbc_v24` · 화면 유지(sessionStorage): `lvupbc_v24_screen` · STEP 2 열람 상태(sessionStorage): `lvupbc_v241_seen` · 관리자 PIN(sessionStorage): `lvupbc_admin_pin_session` · 남기는 글 캐시/폴백(localStorage): `lvupbc_note_v244`
+- 라이브 주소 해시: `#intro` `#step1` `#step2` `#step3` `#agenda` `#entry` `#step4` (모달 `#lv-item` `#lv-face` `#lv-pin` `#lv-admin`)
+
+## v2.4.5 변경 사항
+
+### 1. `STEP 3` (`4팀 비교 분석`) — 3개 지표 카드 분리 + `우리팀 ★` 강조 (v3 시안 `downloads/lvupbc-v2-4-5-step3-mockup-v3.png` 기준)
+- 기존 통합 박스(`4팀 3대 지표 비교` `.cmp-card` · `.cgroup` · `.brow`/`.bl`/`.btrack`/`.bv`) 제거 → **3개의 독립된 흰 카드(`.mcard`)**로 분리:
+  1. `🛡️ 안전 지표` — 우상단 배지 `부상 예방 · 상한 100%`
+  2. `👑 팀 프라이드` — 우상단 배지 `유니폼 · 단체복`
+  3. `📊 장비 채택도` — 우상단 배지 `B팀 기준 100%`
+- 각 카드 4줄 중 **`우리팀 ★` 줄** 강조: 연파랑 배경 `#eff6ff` · `2px solid #93c5fd` 테두리 · `border-radius: 10px` · 그림자 · 라벨 **13px bold `#1d4ed8`** · 막대 **14px** (`linear-gradient(90deg, #2563eb, #1d4ed8)`) · 숫자 **17px bold `#1d4ed8`**.
+- 타팀 3줄(`A팀 (취미반)` / `B팀 (시합팀)` / `C팀 (전국상위)`)은 차분하게: 라벨 `9px` `#64748b` · 막대 `6px` · 숫자 `9.5px` (`B팀` `#059669`, `C팀` `#334155`).
+- 채택도 막대는 최대값(115% C팀) 기준 비례 폭: 우리 47.8% · A 39.1% · B 87% · C 100% (안전·프라이드는 100% 기준 그대로).
+- `MY TEAM` 골드 히어로(델타 3칩 `A팀(취미) 대비 +10% ▲` / `B팀(시합) 대비 -45% ▼` / `C팀(상위) 대비 -60% ▼`)를 v3 시안처럼 압축(패딩 7/10/8 · h2 17px · dchip 9px)하고 `hero-sub` 문구를 제거해, `새 단체 장비 의견을 듣습니다` 카드 · `[‹ 이전] [안건 시안 확인하기 ›]` · `나·루터(나루TR) ↗` 푸터까지 **360×800 1화면(스크롤 0 · 겹침 0 · 잘림 0)**.
+
+### 2. `안건 시안 확인` (`STEP 3-B`) — 기본 `남기는 글` 교체 + 600자 오버플로 방어
+- 기본 안내문(`AGENDA_MEMO_DEFAULT` · DB 행 없음/빈 값 + 관리자 미작성 시 표시)을 아래 문구로 교체(문단 2개 · 4문장, 248자):
+  ```
+  내년부터 우리 팀이 전국대회 등 정식 대회에 참가하는 팀으로 도약을 앞두고 있습니다.
+  동계 훈련과 시설 확장이 함께 진행되는 만큼, 무리하지 않고 순차적으로 준비하려 합니다.
+
+  이번 논의는 그 첫걸음으로, 동계에 운동하는 아이들에게 필요한 부분부터 시합팀 기준에 맞춰 함께 고민해 보려 합니다.
+  제 개인적인 생각으로는 3안 정도의 준비는 함께 해보면 어떨까 싶지만, 편하게 둘러보신 뒤 단톡방 무기명(노출X) 투표로 소중한 의견 남겨 주세요^^
+  ```
+- 기존 동작 그대로 유지: 🔒 관리자 `[남기는 글]`에서 새 문구를 입력해 `lvupbc_save_agenda_note` 서버 저장(또는 localStorage 폴백)하면 그 글이 기본값보다 최우선으로 표시.
+- **오버플로 방어**: `.acard-note { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }` · `.note-body { flex: 1 1 auto; min-height: 0; max-height: 100%; overflow-y: auto; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; font-size: 11px; line-height: 1.45; }` · 가는 스크롤바(4px) · `overscroll-behavior: contain`.
+- 상단 카드 여백 미세 조정(agenda gap 5px · `.acard` padding 7px 11px · `.acard-note` 8px 11px · `.note-body` 7px 10px · `.note-head` margin-bottom 4px · h2 16px · ac-title 14px)으로 **기본 문구는 360·412 모두 내부 스크롤 0으로 완전히 읽힘**, 600자 장문은 `.note-body` 내부 스크롤로만 흐르고 `팀 여건에 맞춰 일괄 또는 순차 구비로 협의 진행합니다.` 와 겹침 0px.
+
+### 3. no-cache 메타 (사용자 직접 동의 추가)
+- `index.html` `<head>`에 `Cache-Control: no-cache, no-store, must-revalidate` · `Pragma: no-cache` · `Expires: 0` 메타 3줄 추가(기존 `?v=20261223-v245` 쿼리는 그대로 유지).
+
+### 4. 버전·캐시
+- `index.html` `?v=20261223-v245` ×3(meta description `v2.4.5`) · `COPY.version 'v2.4.5'` · 인트로 footer `v2.4.5 · 얼굴 사진은 이 기기에서만 처리돼요` · `js/app.js`·`js/data.js`·`css/style.css` 헤더 버전.
+- `css/style.css` 헤더 주석 첫 `*/`는 헤더 끝 1곳 · 주석 균형 OK · `:root` 색상 변수 정상(`--blue #2563eb`).
+
+### 실측 (Playwright DPR 2 · 로컬·라이브 동일)
+| 항목 | 360×800 | 412×915 |
+|---|---|---|
+| STEP 3 `.view-scroll.s3` scrollHeight / clientHeight | 572 / 572 (스크롤 0) | 687 / 687 (스크롤 0) |
+| STEP 3 `.mcard` 3개 높이 | 129.78 / 129.78 / 129.78 px | 동일 |
+| STEP 3 우리팀 ★ 행 (배경·테두리·라벨·막대·숫자) | `rgb(239,246,255)` · 2px `rgb(147,197,253)` · 13px/900 · 14px · 17px/900 | 동일 |
+| STEP 3 타팀 3줄 (라벨·막대·숫자) | 9px · 6px · 9.5px (B `#059669` · C `#334155`) | 동일 |
+| 안건 `.acard` 3개 높이 (1안 / 2안 / 3안) | 116.44 / 74.58 / 74.58 px | 101.27 / 74.58 / 74.58 px |
+| 안건 `.acard-note` 높이 | 221.09 px | 351.27 px |
+| 기본 문구 `.note-body` scrollHeight / clientHeight | 177 / 177 (내부 스크롤 0) | 307 / 307 (내부 스크롤 0) |
+| 600자(공백 포함·연속 한글) `.note-body` scrollHeight / clientHeight | 349 / 177 (내부 스크롤만) | 307 / 307 (한 화면) |
+| `.acard-note` ↔ `.ag-note` 간격 / 겹침 | 5.0px / 0px | 5.0px / 0px |
+| 안건 `.view-scroll` scrollHeight / clientHeight (기본·600자) | 572 / 572 | 687 / 687 |
+
+### 검증 결과 (v2.4.5 · 기능 커밋 `1a1ff6b`)
+- 스크립트: `work/lvupbc-tests/check_v245.py local` / `check_v245.py live`
+- **로컬 331 / 331 PASS · 라이브 336 / 336 PASS** (콘솔 오류 0 · 페이지 오류 0 · 실패 요청 0 · 가로 오버플로 0)
+- STEP 3: `.mcard` 3개 · `.cmp-card`/`.hero-sub` 0 · 제목/배지/4줄 값 · 우리팀 ★ 강조 실측(배경 `#eff6ff`·2px `#93c5fd`·radius 10·그림자·13px 900 `#1d4ed8`·14px 그라데이션 막대·17px 900 `#1d4ed8` 숫자) · 타팀 9px/6px/9.5px · B/C 색 · 채택도 비례 막대 · 1화면 스크롤 0 · 클리핑/겹침 0 · 버튼 2개·푸터 화면 안.
+- 안건 시안: 기본 문구 4문장 정확히 노출(문단 2개) · `.note-body` 11px/1.45/pre-line/keep-all/anywhere/overflow-y auto/max-height 100% · 기본 문구 내부 스크롤 0 · 600자(공백 포함 저장값 + 공백 없는 연속 한글 localStorage 주입) 모두 `.note-body` 내부 스크롤로 흡수 · `.acard-note` ↔ `.ag-note` 겹침 0px · `팀 여건에 맞춰…` 유지 · 관리자 `[남기는 글]` 저장 mock RPC `lvupbc_save_agenda_note` payload 일치 · 저장 직후·새로고침 후 반영 · 폴백·local_only 보존 유지.
+- 회귀: `--blue === #2563eb` · STEP 1/A/B/C 스테이지·하단 카드 크기 오차 ≤ 2px · STEP 4 색 · 스모크(인트로→1→2→3→안건→입장→4 · 풀오버 토글 · 뒤로가기 체인 · 관리자 창 5탭 23종 체크박스) 통과.
+- no-cache: `index.html` `<head>`에 메타 3줄 존재(로컬·라이브 서빙 모두 확인).
+- 라이브 DB: `GET lvupbc_team_configs` 200 읽기만(`our` 11 · `b` 20) · `GET lvupbc_notes`는 404(PGRST205 = SQL 미실행) → 기본 문구 표시 · RPC는 전부 route mock = **라이브 DB 쓰기 0건**(메모 저장 mock 3회: admin 1 + fallback 2).
+- 라이브 서빙: `index.html` · `css/style.css?v=20261223-v245` · `js/data.js?v=20261223-v245` · `js/app.js?v=20261223-v245` HTTP 200 · `?v=20261223-v245` ×3 · 라이브 data/app/css에 v2.4.5 반영.
+- 라이브 스크린샷(`downloads/`):
+  - `lvupbc-v2-4-5-live-step3-360.png`
+  - `lvupbc-v2-4-5-live-agenda-360.png`
+- 로그: `work/lvupbc-tests/v245_local.log` · `v245_live.log` · 보조 스크린샷 `work/lvupbc-tests/v245shots/`
+
+---
+
+# (이전) LVUPBC Game Locker Room v2.4.4 — 안건 시안 중립화(1안) + `4안`→`전달 말씀 · 남기는 글` 큰 카드 + 🔒 관리자 [남기는 글] 입력·Supabase 서버 저장
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 `?v=20261223-v244`
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
