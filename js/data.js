@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.4 — data & constants
+/* LVUPBC Locker Room v2.4.1 — data & constants
    · 23 items across 4 categories (기본/계절/특수/개인) · 4 teams (A LOW / B MIDDLE / C HIGH / 우리팀 LVUPBC)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers · 좌표 정합 그대로 재사용
    · 3대 지표: 안전 지표(상한 100% 캡) · 팀 프라이드 · 장비 채택도(B팀 기본 20종 = 100% 기준)
@@ -254,8 +254,8 @@ window.LV = (function () {
     a: {
       id: 'a', order: 1, tier: 'LOW', label: 'A팀 (LOW)', sub: '취미반 수준',
       labelFull: 'A팀 (LOW) · 취미반 수준', tag: '취미반',
-      desc: '핵심 장비만 담은 실속 구성', level: '취미반 수준', shortLabel: 'A팀',
-      priceKey: 'low', defaultTop: 'none',
+      desc: '핵심 장비만 담은 실속 구성', level: '취미반 수준', shortLabel: 'A팀', tabSub: '기본 시작', deltaLabel: 'A팀(취미)', barLabel: 'A팀 (취미반)',
+      priceKey: 'low', defaultTop: 'none', stageOuter: null, stageExtra: [],
       color: '#475569', colorDark: '#334155', soft: '#e2e8f0', tint: '#f1f5f9', stroke: '#cbd5e1',
       patchFill: '#475569', patchStroke: '#e2e8f0', patchText: '#ffffff',
       included: ['hat', 'top', 'pants', 'undershirt', 'belt', 'socks', 'glove', 'bat', 'shoes']
@@ -263,8 +263,8 @@ window.LV = (function () {
     b: {
       id: 'b', order: 3, tier: 'MIDDLE', label: 'B팀 (MIDDLE)', sub: '정식시합 참가팀',
       labelFull: 'B팀 (MIDDLE) · 정식시합 참가팀', tag: '정식시합 참가팀',
-      desc: '계절 대응과 타자 보호를 갖춘 균형 구성', level: '정식시합 참가팀', shortLabel: 'B팀',
-      priceKey: 'avg', defaultTop: 'windbreaker',
+      desc: '계절 대응과 타자 보호를 갖춘 균형 구성', level: '정식시합 참가팀', shortLabel: 'B팀', tabSub: '추천 균형', deltaLabel: 'B팀(시합)', barLabel: 'B팀 (시합팀)',
+      priceKey: 'avg', defaultTop: 'windbreaker', stageOuter: 'pullover', stageExtra: ['helmet', 'elbow', 'leg', 'backpack'],
       color: '#059669', colorDark: '#047857', soft: '#d1fae5', tint: '#ecfdf5', stroke: '#a7f3d0',
       patchFill: '#059669', patchStroke: '#d1fae5', patchText: '#ffffff',
       /* B팀 기본 포함 20종 — 개인 장비 + 야구가방(백팩) + 스파이크 포함 (제외: jacket, neckwarmer, wintergloves) */
@@ -275,8 +275,8 @@ window.LV = (function () {
     c: {
       id: 'c', order: 4, tier: 'HIGH', label: 'C팀 (HIGH)', sub: '전국 상위팀',
       labelFull: 'C팀 (HIGH) · 전국 상위팀', tag: '전국 상위팀',
-      desc: '머리부터 발끝까지 갖춘 풀세팅', level: '전국 상위팀', shortLabel: 'C팀',
-      priceKey: 'high', defaultTop: 'jacket',
+      desc: '머리부터 발끝까지 갖춘 풀세팅', level: '전국 상위팀', shortLabel: 'C팀', tabSub: '풀세팅', deltaLabel: 'C팀(상위)', barLabel: 'C팀 (전국상위)',
+      priceKey: 'high', defaultTop: 'jacket', stageOuter: 'jacket', stageExtra: ['helmet', 'elbow', 'leg', 'backpack'],
       color: '#1e3a5f', colorDark: '#0f2540', soft: '#f6e7c4', tint: '#fbf5e6', stroke: '#d4a13e',
       gold: '#d4a13e', goldBright: '#fcd366',
       patchFill: '#1e3a5f', patchStroke: '#d4a13e', patchText: '#fcd366',
@@ -386,7 +386,7 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.4',
+    version: 'v2.4.1',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',

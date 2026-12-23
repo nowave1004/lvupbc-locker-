@@ -1,9 +1,10 @@
-/* LVUPBC Locker Room v2.4 — 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+/* LVUPBC Locker Room v2.4.1 — 인트로(라커룸 들어가기) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
    · 단일 흐름: STEP 1 우리팀(보기 전용) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 안건 시안 → STEP 4 입장 + 자유 피팅 쇼룸
    · 단일 🔒 관리자 창: PIN → 팀 탭 4개(우리팀/A팀/B팀/C팀) · 23종 체크박스 · [서버 저장] → 실시간 재계산
    · 단일 원본: Supabase lvupbc_team_configs GET(읽기 공개) → S.included → 모든 화면·지표·안건 금액 실시간 자동 계산
    · 얼굴 사진 스튜디오: 이 기기(localStorage)에서만 처리 · 서버 업로드 없음
-   · history/popstate: #step1 #step2 #step3 #agenda #entry #step4 + 모달(#lv-item #lv-face #lv-pin #lv-admin)
+   · history/popstate: #intro #step1 #step2 #step3 #agenda #entry #step4 + 모달(#lv-item #lv-face #lv-pin #lv-admin)
+   · v2.4.1: 첫 대문(#intro) 복원 · STEP 2 3팀 열람 유도(구경 완료 N/3 · 안 봄/✓ · 자동 다음 버튼) · 좌우 ‹/› 전환
    · NO real person / school references */
 (function () {
   'use strict';
@@ -17,8 +18,10 @@
   var SB_SAVE_RPC = '/rest/v1/rpc/lvupbc_save_team';
   var NAURUTR_URL = 'https://narouter.kr/portfolio/';
 
-  var STEP_INDEX = { step1: 1, step2: 2, step3: 3, agenda: 3, entry: 4, step4: 4 };
-  var STEP_HASH = { step1: '#step1', step2: '#step2', step3: '#step3', agenda: '#agenda', entry: '#entry', step4: '#step4' };
+  var SEEN_KEY = 'lvupbc_v241_seen';          /* STEP 2 3팀 열람 상태 — 탭(sessionStorage)에만 · 새로 열면 처음부터 유도 */
+  var TEAM_CYCLE = ['a', 'b', 'c'];
+  var STEP_INDEX = { intro: 0, step1: 1, step2: 2, step3: 3, agenda: 3, entry: 4, step4: 4 };
+  var STEP_HASH = { intro: '#intro', step1: '#step1', step2: '#step2', step3: '#step3', agenda: '#agenda', entry: '#entry', step4: '#step4' };
   var MODAL_HASH = { item: '#lv-item', face: '#lv-face', pin: '#lv-pin', admin: '#lv-admin' };
   var TEAM_KEY = ['a', 'b', 'c', 'our'];
   var TOP_GROUP = ['pullover', 'windbreaker', 'jacket', 'tracksuit'];
@@ -35,6 +38,7 @@
   var uidN = 0;
   var IMG_CACHE = {};
   var fileHandler = null;
+  var seenTeams = new Set();          // STEP 2에서 한 번이라도 본 타팀 (a/b/c)
 
   // face studio
   var facePhoto = null;
@@ -255,13 +259,20 @@
     return '<div class="stage-inner" data-view="' + view + '" data-uid="' + uid + '">' + layers.map(function (l) { return l.html; }).join('') + '</div>';
   }
 
-  function teamOuterWear(tid) {
+  /* v2.4.1: STEP 2 타팀 아바타는 3팀이 한눈에 구분되도록 표시 우선순위/착장 레이어만 다르게 (included 품목·수치·가격 불변)
+     A(기본 시작) = 기본 유니폼 + TEAM A 패치 · B(추천 균형) = 풀오버 + 야구가방(백팩) + 헬멧 + 팔꿈치·정강이 보호대 + TEAM B 패치 · C(풀세팅) = 야구잠바 + 야구가방(백팩) + 헬멧 + 팔꿈치·정강이 보호대 + TEAM C 패치 */
+  function teamStageWear(tid) {
     var inc = includedOf(tid);
+    var t = LV.teamById(tid) || {};
     var wear = {};
-    var cands = ['pullover', 'windbreaker', 'jacket'];
-    for (var i = 0; i < cands.length; i++) {
-      if (inc.indexOf(cands[i]) >= 0) { wear[cands[i]] = true; break; }
+    var order = ['pullover', 'windbreaker', 'jacket'];
+    if (t.stageOuter && order.indexOf(t.stageOuter) >= 0) {
+      order = [t.stageOuter].concat(order.filter(function (x) { return x !== t.stageOuter; }));
     }
+    for (var i = 0; i < order.length; i++) {
+      if (inc.indexOf(order[i]) >= 0) { wear[order[i]] = true; break; }
+    }
+    (t.stageExtra || []).forEach(function (id) { if (inc.indexOf(id) >= 0) wear[id] = true; });
     return wear;
   }
 
@@ -278,21 +289,47 @@
     });
   }
 
+  // ───────────────────────── STEP 2 seen-team tracking ─────────────────────────
+  function loadSeen() {
+    seenTeams = new Set();
+    try {
+      var arr = JSON.parse(sessionStorage.getItem(SEEN_KEY) || '[]');
+      if (Array.isArray(arr)) arr.forEach(function (id) { if (TEAM_CYCLE.indexOf(id) >= 0) seenTeams.add(id); });
+    } catch (e) {}
+  }
+  function saveSeen() {
+    try { sessionStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(seenTeams))); } catch (e) {}
+  }
+  function markSeen(id) {
+    if (TEAM_CYCLE.indexOf(id) < 0 || seenTeams.has(id)) return false;
+    seenTeams.add(id); saveSeen(); return true;
+  }
+  function countSeen() { return seenTeams.size; }
+  function nextUnseenTeam(fromId) {
+    var i = TEAM_CYCLE.indexOf(fromId);
+    for (var k = 1; k <= TEAM_CYCLE.length; k++) {
+      var id = TEAM_CYCLE[(i + k) % TEAM_CYCLE.length];
+      if (!seenTeams.has(id)) return id;
+    }
+    return null;
+  }
+
   // ───────────────────────── navigation (hash + popstate) ─────────────────────────
+  function isStep(step) { return step === 'intro' || !!STEP_INDEX[step]; }
   function stepFromHash() {
     var h = (location.hash || '').replace('#', '');
-    return STEP_INDEX[h] ? h : null;
+    return isStep(h) ? h : null;
   }
   function pushStep(step) {
     try { history.pushState({ lvStep: step }, '', STEP_HASH[step]); } catch (e) {}
   }
   function go(step) {
-    if (!STEP_INDEX[step] || step === S.step) return;
+    if (!isStep(step) || step === S.step) return;
     pushStep(step);
     showStep(step, true);
   }
   function showStep(step) {
-    if (!STEP_INDEX[step]) step = 'step1';
+    if (!isStep(step)) step = 'intro';
     S.step = step;
     try { sessionStorage.setItem(SCREEN_KEY, step); } catch (e) {}
     render();
@@ -309,7 +346,7 @@
     if (st && st.lvModal) return;                 /* 앞으로 가기로 모달 상태에 도착 — 무시 */
     if (modalType) closeModal(true);
     var step = (st && st.lvStep) ? st.lvStep : (stepFromHash() || 'step1');
-    if (STEP_INDEX[step] && step !== S.step) showStep(step);
+    if (isStep(step) && step !== S.step) showStep(step);
     else if (modalType === null) fitStages();
   }
 
@@ -343,22 +380,28 @@
 
   // ───────────────────────── top bar + quest progress ─────────────────────────
   function renderTop(step) {
+    var lock = '<button type="button" class="lockbtn" id="btnAdmin" aria-label="관리자 설정" title="관리자 설정">🔒</button>';
+    if (step === 'intro') { $('topbar').innerHTML = '<div class="tb-right">' + lock + '</div>'; return; }
     var titles = { step1: 'LVUPBC · 우리팀 라커룸', step2: 'LVUPBC · 타팀 비교 보기', step3: 'LVUPBC · 비교 분석', agenda: 'LVUPBC · 안건 시안', entry: 'LVUPBC · 피팅룸 입장', step4: 'LVUPBC · 자유 피팅 쇼룸' };
     var dot = (step === 'step2') ? ('dot dot-' + S.step2Team) : 'dot dot-our';
     var h = '<div class="tb-pill"><i class="' + dot + '" aria-hidden="true"></i><span>' + titles[step] + '</span></div>';
     h += '<div class="tb-right">';
     if (step === 'step4') h += '<button type="button" class="tb-mini" data-go="step3">‹ 비교</button>';
     else if (step !== 'entry') h += '<button type="button" class="tb-mini" data-go="step4">바로 보기 ›</button>';
-    h += '<button type="button" class="lockbtn" id="btnAdmin" aria-label="관리자 설정" title="관리자 설정">🔒</button>';
+    h += lock;
     h += '</div>';
     $('topbar').innerHTML = h;
   }
   function renderQuest(step) {
+    var qEl = $('quest');
+    if (step === 'intro') { qEl.style.display = 'none'; qEl.innerHTML = ''; return; }
+    qEl.style.display = '';
     var cur = STEP_INDEX[step];
     var title = { step1: '우리팀 확인하기', step2: '타팀 구경하기', step3: '4팀 비교 분석', agenda: '안건 시안 확인', entry: '자유 피팅 쇼룸', step4: '자유 피팅 쇼룸' }[step];
-    var right = { step1: '보기 전용', step2: '보기 전용 · A/B/C 탭 전환', step3: 'B팀 기준 · 100%', agenda: '카톡 무기명 투표용', entry: '', step4: '무기한 체험' }[step];
+    var right = { step1: '보기 전용', step2: '', step3: 'B팀 기준 · 100%', agenda: '카톡 무기명 투표용', entry: '', step4: '무기한 체험' }[step];
     var h = '<div class="q-head"><span class="q-badge">STEP ' + cur + ' / 4</span><b class="q-title">' + title + '</b>';
-    if (right) h += '<span class="q-right">' + right + '</span>';
+    if (step === 'step2') h += '<span class="q-done" data-seen-count>구경 완료 ' + countSeen() + ' / 3</span>';
+    else if (right) h += '<span class="q-right">' + right + '</span>';
     h += '</div><div class="q-bars" aria-hidden="true">';
     for (var i = 1; i <= 4; i++) h += '<i class="q-seg' + (i < cur ? ' done' : (i === cur ? ' cur' : '')) + '"></i>';
     h += '</div><div class="q-cells">';
@@ -423,6 +466,19 @@
       '</div>';
   }
 
+  // ───────────────────────── INTRO (v2.4.1 첫 대문) ─────────────────────────
+  function htmlIntro() {
+    var h = '<div class="stagebox intro-stage"><div class="stage" data-stage>' + stageHTML('our', 'front', {}, {}) + '</div></div>';
+    h += '<div class="intro-card">' +
+      '<span class="intro-badge">LVUPBC · 웅상 레벨업 BC</span>' +
+      '<h1>우리 팀 라커룸</h1>' +
+      '<p class="intro-sub">유니폼 입혀 보고 · 장비 비교하고<br>학부모 의견까지 한 곳에서</p>' +
+      '<button type="button" class="btn primary big intro-cta" data-go="step1">라커룸 들어가기</button>' +
+      '<p class="intro-foot">v2.4.1 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
+      '</div>';
+    return h;
+  }
+
   // ───────────────────────── STEP 1 ─────────────────────────
   function htmlStep1() {
     var cnt = countStatus('our');
@@ -446,8 +502,10 @@
     ['a', 'b', 'c'].forEach(function (id) {
       var t = LV.teamById(id);
       var on = S.step2Team === id;
-      h += '<button type="button" class="ttab t-' + id + (on ? ' on' : '') + '" data-team2="' + id + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' +
-        '<b>' + esc(t.label) + '</b><span>' + esc(t.level) + '</span></button>';
+      var seen = seenTeams.has(id);
+      h += '<button type="button" class="ttab t-' + id + (on ? ' on' : '') + (seen ? ' seen' : ' new') + '" data-team2="' + id + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' +
+        '<b>' + esc(t.label) + '</b><span>' + esc(t.tabSub || t.level) + '</span>' +
+        '<span class="ttab-badge ' + (seen ? 'seen' : 'unseen') + '" data-seen-badge="' + id + '">' + (seen ? '✓' : '안 봄') + '</span></button>';
     });
     return h + '</div>';
   }
@@ -458,10 +516,13 @@
     var d = relDelta(tid);
     var dCls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
     var dTxt = '우리팀 대비 ' + (d > 0 ? '+' + d + '%' : d + '%');
+    var nxt = nextUnseenTeam(tid);
     var h = teamSwitcherHTML();
     h += '<div class="stagebox">';
     h += '<span class="stage-pill rel ' + dCls + '" data-rel-delta="' + d + '">' + dTxt + '</span>';
-    h += '<div class="stage" data-stage>' + stageHTML(tid, S.view, teamOuterWear(tid), {}) + '</div>';
+    h += '<button type="button" class="stage-arrow sa-prev" data-step2-nav="prev" aria-label="이전 팀 보기">‹</button>';
+    h += '<div class="stage" data-stage>' + stageHTML(tid, S.view, teamStageWear(tid), {}) + '</div>';
+    h += '<button type="button" class="stage-arrow sa-next" data-step2-nav="next" aria-label="다음 팀 보기">›</button>';
     h += flipBtnHTML();
     h += floatcardsHTML(tid);
     h += '</div>';
@@ -469,9 +530,21 @@
       '<div class="bc-head compact"><h2 data-team-title="' + tid + '">' + esc(t.labelFull) + '</h2><span class="cnt-pill" data-cnt="' + tid + '">총 ' + cnt.total + '종 (현재 ' + cnt.now + ' · 개인 ' + cnt.own + ')</span></div>' +
       chipsHTML(tid) + miniStatHTML(tid) +
       '<div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost" data-go="step1">‹ 이전</button>' +
-      '<button type="button" class="btn primary fs15 grow" data-go="step3">다음 · 비교 분석 ›</button></div>' +
+      (nxt
+        ? '<button type="button" class="btn primary fs15 grow" data-step2-next="' + nxt + '">다음 · ' + esc(LV.teamById(nxt).shortLabel) + ' (' + esc(LV.teamById(nxt).tabSub) + ') 보기 ›</button>'
+        : '<button type="button" class="btn primary fs15 grow" data-go="step3">다음 · 비교 분석 ›</button>') +
+      '</div>' +
       '</div>';
     return h;
+  }
+  function setStep2Team(id) {
+    if (TEAM_CYCLE.indexOf(id) < 0 || S.step2Team === id) return;
+    S.step2Team = id; save(); render();
+  }
+  function step2Shift(dir) {
+    var i = TEAM_CYCLE.indexOf(S.step2Team);
+    var id = TEAM_CYCLE[(i + dir + TEAM_CYCLE.length) % TEAM_CYCLE.length];
+    setStep2Team(id);
   }
 
   // ───────────────────────── STEP 3 ─────────────────────────
@@ -482,7 +555,7 @@
       var d = Math.round(ourAd - adoptionOf(oid).pct);
       var cls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
       var txt = d > 0 ? ('+' + d + '% ▲') : (d === 0 ? '동일' : (d + '% ▼'));
-      return '<div class="dchip ' + cls + '" data-delta-team="' + oid + '" data-delta="' + d + '"><b>' + esc(t.shortLabel || t.label) + ' 대비</b> <span>' + txt + '</span></div>';
+      return '<div class="dchip ' + cls + '" data-delta-team="' + oid + '" data-delta="' + d + '"><b>' + esc(t.deltaLabel || t.shortLabel || t.label) + ' 대비</b> <span>' + txt + '</span></div>';
     }).join('');
   }
   function barRowHTML(label, pct, cls) {
@@ -494,9 +567,9 @@
   function cmpGroupHTML(title, sub, getter) {
     return '<div class="cgroup"><div class="cg-head"><b>' + title + '</b><span>' + sub + '</span></div>' +
       barRowHTML('우리팀', getter('our'), 'our') +
-      barRowHTML('A팀', getter('a'), 'a') +
-      barRowHTML('B팀', getter('b'), 'b') +
-      barRowHTML('C팀', getter('c'), 'c') + '</div>';
+      barRowHTML(esc(LV.teamById('a').barLabel), getter('a'), 'a') +
+      barRowHTML(esc(LV.teamById('b').barLabel), getter('b'), 'b') +
+      barRowHTML(esc(LV.teamById('c').barLabel), getter('c'), 'c') + '</div>';
   }
   function htmlStep3() {
     var cnt = countStatus('our');
@@ -640,12 +713,14 @@
   // ───────────────────────── render dispatch ─────────────────────────
   function render() {
     var step = S.step;
+    if (step === 'step2') markSeen(S.step2Team);   /* STEP 2 진입 시 현재 보이는 팀 자동 열람 (진행 바·탭 배지보다 먼저) */
     applyTone(step === 'step2' ? S.step2Team : 'our');
     renderTop(step);
     renderQuest(step);
     var v = $('view');
     v.className = 'view view-' + step;
-    if (step === 'step1') v.innerHTML = htmlStep1();
+    if (step === 'intro') v.innerHTML = htmlIntro();
+    else if (step === 'step1') v.innerHTML = htmlStep1();
     else if (step === 'step2') v.innerHTML = htmlStep2();
     else if (step === 'step3') v.innerHTML = htmlStep3();
     else if (step === 'agenda') v.innerHTML = htmlAgenda();
@@ -1084,7 +1159,11 @@
     if (qc) { qcellGo(parseInt(qc.dataset.qcell, 10)); return; }
     if (t.closest('[data-flip]')) { S.view = (S.view === 'front') ? 'back' : 'front'; save(); render(); return; }
     var t2 = t.closest('[data-team2]');
-    if (t2) { var id = t2.dataset.team2; if (S.step2Team !== id) { S.step2Team = id; save(); render(); } return; }
+    if (t2) { setStep2Team(t2.dataset.team2); return; }
+    var nav = t.closest('[data-step2-nav]');
+    if (nav) { step2Shift(nav.dataset.step2Nav === 'prev' ? -1 : 1); return; }
+    var nx = t.closest('[data-step2-next]');
+    if (nx) { setStep2Team(nx.dataset.step2Next); return; }
     var io = t.closest('[data-item-open]'); if (io) { openItemModal(io.dataset.itemOpen); return; }
     var fi = t.closest('[data-fit-info]'); if (fi) { openItemModal(fi.dataset.fitInfo); return; }
     var ft = t.closest('[data-fit]');
@@ -1168,8 +1247,9 @@
 
   function init() {
     S = loadState();
+    loadSeen();
     window.addEventListener('popstate', onPopState);
-    var initStep = stepFromHash() || 'step1';
+    var initStep = stepFromHash() || 'intro';
     S.step = initStep;
     try { history.replaceState({ lvStep: initStep }, '', STEP_HASH[initStep]); } catch (e) {}
     render();
@@ -1207,6 +1287,11 @@
     state: function () { return S; },
     modal: function () { return modalType; },
     step: function () { return S.step; },
+    seenTeams: function () { return Array.from(seenTeams); },
+    countSeen: countSeen,
+    nextUnseenTeam: nextUnseenTeam,
+    setStep2Team: setStep2Team,
+    step2Shift: step2Shift,
     go: go,
     includedOf: includedOf,
     countStatus: countStatus,
