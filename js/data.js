@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.3.4 — data & constants
+/* LVUPBC Locker Room v2.3.5 — data & constants
    · 23 items across 4 Excel-style categories (기본/계절/특수/개인)
    · 4 teams (corridor left→right): A팀 (LOW·취미반) ← 우리팀 LVUPBC → B팀 (MIDDLE·정식시합 참가팀) → C팀 (HIGH·전국 상위팀)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers
@@ -288,8 +288,9 @@ window.LV = (function () {
     return SAFE_ITEMS.reduce(function (acc, s) { return acc + (ids.indexOf(s.id) >= 0 ? s.w : 0); }, 0);
   }
   function safePct(ids) {
+    /* v2.3.5: 안전 지표 MAX 100% 캡 — 쇼룸 스탯바·비교분석표·모달 모두 100%를 넘지 않게 통일 */
     if (!SAFE_BASE) return 0;
-    return Math.round(safePoints(ids) / SAFE_BASE * 1000) / 10;
+    return Math.min(100, Math.round(safePoints(ids) / SAFE_BASE * 1000) / 10);
   }
   function safeGrade(pct) {
     if (pct >= 100) return { key: 'safe', label: 'SAFE' };
@@ -350,10 +351,10 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.3.4',
+    version: 'v2.3.5',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
-    squadNote: '프로토타입 v2.3.4 (현재 기기 저장 · 실시간 서버 공유 연결)',
+    squadNote: '프로토타입 v2.3.5 (현재 기기 저장 · 실시간 서버 공유 연결)',
     voteNote: '익명 학부모 의견 공간이에요 · 이름은 저장되지 않아요.',
     adminOff: '끄면 ‘우리팀 LVUPBC’ 목록과 우리팀 아바타 장비 레이어에서 빠져요. 이미지를 올리면 흰 배경을 지우고 크기·위치를 맞출 수 있어요.',
     notice1: '아이콘을 누르면 상품 상세 정보가 열립니다.',
@@ -361,7 +362,12 @@ window.LV = (function () {
     coralNote: '붉은색은 추후 필요 예상 아이템 표기입니다.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',
     safetyNote: '안전 지표는 보호 장비 7종 가중치 기준 · 실제 경기 안전은 규정·착용 상태에 따라 다름',
-    ourReason: '(※ 감·코치진의 개인 비용 지원으로 최상급품 제작)',
+    /* v2.3.5: 비교분석표 2화면 분리 + 카톡방 익명 투표 안내 + 전체 아이템 3탭 모달 + MY TEAM 델타 */
+    voteKakaoTitle: '실제 투표는 카톡방에서 무기명(노출X)으로 진행됩니다.',
+    voteKakaoSub: '이 화면은 안건 시안 확인용이며, 실제 투표는 카톡방 이용 부탁드립니다.',
+    myKidCardTitle: '내 아이의 야구용품 락커 만들어 보기 ›',
+    myKidCardSub: '학부모님 핸드폰에서만 구성되며, 타인에게 공유되지 않으니 걱정 마세요^^',
+    compareBasis: '※ 대비 수치는 장비 채택도(보유 종수) 기준',
     helperIphone: '아이폰 사용 부모님께서는 링크 복사 후 사파리로 이용 부탁드립니다.',
     helperKakao: '카카오톡 안에서는 일부 기능이 제한될 수 있어요. 외부 브라우저로 열어 주세요.',
     guideTitle: '색상 안내',
@@ -370,7 +376,7 @@ window.LV = (function () {
     guideGreen: '본인 장비로 준비한 품목',
     guideRed: '채택 전 · 순차 구비 검토',
     guideTrial: '아바타에 미리 입혀 보는 상태 · 기본 금액 미반영',
-    guideTip: '실제 유니폼은 감독·코치님 사비 지원 덕분에 중간 가격으로 최상급 퀄리티를 맞췄습니다.',
+    guideTip: '레벨업BC 실제 사용 유니폼은 감독·코치님 사비 지원 덕분에 중간 가격으로 최상급 퀄리티를 맞췄습니다.',
     guideTipSub: '의류는 주문제작으로 재질·옵션별 가격 변동 가능',
     adoptExplain: 'B팀(100%) 기준 채택도와 현재까지 들어간 예상 비용, 추가 장착 시 예상 비용을 확인할 수 있습니다.',
     adoptEmpty: '추가 선택한 가상체험 아이템이 없습니다.',

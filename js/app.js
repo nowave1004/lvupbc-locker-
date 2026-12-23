@@ -1,6 +1,9 @@
-/* LVUPBC Locker Room v2.3.4 — 올인원 배포 (메인은 초심플 · 설명은 안내창으로!)
+/* LVUPBC Locker Room v2.3.5 — 올인원 배포 (메인은 초심플 · 설명은 안내창으로!)
+   · v2.3.5: 비교·투표 2단계 분리 — ① 팀별 장비 비교분석표(우리팀 MY TEAM 골드 hero + 3대 지표 막대 + A/B/C 대비 델타 칩) ↔ ② 새 단체 장비 의견을 듣습니다(카톡방 익명 투표 안내 · 1~4안 정보 카드)
+   · v2.3.5: 쇼룸 하단 23종 벽 → 초슬림 1줄 배너 + 3탭(현재 · 개인 용품 · 추후 필요) 큰 아이콘 모달
+   · v2.3.5: 알벳 배트 플로팅 카드 B안(아바타 손 옆 · 락커 버튼 바로 위 · 배경 헬멧 회피) · 안전 지표 MAX 100% 캡 · TIP! 문구 · 비교분석표 중복 빨간 감·코치 문구 삭제
    · v2.3.4: 쇼룸 설명창 [착용]+[해제] 2버튼(14종 · 누르면 즉시 적용+닫힘) / 나머지 9종·락커는 [확인]만
-   · v2.3.4: 손 장착 배트·글러브 레이어 제거 → 플로팅 쇼케이스(배트: 우측 락커 바로 위 · 글러브: 좌측 캐릭터 오른손 아래)
+   · v2.3.4: 손 장착 배트·글러브 레이어 제거 → 플로팅 쇼케이스(배트 · 글러브)
    · v2.3.4: 상단 배너 · ~수준 꼬리표 / 내 아이의 야구용품 락커 문구 / 색상 안내 TIP! 우리팀 전용 / A·B·C 5탭 히든 수정 모드
    · v2.3.4: Supabase lvupbc_team_configs 실시간 동기화(읽기 공개 · 쓰기는 관리자 PIN RPC) · 얼굴 사진은 100% 기기 내 저장
    · 3색 상태 시스템: 현재(파랑 #2563EB) · 개인 용품(그린 #16A34A/#ECFDF5) · 추후 필요 예상(코랄 #D06A5D) · 가상체험
@@ -654,32 +657,73 @@
   }
   function renderShowcase() {
     var l = $('showLeft'), r = $('showRight'); if (!l || !r) return;
-    var bar = $('allBar');
+    var bar = $('allBanner');
     var allMode = S.mode === 'all';
     if (bar) bar.hidden = !allMode;
     l.className = 'showcase show-left float float-glove';
     r.className = 'showcase show-right float float-bat';
-    l.style.left = ''; l.style.top = ''; r.style.left = ''; r.style.top = '';
+    l.style.left = ''; l.style.top = ''; r.style.left = ''; r.style.top = ''; r.style.right = ''; r.style.bottom = '';
     var st = showcaseState();
     var showGlove = st.glove && (S.mode === 'all' || S.mode === 'defense');
     var showBat = st.bat && (S.mode === 'all' || S.mode === 'batter');
     l.innerHTML = showGlove ? floatCardHTML('glove', '글러브', FLOAT_GLOVE_ICON, 'float-glove-card') : '';
     r.innerHTML = showBat ? floatCardHTML('bat', '알벳 배트', FLOAT_BAT_ICON, 'float-bat-card') : '';
-    if (allMode) renderAllGrid();
+    renderAllBanner();
     placeFlipBtn();
     placeShowcase();
   }
 
-  /* 글러브 플로팅 카드는 캐릭터 오른손(보는 사람 왼쪽 손) 바로 아래에 JS로 계산해 앉힌다
-     → 몸·팔·다리·왼쪽 아래 카메라 버튼과 겹침 0. 배트 카드는 CSS로 화면 오른쪽 끝·락커 버튼 바로 위. */
+  /* 글러브 플로팅 카드: 캐릭터 오른손(보는 사람 왼쪽 손) 바로 아래
+     배트 플로팅 카드(v2.3.5 B안): 아바타 스테이지 기준 오른팔·손 바깥선 오른쪽 + [🚪 락커] 버튼 바로 위 + 배경 헬멧 영역 회피
+       → 360×800 · 412×915 모두에서 손/락커/헬멧과 겹침 0 */
+  function rectsHit(a, b) {
+    return Math.min(a.r, b.r) > Math.max(a.l, b.l) && Math.min(a.b, b.b) > Math.max(a.t, b.t);
+  }
   function placeShowcase() {
     var wrap = $('stageWrap'), st = $('stage'), l = $('showLeft'), r = $('showRight');
     if (!wrap || !st || !l) return;
-    if (r) { r.style.left = ''; r.style.top = ''; }
-    var g = l.querySelector('.sc-card');
-    if (!g) return;
     var wr = wrap.getBoundingClientRect(), sr = st.getBoundingClientRect();
     if (!wr.width || !sr.width) return;
+
+    /* ── 배트 (B안): 스테이지 기준 오른손 바깥 + 락커 바로 위 ── */
+    if (r) {
+      var b = r.querySelector('.sc-card');
+      if (!b) { r.style.left = ''; r.style.top = ''; }
+      else {
+        var bw = b.offsetWidth || 56, bh = b.offsetHeight || 78;
+        var handRight = (sr.left - wr.left) + sr.width * (812 / 1024);   /* 아바타 오른팔·손 바깥선 */
+        var locker = $('btnLocker');
+        var lockerTop = wr.height - 10 - 68;
+        if (locker) { var lr = locker.getBoundingClientRect(); if (lr.height) lockerTop = lr.top - wr.top; }
+        var bLeft = Math.round(handRight + 6);
+        if (bLeft + bw > wr.width - 4) bLeft = Math.max(4, Math.round(wr.width - 4 - bw));
+        var bTop = Math.round(lockerTop - 6 - bh);
+        /* 배경(9:16 프레임) 오른쪽 선반 헬멧 영역(가로 0.83~0.95 · 세로 0.45~0.52)과 겹치면 비켜 앉힘 */
+        var bgf = document.querySelector('.bg-frame');
+        if (bgf) {
+          var br = bgf.getBoundingClientRect();
+          if (br.width) {
+            var hz = {
+              l: (br.left - wr.left) + br.width * 0.83, r: (br.left - wr.left) + br.width * 0.95,
+              t: (br.top - wr.top) + br.height * 0.45, b: (br.top - wr.top) + br.height * 0.52
+            };
+            if (rectsHit({ l: bLeft, r: bLeft + bw, t: bTop, b: bTop + bh }, hz)) {
+              var below = Math.ceil(hz.b + 4);
+              if (below + bh <= lockerTop - 4) bTop = below;
+              else bTop = Math.max(4, Math.floor(hz.t - bh - 4));
+            }
+          }
+        }
+        bTop = Math.max(4, Math.min(bTop, wr.height - bh - 4));
+        r.style.right = 'auto'; r.style.bottom = 'auto';
+        r.style.left = bLeft + 'px';
+        r.style.top = bTop + 'px';
+      }
+    }
+
+    /* ── 글러브: 캐릭터 오른손(보는 사람 왼쪽 손) 바로 아래 ── */
+    var g = l.querySelector('.sc-card');
+    if (!g) return;
     var gw = g.offsetWidth || 56, gh = g.offsetHeight || 78;
     var handX = (sr.left - wr.left) + sr.width * (250 / 1024);        /* 캐릭터 오른손(보는 사람 왼손) */
     var handBottom = (sr.top - wr.top) + sr.height * (960 / 1536);
@@ -714,21 +758,67 @@
     return { key: 'expect', label: LV.STATUS.expect.label, short: LV.STATUS.expect.short, cls: 'exc' };
   }
 
-  /* 전체 탭 23종 그리드: 현재=파랑 · 개인 용품=그린 · 추후 필요 예상=코랄 · 가상체험=코랄 링 + 배지 */
-  function renderAllGrid() {
-    var grid = $('allGrid'); if (!grid) return;
-    var inc = teamIncluded(S.tab);
-    var pv = previewList(S.tab);
-    var html = '';
+  /* v2.3.5: 전체 아이템 3탭(현재 · 개인 용품 · 추후 필요) — 현재 + 개인 용품 + 추후 필요 === 23 (중복·누락 0) */
+  var ALLTAB_ORDER = ['now', 'own', 'exp'];
+  var allTabsTab = 'now';
+  function allTabsData() {
+    var out = { now: [], own: [], exp: [] };
     LV.ITEMS.forEach(function (it) {
       var stt = itemStatus(S.tab, it.id);
-      html += '<button type="button" class="aitem ' + stt.cls + '" data-all-item="' + it.id + '" data-status="' + stt.key + '" aria-label="' + esc(it.name + ' · ' + stt.label) + '" title="' + esc(it.name) + '">' +
-        '<img src="' + it.icon + '" alt="" draggable="false">' +
-        (stt.previewing ? '<i class="pvtag">' + esc(LV.STATUS.trial.label) + '</i>' : '') + '</button>';
+      var key = (stt.key === 'now') ? 'now' : (stt.key === 'own' ? 'own' : 'exp');
+      out[key].push({ it: it, stt: stt });
     });
-    grid.innerHTML = html;
-    var legend = $('allLegend');
-    if (legend) legend.textContent = '현재 ' + inc.length + ' · 추후 필요 예상 ' + (LV.ITEMS.length - inc.length) + (pv.length ? ' · 가상체험 ' + pv.length : '');
+    return out;
+  }
+  /* 초슬림 1줄 배너 카운트: 현재 N · 개인 N · 추후 N */
+  function renderAllBanner() {
+    var el = $('allBannerCounts'); if (!el) return;
+    var d = allTabsData();
+    el.textContent = '현재 ' + d.now.length + ' · 개인 ' + d.own.length + ' · 추후 ' + d.exp.length;
+  }
+  function allTabCardHTML(entry) {
+    var it = entry.it, stt = entry.stt;
+    var statLab = (stt.key === 'trial') ? LV.STATUS.trial.label : (stt.key === 'own' ? LV.STATUS.personal.label : stt.label);
+    var tag = statLab + ' · 평균 ' + LV.fmtShort(it.avg);
+    return '<button type="button" class="at-card st-' + stt.key + '" data-tab-item="' + it.id + '" data-status="' + stt.key + '" aria-label="' + esc(it.name + ' · ' + stt.label + ' · 상세 보기') + '">' +
+      (stt.previewing ? '<i class="pvtag at-pv">' + esc(LV.STATUS.trial.label) + '</i>' : '') +
+      '<span class="at-icon"><img src="' + it.icon + '" alt="" draggable="false"></span>' +
+      '<b class="at-name">' + esc(it.name) + '</b>' +
+      '<span class="at-tag">' + esc(tag) + '</span></button>';
+  }
+  function allTabsSheetHTML() {
+    var d = allTabsData();
+    var tabs = [['now', '현재', d.now.length], ['own', '개인 용품', d.own.length], ['exp', '추후 필요', d.exp.length]];
+    var active = ALLTAB_ORDER.indexOf(allTabsTab) >= 0 ? allTabsTab : 'now';
+    var html = '<div class="sheet-head"><h3>전체 아이템 23종</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
+      '<div class="at-tabs" role="tablist" aria-label="전체 아이템 분류">';
+    tabs.forEach(function (t) {
+      var on = t[0] === active;
+      html += '<button type="button" class="at-tab at-' + t[0] + (on ? ' on' : '') + '" data-alltab="' + t[0] + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' +
+        esc(t[1]) + ' <i>(' + t[2] + ')</i></button>';
+    });
+    html += '</div><p class="at-hint">아이콘을 누르면 상세 설명 · 바로 착용/해제</p>' +
+      '<div class="at-grid" data-alltab-grid="' + active + '">';
+    var list = d[active];
+    if (!list.length) {
+      html += '<p class="empty-note at-empty">' + (active === 'now' ? '현재 포함된 팀 장비가 없어요.' : (active === 'own' ? '개인 용품으로 분류된 포함 품목이 없어요.' : '추후 필요한 품목이 없어요.')) + '</p>';
+    } else {
+      list.forEach(function (e) { html += allTabCardHTML(e); });
+    }
+    html += '</div>';
+    return html;
+  }
+  function openAllTabs(tab) {
+    allTabsTab = ALLTAB_ORDER.indexOf(tab) >= 0 ? tab : 'now';
+    openLayer(1, allTabsSheetHTML(), { center: true, sheetClass: 'alltabs', type: 'alltabs' });
+  }
+  function refreshAllTabs() {
+    if (modalType !== 'alltabs') return;
+    var layer = layerEl(1); if (!layer) return;
+    var sheet = layer.querySelector('.sheet'); if (!sheet) return;
+    var sc = sheet.scrollTop;
+    sheet.innerHTML = allTabsSheetHTML();
+    sheet.scrollTop = sc;
   }
 
   /* 3대 스탯바 (안전 지표 · 팀 프라이드 · 장비 채택도) — 메인 화면 금액 표시 0 */
@@ -811,6 +901,7 @@
     save();
     renderAllShowroom();
     if (modalType === 'locker') refreshLocker(true);
+    if (modalType === 'alltabs') refreshAllTabs();
   }
 
   /* v2.3.4: 쇼룸 설명창 [착용]/[해제] — 누른 버튼의 상태를 '직접' 적용 (토글 아님)
@@ -858,6 +949,7 @@
     save();
     renderAllShowroom();
     if (modalType === 'locker') refreshLocker(true);
+    if (modalType === 'alltabs') refreshAllTabs();
   }
 
   function setTeam(id) {
@@ -946,7 +1038,7 @@
 
   /* real hash fragment per layer so Android hardware/bottom back (Chrome·Samsung Internet·KakaoTalk) reverts it reliably */
   var LAYER_HASH = {
-    locker: 'lv-locker', vote: 'lv-vote', item: 'lv-modal', admin: 'lv-admin', face: 'lv-face', pin: 'lv-pin',
+    locker: 'lv-locker', vote: 'lv-vote', compare: 'lv-compare', alltabs: 'lv-tabs', item: 'lv-modal', admin: 'lv-admin', face: 'lv-face', pin: 'lv-pin',
     guide: 'lv-guide', adopt: 'lv-adopt'
   };
   function hashForType(type) { return LAYER_HASH[type] || 'lv-modal'; }
@@ -1425,80 +1517,105 @@
     return out;
   }
 
-  function voteOptionsHTML() {
-    var total = S.votes.reduce(function (a, b) { return a + b; }, 0);
+  /* ── v2.3.5: 비교분석표(1화면) — 우리팀 MY TEAM 골드 hero + 3대 지표 막대 + A/B/C 대비 델타 칩 ── */
+  function compareBarRow(label, pct, kind) {
+    var p = Math.max(0, Math.min(100, pct));
+    return '<div class="tcmp-brow"><span class="tcmp-bl">' + esc(label) + '</span>' +
+      '<span class="tcmp-track"><i class="' + kind + '" style="width:' + p + '%"></i></span>' +
+      '<b class="tcmp-bv">' + esc(fmtPct(pct)) + '</b></div>';
+  }
+  /* 델타 = round(우리팀 채택도 − 비교팀 채택도) · >0 초록(+ ▲) / 0 회색(동일) / <0 코랄·빨강(− ▼) */
+  function compareDeltaHTML(ourAdoptPct) {
+    var html = '';
+    ['a', 'b', 'c'].forEach(function (oid) {
+      var ot = LV.teamById(oid);
+      var d = Math.round(ourAdoptPct - adoptionOf(oid).pct);
+      var cls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
+      var val = d > 0 ? ('+' + d + '% ▲') : (d === 0 ? '동일 (0%)' : (d + '% ▼'));
+      html += '<div class="tcmp-delta ' + cls + '" data-delta-team="' + oid + '" data-delta="' + d + '">' +
+        '<span>' + esc(ot.id.toUpperCase()) + '팀 대비</span><b>' + esc(val) + '</b></div>';
+    });
+    return html;
+  }
+  function compareCardHTML(tid) {
+    var t = LV.teamById(tid);
+    var sf = safetyOf(tid), pr = prideOf(tid), ad = adoptionOf(tid);
+    var n = teamCount(tid), total = teamTotal(tid);
+    var bars = '<div class="tcmp-bars">' +
+      compareBarRow('안전 지표', sf.pct, 'sf-' + sf.grade.key) +
+      compareBarRow('팀 프라이드', pr.pct, 'sf-pride') +
+      compareBarRow('장비 채택도', ad.pct, 'sf-adopt') + '</div>';
+    if (tid === 'our') {
+      return '<div class="tcmp-card hero" data-tcmp="our">' +
+        '<div class="tcmp-hhead">' +
+          '<span class="tmyteam">MY TEAM</span>' +
+          '<b class="tcmp-htitle">' + esc(t.labelFull) + '</b>' +
+          '<span class="tcmp-htot"><b>' + n + '종</b> · ' + LV.fmt(total) + '</span>' +
+        '</div>' + bars +
+        '<div class="tcmp-deltas">' + compareDeltaHTML(ad.pct) + '</div>' +
+        '<p class="tcmp-basis" data-delta-basis>' + esc(LV.COPY.compareBasis) + '</p>' +
+        '</div>';
+    }
+    return '<div class="tcmp-card t-' + tid + '" data-tcmp="' + tid + '">' +
+      '<div class="tcmp-head2">' +
+        '<div class="tcmp-l1">' + esc(t.label + ' · ' + t.level) + '</div>' +
+        '<div class="tcmp-l2"><b>' + n + '종</b> · ' + LV.fmt(total) + '</div>' +
+      '</div>' + bars + '</div>';
+  }
+  function compareSheetHTML() {
+    return '<div class="sheet-head"><h3>팀별 장비 비교분석표</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>' +
+      '<div class="tcmp-list" data-compare-screen>' +
+        compareCardHTML('our') + compareCardHTML('a') + compareCardHTML('b') + compareCardHTML('c') +
+      '</div>' +
+      '<button type="button" class="btn primary tcmp-cta" id="btnOpenVote" data-open-vote="1">' +
+        '<span class="cta-main">새 단체 장비 의견을 듣습니다.</span>' +
+        '<span class="cta-sub">익명 투표 창 열기 ›</span>' +
+      '</button>' +
+      '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>';
+  }
+  function openCompareSheet() {
+    openLayer(1, compareSheetHTML(), { sheetClass: 'vote compare', type: 'compare' });
+  }
+
+  /* ── v2.3.5: 새 단체 장비 의견을 듣습니다(2화면) — 카톡방 익명 투표 안내 · 앱 내 표 집계 0 · 1~4안 정보 카드 ── */
+  function voteOptionsInfoHTML() {
     var opts = buildVoteOptions();
     var html = '';
     opts.forEach(function (o, i) {
-      var c = S.votes[i];
-      var pct = total ? Math.round(c / total * 100) : 0;
-      var mine = S.myVote === i;
-      html += '<button type="button" class="vopt' + (mine ? ' mine' : '') + '" data-vote="' + i + '" aria-pressed="' + mine + '">' +
-        '<span class="fill" style="width:' + (total ? (c / total * 100) : 0) + '%"></span>' +
-        '<span class="vin"><span class="vtext">' +
-          '<span class="vtitle">' + esc(o.title) + (mine ? '<span class="minebadge">내 선택</span>' : '') + '</span>' +
-          (o.amt ? '<span class="vamt">' + esc(o.amt) + ' <em>' + esc(o.range) + '</em></span>' : '') +
-          (o.desc ? '<span class="vdesc">' + esc(o.desc) + '</span>' : '') +
-        '</span>' +
-        '<span class="vmeta"><span class="vcnt">' + c + '표</span><span class="vpct">' + pct + '%</span></span></span></button>';
+      html += '<div class="vcard' + (i === opts.length - 1 ? ' simple' : '') + '" data-vopt="' + i + '">' +
+        '<div class="vcard-title">' + esc(o.title) + '</div>';
+      if (o.amt) {
+        html += '<div class="vcard-amt"><b>' + esc(o.amt) + '</b>' + (o.range ? ' <em>' + esc(o.range) + '</em>' : '') + '</div>';
+      }
+      if (o.ids && o.ids.length) {
+        html += '<div class="vcard-items">';
+        o.ids.forEach(function (id) {
+          var it = LV.byId(id);
+          html += '<span class="vci" data-vitem="' + id + '"><img src="' + it.icon + '" alt=""><span>' + esc(it.name) + '</span></span>';
+        });
+        html += '</div>';
+      }
+      if (o.desc && i !== 0) html += '<div class="vcard-desc">' + esc(o.desc) + '</div>';
+      html += '</div>';
       if (i === opts.length - 1) {
         html += '<p class="vote-after4" data-vote-after4>' + esc(LV.VOTE_AFTER4) + '</p>';
       }
     });
-    html += '<div class="vote-tools"><span class="who" id="voteWho">총 ' + total + '명 참여</span>' +
-      '<button type="button" class="btn soft small" id="btnCopyVote">📋 집계만 복사</button></div>';
-    if (S.myVote !== null) {
-      html += '<div class="votedone" data-votedone>' +
-        '<p class="vd-msg">' + esc(LV.COPY.voteDone) + '</p>' +
-        '<button type="button" class="btn primary vd-btn" id="btnMyKid">내 아이의 야구용품 락커 확인하기 ▶</button>' +
-        '<p class="vd-priv">' + esc(LV.COPY.voteDonePriv) + '</p></div>';
-    }
     return html;
   }
 
-  function openVoteSheet() {
-    var html = '<div class="sheet-head"><h3>비교 · 투표</h3><button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>';
-
-    /* 우리팀 LVUPBC 가격 정보 (상단) — 모두 현재 included에서 실시간 계산 */
-    var ourPriced = ourPricedList();
-    var ourTotal = teamTotal('our');
-    var uniformIds = ourPriced.filter(function (id) { return LV.UNIFORM6.indexOf(id) >= 0; });
-    var uniformTotal = sumFor(uniformIds, 'avg');
-    var restIds = ourPriced.filter(function (id) { return LV.UNIFORM6.indexOf(id) < 0; });
-    var restTotal = ourTotal - uniformTotal;
-    var sfOur = safetyOf('our');
-    var ourNames = ourPriced.map(function (id) { return LV.byId(id).name; }).join(' · ');
-    html += '<div class="oursum" data-our-summary>' +
-      '<div class="oursum-head">' +
-        '<div class="oursum-ttl"><b>우리팀 LVUPBC</b><span>' + esc(LV.TEAMS.our.desc) + '</span></div>' +
-        '<div class="oursum-amt"><strong id="voteOurTotal">' + LV.fmt(ourTotal) + '</strong><em>현재 ' + ourPriced.length + '종 ON</em></div>' +
+  function voteScreenHTML() {
+    return '<div class="sheet-head vote-head">' +
+        '<button type="button" class="vback" id="btnVoteBack" data-back-compare="1" aria-label="비교분석표로 돌아가기">‹</button>' +
+        '<h3>새 단체 장비 의견을 듣습니다</h3>' +
+        '<button type="button" class="closebtn" data-close aria-label="닫기">✕</button>' +
       '</div>' +
-      '<div class="oursum-rows">' +
-        '<div><span>유니폼 6종 중간값 (' + uniformIds.length + '종)</span><b>' + LV.fmt(uniformTotal) + '</b></div>' +
-        '<div><span>선택 품목 (' + restIds.length + '종)</span><b>' + LV.fmt(restTotal) + '</b></div>' +
+      '<div class="vnotice" data-vnotice>' +
+        '<b class="vnotice-t">' + esc(LV.COPY.voteKakaoTitle) + '</b>' +
+        '<span class="vnotice-s">' + esc(LV.COPY.voteKakaoSub) + '</span>' +
       '</div>' +
-      '<p class="oursum-reason" data-our-reason>' + esc(LV.COPY.ourReason) + '</p>' +
-      '<p class="oursum-comp" data-our-comp><b>구성</b> ' + esc(ourNames) + ' — ' + ourPriced.length + '종</p>' +
-      '<div class="oursum-safety ' + sfOur.grade.key + '"><span>안전 지표</span><b>' + fmtPct(sfOur.pct) + ' · ' + esc(sfOur.grade.label) + '</b></div>' +
-      '</div>';
-
-    /* A / B / C 참고 카드 — N종 · 금액 · 안내 문구(… 수준) · 안전 지표 모두 실시간 */
-    html += '<div class="cmp-grid cmp3">';
-    ['a', 'b', 'c'].forEach(function (id) {
-      var t = LV.teamById(id);
-      var sf = safetyOf(id);
-      var n = teamCount(id);
-      html += '<button type="button" class="cmp-card' + (S.tab === id ? ' on' : '') + '" data-jump-team="' + id + '">' +
-        '<b>' + esc(t.label) + '</b><i>' + esc(t.sub) + ' · ' + n + '종</i>' +
-        '<span>' + LV.fmt(teamTotal(id)) + '</span>' +
-        '<em class="cmp-desc">' + esc(teamDescLine(t)) + '</em>' +
-        '<u class="cmp-safe ' + sf.grade.key + '">안전 지표 ' + fmtPct(sf.pct) + ' · ' + esc(sf.grade.label) + '</u></button>';
-    });
-    html += '</div>';
-
-    html += '<p class="vote-note">' + esc(LV.COPY.voteNote) + '</p>' +
-      '<p class="vote-q">새 단체 장비, 학부모님 생각은?</p>' +
-      '<div id="voteBlock">' + voteOptionsHTML() + '</div>' +
+      '<p class="vote-note">' + esc(LV.COPY.voteNote) + '</p>' +
+      '<div id="voteBlock">' + voteOptionsInfoHTML() + '</div>' +
       '<div class="sechead">한 줄 의견 <span>익명 · 자유롭게</span></div>' +
       '<div class="board-form">' +
         '<div class="row">' +
@@ -1511,42 +1628,21 @@
         '</div>' +
       '</div>' +
       '<div id="boardList"></div>' +
+      '<div class="mykid-cta" data-mykid-cta>' +
+        '<button type="button" class="mykid-cta-btn" id="btnMyKidStart">' + esc(LV.COPY.myKidCardTitle) + '</button>' +
+        '<p class="mykid-cta-sub">' + esc(LV.COPY.myKidCardSub) + '</p>' +
+      '</div>' +
       '<p class="footnote">' + esc(LV.COPY.priceNote) + '</p>' +
       '<p class="footnote safety">' + esc(LV.COPY.safetyNote) + '</p>';
-    openLayer(1, html, { sheetClass: 'vote', type: 'vote' });
+  }
+
+  function openVoteScreen() {
+    openLayer(1, voteScreenHTML(), { sheetClass: 'vote', type: 'vote' });
     renderBoardList();
   }
 
-  function refreshVoteBlock() {
-    var box = $('voteBlock');
-    if (box) box.innerHTML = voteOptionsHTML();
-  }
   function refreshVoteUI() {
-    if (modalType === 'vote') { refreshVoteBlock(); renderBoardList(); }
-  }
-
-  function castVote(i) {
-    if (i < 0 || i > 3) return;
-    if (S.myVote === i) { toast('이미 선택한 항목이에요'); return; }
-    if (S.myVote !== null && S.votes[S.myVote] > 0) S.votes[S.myVote]--;
-    S.votes[i]++; S.myVote = i;
-    save(); refreshVoteBlock();
-    toast('익명으로 집계됐어요');
-  }
-
-  function voteSummaryText() {
-    var total = S.votes.reduce(function (a, b) { return a + b; }, 0);
-    var lines = ['[LVUPBC 학부모 익명 투표 집계]', '참여 ' + total + '명'];
-    buildVoteOptions().forEach(function (o, i) {
-      var c = S.votes[i];
-      var pct = total ? Math.round(c / total * 100) : 0;
-      lines.push((i + 1) + '. ' + o.title + (o.amt ? ' (' + o.amt + ')' : '') + ' — ' + c + '표 (' + pct + '%)');
-    });
-    lines.push('※ 익명 집계 · 개인 식별 정보 없음');
-    return lines.join('\n');
-  }
-  function copyVoteSummary() {
-    copyText(voteSummaryText()).then(function (ok) { toast(ok ? '집계를 복사했어요' : '복사할 수 없어요'); });
+    if (modalType === 'vote') renderBoardList();
   }
 
   function fmtTime(ts) {
@@ -1954,6 +2050,7 @@
     save();
     try { if ($('scr-personal') && $('scr-personal').classList.contains('active')) renderAllShowroom(); } catch (e) {}
     if (modalType === 'locker') refreshLocker(true);
+    if (modalType === 'alltabs') refreshAllTabs();
     if (document.body.dataset.screen === 'mykid') { try { renderMyKid(); } catch (e) {} }
   }
 
@@ -2701,13 +2798,16 @@
       return;
     }
 
-    // vote sheet
-    if (t.closest('#btnMyKid')) { openMyKid(); return; }
-    var jt = t.closest('[data-jump-team]');
-    if (jt) { setTeam(jt.dataset.jumpTeam); closeLayer(1); return; }
-    var vt = t.closest('[data-vote]');
-    if (vt) { castVote(parseInt(vt.dataset.vote, 10)); return; }
-    if (t.closest('#btnCopyVote')) { copyVoteSummary(); return; }
+    // v2.3.5: 전체 아이템 3탭 모달(현재 · 개인 용품 · 추후 필요) — 카드 탭 → 아이템 상세([착용]/[해제] or [확인])
+    var atab = t.closest('[data-alltab]');
+    if (atab) { allTabsTab = atab.dataset.alltab; refreshAllTabs(); return; }
+    var tci = t.closest('[data-tab-item]');
+    if (tci) { openItemModal(tci.dataset.tabItem, { readOnly: false }); return; }
+
+    // v2.3.5: 비교분석표(1화면) ↔ 새 단체 장비 의견을 듣습니다(2화면 · 카톡방 익명 투표 안내 · 앱 내 집계 0)
+    if (t.closest('[data-open-vote]')) { openVoteScreen(); return; }
+    if (t.closest('[data-back-compare]')) { openCompareSheet(); return; }
+    if (t.closest('#btnMyKidStart') || t.closest('#btnMyKid')) { openMyKid(); return; }
     if (t.closest('#bSend')) { addComment(); return; }
     var ed = t.closest('[data-edit]');
     if (ed) { startEditComment(ed.dataset.edit); return; }
@@ -2766,12 +2866,8 @@
     if (sc) { openItemModal(sc.dataset.showItem); return; }
   }
 
-  /* 쇼룸 전체 탭 23종 그리드: 어느 아이콘을 누르든 상세 모달 → [착용]/[해제] */
-  function onAllGridClick(e) {
-    var cell = e.target.closest('.aitem[data-all-item]');
-    if (!cell) return;
-    openItemModal(cell.dataset.allItem, { readOnly: false });
-  }
+  /* v2.3.5: 쇼룸 1줄 배너 → 전체 아이템 3탭 모달 */
+  function onAllBannerClick() { openAllTabs('now'); }
 
   function preloadAssets() {
     loadImg('assets/locker-room-blue.png').catch(function () {});
@@ -2812,7 +2908,7 @@
     $('btnCard').addEventListener('click', saveCard);
     $('btnFace').addEventListener('click', function () { openFaceStudio('player'); });
     $('btnLocker').addEventListener('click', openLocker);
-    $('btnCompare').addEventListener('click', openVoteSheet);
+    $('btnCompare').addEventListener('click', openCompareSheet);
     $('btnPrevTeam').addEventListener('click', function () { stepTeam(-1); });
     $('btnNextTeam').addEventListener('click', function () { stepTeam(1); });
     $('modeBar').addEventListener('click', function (e) {
@@ -2824,7 +2920,7 @@
       if (b) setTopOuter(b.dataset.outer);
     });
     $('stageWrap').addEventListener('click', onStageWrapClick);
-    var ag = $('allGrid'); if (ag) ag.addEventListener('click', onAllGridClick);
+    var abn = $('allBanner'); if (abn) abn.addEventListener('click', onAllBannerClick);
     $('squadGrid').addEventListener('click', onSquadClick);
     $('hiddenFile').addEventListener('change', onHiddenFileChange);
     var sb = $('statBars');
@@ -2899,6 +2995,10 @@
     currentTopOuter: currentTopOuter,
     computeWear: computeWear,
     buildVoteOptions: buildVoteOptions,
+    allTabsData: allTabsData,
+    openAllTabs: openAllTabs,
+    openCompareSheet: openCompareSheet,
+    openVoteScreen: openVoteScreen,
     setTeamItemIncluded: setTeamItemIncluded,
     setWearState: setWearState,
     isHiddenEdit: isHiddenEdit,

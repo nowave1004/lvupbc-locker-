@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LVUPBC · 우리 팀 라커룸</title>
-<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 v2.3.4 — 3D 장비 착용, 전체·타자·수비 모드, 3대 지표(안전 지표·팀 프라이드·장비 채택도), 4팀(A/B/C/우리팀) 락커 비교와 익명 투표, 내 아이의 야구용품 락커">
+<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리 팀 라커룸 v2.3.5 — 3D 장비 착용, 전체·타자·수비 모드, 3대 지표(안전 지표·팀 프라이드·장비 채택도), 4팀(A/B/C/우리팀) 장비 비교분석표와 새 단체 장비 의견 안내, 내 아이의 야구용품 락커">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=20261223-v234">
+<link rel="stylesheet" href="css/style.css?v=20261223-v235">
 </head>
 <body class="bg-blue team-our">
 
@@ -39,7 +39,7 @@
       <h1>우리 팀 라커룸</h1>
       <p class="intro-sub">3D 장비 입혀 보기 · 전체·타자·수비 모드<br>4팀 락커 비교와 익명 투표까지 한 곳에서</p>
       <button id="btnEnter" type="button" class="btn primary big">웅상 LVUPBC 입장</button>
-      <p class="intro-foot">프로토타입 v2.3.4 · 얼굴 사진은 이 기기에서만 처리돼요</p>
+      <p class="intro-foot">프로토타입 v2.3.5 · 얼굴 사진은 이 기기에서만 처리돼요</p>
     </div>
   </section>
 
@@ -59,7 +59,7 @@
     <div class="squad-scroll" id="squadScroll">
       <p class="squad-lead">라커룸에 입장해 장비를 입혀 보세요.</p>
       <div id="squadGrid" class="squad-grid"></div>
-      <p class="note small">프로토타입 v2.3.4 (현재 기기 저장 · 실시간 서버 공유 연결)</p>
+      <p class="note small">프로토타입 v2.3.5 (현재 기기 저장 · 실시간 서버 공유 연결)</p>
     </div>
   </section>
 
@@ -105,14 +105,12 @@
       <button type="button" class="lockerbtn" id="btnLocker" aria-label="락커 열기"><span aria-hidden="true">🚪</span><b>락커</b></button>
     </section>
 
-    <!-- 전체 탭: 23종 아이콘 그리드 (현재 = 파랑 · 개인 용품 = 그린 · 추후 필요 예상 = 코랄 · 가상체험 = 코랄 링) -->
-    <section class="allbar" id="allBar" aria-label="전체 아이템 23종">
-      <div class="allbar-head">
-        <b>전체 아이템 23종</b>
-        <span class="allbar-legend" id="allLegend"></span>
-      </div>
-      <div class="allgrid" id="allGrid"></div>
-    </section>
+    <!-- v2.3.5: 초슬림 1줄 배너 → 탭 시 3탭(현재 · 개인 용품 · 추후 필요) 큰 아이콘 모달 -->
+    <button type="button" class="allbanner" id="allBanner" aria-label="전체 아이템 23종 열기" aria-haspopup="dialog">
+      <span class="ab-title">전체 아이템 <b>23종</b></span>
+      <span class="ab-mid" id="allBannerCounts">현재 0 · 개인 0 · 추후 0</span>
+      <span class="ab-open">열기 <i aria-hidden="true">▾</i></span>
+    </button>
 
     <!-- 3대 스탯바: 안전 지표 · 팀 프라이드 · 장비 채택도 (메인 화면 금액 표시 0) -->
     <section class="statbars" id="statBars" aria-label="3대 지표">
@@ -164,7 +162,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="hiddenFile" accept="image/*" hidden>
 
-<script src="js/data.js?v=20261223-v234"></script>
-<script src="js/app.js?v=20261223-v234"></script>
+<script src="js/data.js?v=20261223-v235"></script>
+<script src="js/app.js?v=20261223-v235"></script>
 </body>
 </html>

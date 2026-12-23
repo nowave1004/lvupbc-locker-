@@ -1,6 +1,7 @@
-/* LVUPBC Locker Room v2.3.4 — 올인원 (메인은 초심플 · 설명은 안내창으로!)
+/* LVUPBC Locker Room v2.3.5 — 올인원 (메인은 초심플 · 설명은 안내창으로!)
    · 3색 상태: 현재(파랑 #2563EB) · 개인 용품(그린 #16A34A/#ECFDF5) · 추후 필요 예상(코랄 #D06A5D) · 가상체험
    · 3대 스탯바(안전 지표·팀 프라이드·장비 채택도) · 메인 화면 금액 표시 0
+   · v2.3.5: 초슬림 1줄 배너 + 3탭(현재·개인 용품·추후 필요) 큰 아이콘 모달 · 비교분석표 1화면 + 의견 안내 2화면(카톡방 투표)
    · v2.3.4: 플로팅 쇼케이스(배트·글러브) · 히든 수정 바 · 내 아이의 야구용품 락커 (#lv-mykid) 전용 화면 */
 :root { --coral: #D06A5D; --green: #16A34A; --green-soft: #ECFDF5; }
 
@@ -349,7 +350,7 @@ body.team-c .sc-box { background: rgba(12,22,48,.92); border-color: rgba(212,161
 .showcase.mini .sc-box img { width: 48px; height: 48px; }
 .showcase.mini .sc-label { font-size: 9.5px; padding: 2px 6px; }
 
-/* ── v2.3.4: 플로팅 쇼케이스 배지 (배트: 우측 끝·락커 바로 위 / 글러브: 좌측·캐릭터 오른손 아래) ── */
+/* ── v2.3.4: 플로팅 쇼케이스 배지 (v2.3.5: 배트 B안 — JS가 스테이지 기준 오른손 옆 · 락커 바로 위로 배치 / 글러브 좌측·오른손 아래) ── */
 .showcase.float { top: auto; gap: 0; pointer-events: none; }
 .showcase.float .float-card {
   pointer-events: auto; width: 56px; padding: 5px 4px 4px; border-radius: 16px; gap: 2px;
@@ -362,7 +363,7 @@ body.team-c .sc-box { background: rgba(12,22,48,.92); border-color: rgba(212,161
 .showcase.float .sc-box { width: 46px; height: 52px; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
 .showcase.float .sc-box img { width: 44px; height: 44px; object-fit: contain; display: block; }
 .showcase.float .sc-label { font-size: 9.5px; line-height: 1.25; padding: 1px 6px; box-shadow: none; }
-.showcase.float-bat { right: 10px; bottom: 86px; align-items: flex-end; }
+.showcase.float-bat { align-items: flex-end; }
 .showcase.float-bat .float-card { padding-bottom: 5px; }
 .showcase.float-bat .sc-box { height: 72px; }
 .showcase.float-bat .sc-box img { width: 44px; height: 68px; transform: rotate(-14deg); }
@@ -379,33 +380,120 @@ body.team-c .showcase.float .float-card { background: rgba(16,28,60,.78); border
 .lk-editbar .btn.primary { background: linear-gradient(180deg, #22c55e, #15803d); color: #fff; box-shadow: 0 6px 14px rgba(22,163,74,.26); }
 .lk-editbar .btn.soft { flex: 0 0 auto; }
 
-/* ── 전체 탭 23종 아이콘 인디케이터 (포함 = 컬러 · 미포함 = 흐림 · 우리팀 예시 착용 = 적색 링) ── */
-.allbar { flex: 0 0 auto; margin: 0 10px 6px; padding: 5px 7px 6px; border-radius: 14px; background: rgba(255,255,255,.94); border: 1.5px solid var(--t-stroke); box-shadow: 0 6px 14px rgba(10,25,60,.12); }
-.allbar[hidden] { display: none; }
-.allbar-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 4px; }
-.allbar-head b { font-size: 10.5px; font-weight: 900; color: var(--t-dark); white-space: nowrap; }
-.allbar-legend { font-size: 9px; font-weight: 800; color: #64748f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.allgrid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
-.aitem { position: relative; height: 36px; padding: 2px; border-radius: 10px; border: 1.5px solid #dbe6f5; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; transition: transform .08s ease, background .15s, border-color .15s; }
-.aitem:active { transform: scale(.94); }
-.aitem img { width: 29px; height: 29px; object-fit: contain; display: block; pointer-events: none; -webkit-user-drag: none; }
-/* 3색 상태 + 가상체험 */
-.aitem.inc { background: linear-gradient(180deg, #EFF6FF, #DBEAFE); border-color: #2563EB; }
-.aitem.inc img { opacity: 1; filter: none; }
-.aitem.own { background: linear-gradient(180deg, #ECFDF5, #D1FAE5); border-color: #16A34A; }
-.aitem.own img { opacity: 1; filter: none; }
-.aitem.exc { background: rgba(208,106,93,.10); border-color: rgba(208,106,93,.42); }
-.aitem.exc img { opacity: .34; filter: grayscale(.55) saturate(.5); }
-.aitem.pv { background: rgba(208,106,93,.22); border-color: #D06A5D; box-shadow: 0 0 0 2px rgba(208,106,93,.28); }
-.aitem.pv img { opacity: 1; filter: none; }
-.pvtag { position: absolute; right: 1px; top: 1px; font-style: normal; font-size: 6.5px; font-weight: 900; line-height: 1; padding: 1px 2px; border-radius: 4px; background: #D06A5D; color: #fff; letter-spacing: -.2px; }
-body.team-c .allbar { background: linear-gradient(160deg, #101d41, #0a142f); border-color: rgba(212,161,62,.65); }
-body.team-c .allbar-head b { color: #fcd366; }
-body.team-c .allbar-legend { color: #cdb98a; }
-body.team-c .aitem.inc { background: rgba(59,130,246,.26); border-color: #3b82f6; }
-body.team-c .aitem.own { background: rgba(22,163,74,.24); border-color: #16A34A; }
-body.team-c .aitem.exc { background: rgba(208,106,93,.14); border-color: rgba(208,106,93,.4); }
-body.team-c .aitem.pv { background: rgba(208,106,93,.28); border-color: #D06A5D; }
+/* ── v2.3.5: 쇼룸 하단 초슬림 1줄 배너 (전체 아이템 23종 → 3탭 모달) ── */
+.allbanner {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  margin: 0 10px 6px; padding: 5px 6px 5px 13px; min-height: 40px;
+  border-radius: 999px; cursor: pointer; text-align: left;
+  background: rgba(255,255,255,.96); border: 1.5px solid var(--t-stroke);
+  box-shadow: 0 6px 14px rgba(10,25,60,.12); transition: transform .08s ease;
+}
+.allbanner[hidden] { display: none; }
+.allbanner:active { transform: scale(.985); }
+.allbanner .ab-title { flex: 0 0 auto; font-size: 11.5px; font-weight: 900; color: var(--t-dark); white-space: nowrap; letter-spacing: -.2px; }
+.allbanner .ab-title b { font-weight: 900; }
+.allbanner .ab-mid { flex: 1 1 auto; min-width: 0; text-align: center; font-size: 10px; font-weight: 800; color: #5b6d8e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.2px; }
+.allbanner .ab-open { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 11px; border-radius: 999px; background: #2563EB; color: #fff; font-size: 11px; font-weight: 900; white-space: nowrap; box-shadow: 0 4px 10px rgba(37,99,235,.3); }
+.allbanner .ab-open i { font-style: normal; font-size: 9px; }
+body.team-c .allbanner { background: linear-gradient(160deg, #101d41, #0a142f); border-color: rgba(212,161,62,.65); }
+body.team-c .allbanner .ab-title { color: #fcd366; }
+body.team-c .allbanner .ab-mid { color: #cdb98a; }
+
+/* ── v2.3.5: 전체 아이템 3탭 모달 (현재 파랑 · 개인 용품 초록 · 추후 필요 코랄 · 2열 큰 아이콘) ── */
+.sheet.alltabs { max-width: 440px; max-height: 86dvh; padding: 16px 14px calc(14px + env(safe-area-inset-bottom)); }
+.at-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.at-tab { height: 38px; border-radius: 11px; border: 1.5px solid #dbe6f5; background: #fff; font-weight: 900; font-size: 12px; color: #475569; cursor: pointer; white-space: nowrap; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.at-tab i { font-style: normal; font-size: 11px; font-weight: 900; opacity: .9; }
+.at-tab.at-now { border-color: #93c5fd; color: #1d4ed8; background: #EFF6FF; }
+.at-tab.at-own { border-color: #86efac; color: #15803d; background: #ECFDF5; }
+.at-tab.at-exp { border-color: #f0b0a5; color: #b0473a; background: #FDEEEB; }
+.at-tab.at-now.on { background: #2563EB; border-color: #2563EB; color: #fff; box-shadow: 0 5px 12px rgba(37,99,235,.28); }
+.at-tab.at-own.on { background: #16A34A; border-color: #16A34A; color: #fff; box-shadow: 0 5px 12px rgba(22,163,74,.26); }
+.at-tab.at-exp.on { background: #D06A5D; border-color: #D06A5D; color: #fff; box-shadow: 0 5px 12px rgba(208,106,93,.28); }
+.at-hint { margin: 0 2px 8px; text-align: center; font-size: 10.5px; font-weight: 800; color: #7183a1; }
+.at-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.at-empty { grid-column: 1 / -1; }
+.at-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px 10px; border-radius: 18px; border: 1.5px solid #dbe6f5; background: #fff; cursor: pointer; text-align: center; min-height: 132px; transition: transform .08s ease; }
+.at-card:active { transform: scale(.97); }
+.at-card .at-icon { width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
+.at-card .at-icon img { width: 84px; height: 84px; object-fit: contain; display: block; pointer-events: none; -webkit-user-drag: none; }
+.at-card .at-name { font-size: 13.5px; font-weight: 900; color: #14264a; line-height: 1.2; word-break: keep-all; letter-spacing: -.2px; }
+.at-card .at-tag { font-size: 10px; font-weight: 800; color: #5b6d8e; line-height: 1.3; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.at-card.st-now { background: #EFF6FF; border-color: #2563EB; }
+.at-card.st-now .at-tag { color: #1d4ed8; }
+.at-card.st-own { background: #ECFDF5; border-color: #16A34A; }
+.at-card.st-own .at-tag { color: #15803d; }
+.at-card.st-expect, .at-card.st-trial { background: rgba(208,106,93,.08); border-color: rgba(208,106,93,.45); }
+.at-card.st-expect .at-tag, .at-card.st-trial .at-tag { color: #9a4a3f; }
+.at-card.st-expect .at-icon img { opacity: .5; filter: grayscale(.5) saturate(.6); }
+.at-card.st-trial { border-color: #D06A5D; box-shadow: 0 0 0 2px rgba(208,106,93,.22); background: rgba(208,106,93,.16); }
+.at-card.st-trial .at-icon img { opacity: 1; filter: none; }
+.pvtag { position: absolute; right: 4px; top: 4px; font-style: normal; font-size: 8px; font-weight: 900; line-height: 1; padding: 3px 5px; border-radius: 6px; background: #D06A5D; color: #fff; letter-spacing: -.2px; }
+.at-card .at-pv { right: 6px; top: 6px; }
+
+/* ── v2.3.5: 팀별 장비 비교분석표 (1화면) ── */
+.sheet.vote.compare { padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+.tcmp-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.tcmp-card { border-radius: 16px; border: 1.5px solid #dfe9f7; background: #f8fbff; padding: 10px 11px 9px; }
+.tcmp-card.hero { border: 2.5px solid #D4A13E; background: #FFFBEB; box-shadow: 0 8px 18px rgba(212,161,62,.18); }
+.tcmp-hhead { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.tmyteam { flex: 0 0 auto; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: linear-gradient(180deg, #e7c169, #b3872b); color: #1a1202; font-size: 9px; font-weight: 900; letter-spacing: .3px; white-space: nowrap; }
+.tcmp-htitle { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 900; color: #14264a; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tcmp-htot { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: #1652d8; white-space: nowrap; }
+.tcmp-htot b { font-weight: 900; }
+.tcmp-card.t-a { border-color: #cbd5e1; background: #f8fafc; }
+.tcmp-card.t-b { border-color: #93dde2; background: #effcf9; }
+.tcmp-card.t-c { border-color: #d4a13e; background: #fbf5e6; }
+.tcmp-head2 { display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px; min-width: 0; }
+.tcmp-l1 { font-size: 13px; font-weight: 900; color: #14264a; line-height: 1.25; word-break: keep-all; }
+.tcmp-card.t-b .tcmp-l1 { color: #0b5a69; }
+.tcmp-card.t-c .tcmp-l1 { color: #13203d; }
+.tcmp-l2 { font-size: 11.5px; font-weight: 800; color: #5b6d8e; white-space: nowrap; }
+.tcmp-l2 b { font-weight: 900; }
+.tcmp-bars { display: flex; flex-direction: column; gap: 4px; }
+.tcmp-brow { display: flex; align-items: center; gap: 6px; }
+.tcmp-bl { flex: 0 0 54px; font-size: 10.5px; font-weight: 900; color: #2f4468; white-space: nowrap; }
+.tcmp-track { flex: 1 1 auto; min-width: 30px; height: 8px; border-radius: 999px; background: #e3ebf7; overflow: hidden; }
+.tcmp-card.hero .tcmp-track { background: #f1e6c4; }
+.tcmp-track i { display: block; height: 100%; border-radius: 999px; }
+.tcmp-track i.sf-safe { background: linear-gradient(90deg, #22c55e, #16A34A); }
+.tcmp-track i.sf-warn { background: linear-gradient(90deg, #f59e0b, #d97706); }
+.tcmp-track i.sf-danger { background: linear-gradient(90deg, #f87171, #dc2626); }
+.tcmp-track i.sf-pride { background: linear-gradient(90deg, #60a5fa, #2563EB); }
+.tcmp-track i.sf-adopt { background: linear-gradient(90deg, #34d399, #0d9488); }
+.tcmp-bv { flex: 0 0 46px; text-align: right; font-size: 11.5px; font-weight: 900; color: var(--t-dark); white-space: nowrap; letter-spacing: -.2px; }
+.tcmp-deltas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.tcmp-delta { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 3px; border-radius: 11px; border: 1.5px solid #cbd5e1; background: #F1F5F9; color: #475569; text-align: center; min-width: 0; }
+.tcmp-delta span { font-size: 9px; font-weight: 800; white-space: nowrap; }
+.tcmp-delta b { font-size: 12px; font-weight: 900; white-space: nowrap; letter-spacing: -.2px; }
+.tcmp-delta.up { border-color: #86efac; background: #F0FDF4; color: #16A34A; }
+.tcmp-delta.flat { border-color: #cbd5e1; background: #F1F5F9; color: #475569; }
+.tcmp-delta.down { border-color: #fca5a5; background: #FEF2F2; color: #DC2626; }
+.tcmp-basis { margin: 5px 0 0; text-align: center; font-size: 9.5px; font-weight: 800; color: #8a6a1f; line-height: 1.35; word-break: keep-all; }
+.tcmp-cta { width: 100%; min-height: 58px; height: auto; flex-direction: column; gap: 1px; border-radius: 18px; padding: 8px 12px; }
+.tcmp-cta .cta-main { display: block; font-size: 15px; font-weight: 900; letter-spacing: -.2px; line-height: 1.25; }
+.tcmp-cta .cta-sub { display: block; font-size: 11.5px; font-weight: 800; opacity: .92; }
+
+/* ── v2.3.5: 새 단체 장비 의견을 듣습니다 (2화면 · 카톡방 익명 투표 안내) ── */
+.sheet.vote .vote-head { margin-bottom: 8px; }
+.vback { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 11px; border: 1px solid var(--line); background: #fff; color: var(--navy); font-size: 22px; font-weight: 900; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0 0 3px; }
+.vback:active { transform: scale(.95); }
+.vnotice { display: flex; flex-direction: column; gap: 3px; padding: 10px 11px; margin-bottom: 8px; border-radius: 14px; background: linear-gradient(160deg, #FFF7E6, #FFFBEB); border: 1.5px solid #f6d27a; }
+.vnotice .vnotice-t { font-size: 13px; font-weight: 900; color: #8a5a0a; line-height: 1.35; word-break: keep-all; }
+.vnotice .vnotice-s { font-size: 10.5px; font-weight: 800; color: #9a6a1f; line-height: 1.4; word-break: keep-all; }
+.vcard { border: 1.5px solid #e3ecfa; background: #f8fbff; border-radius: 16px; padding: 10px 11px; margin-bottom: 8px; }
+.vcard.simple { background: #fff; }
+.vcard-title { font-size: 13.5px; font-weight: 900; color: var(--navy); line-height: 1.3; word-break: keep-all; }
+.vcard-amt { margin-top: 4px; font-size: 12px; font-weight: 900; color: #1652d8; line-height: 1.35; word-break: keep-all; }
+.vcard-amt em { font-style: normal; font-weight: 800; color: #6b7fa3; font-size: 10.5px; }
+.vcard-items { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.vci { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 2px; border-radius: 999px; background: #fff; border: 1px solid #dbe6f5; font-size: 10.5px; font-weight: 800; color: #2c3d5c; white-space: nowrap; }
+.vci img { width: 22px; height: 22px; object-fit: contain; display: block; }
+.vcard-desc { margin-top: 6px; font-size: 10.5px; font-weight: 800; color: #41598a; line-height: 1.4; word-break: keep-all; }
+.mykid-cta { margin: 12px 0 4px; }
+.mykid-cta-btn { display: block; width: 100%; padding: 12px 12px 10px; border-radius: 16px; border: 1.5px solid #16A34A; background: linear-gradient(160deg, #F0FDF4, #ECFDF5 60%, #FFFBEB); color: #15803d; font-size: 14.5px; font-weight: 900; cursor: pointer; letter-spacing: -.2px; box-shadow: 0 8px 18px rgba(22,163,74,.14); }
+.mykid-cta-btn:active { transform: scale(.98); }
+.mykid-cta-sub { margin: 5px 0 0; text-align: center; font-size: 10px; font-weight: 800; color: #4f7a63; line-height: 1.4; word-break: keep-all; }
 
 /* 액션바 스타일은 위 statbars 블록 참고 (v2.3.3에서 금액 요약 바 제거) */
 
@@ -868,7 +956,7 @@ body.team-c .item-hero { color: #f5e6bf; border-bottom: 2px solid rgba(212,161,6
   #scr-personal { align-items: center; }
   .phead { width: min(720px, 100%); border-radius: 0 0 20px 20px; margin: 0 auto; }
   .stageWrap { width: min(720px, 100%); }
-  .allbar { width: min(720px, 100%); margin-left: auto; margin-right: auto; }
+  .allbanner { width: min(720px, 100%); margin-left: auto; margin-right: auto; }
   .statbars, .actionbar { width: min(720px, 100%); margin-left: auto; margin-right: auto; }
   .mk-head, .mk-scroll { width: min(560px, 100%); margin-left: auto; margin-right: auto; }
   .mk-head { border-radius: 0 0 18px 18px; }
