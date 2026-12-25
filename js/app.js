@@ -1,4 +1,4 @@
-/* LVUPBC Locker Room v2.4.5 — 인트로(라커룸 들어가기) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+/* LVUPBC Locker Room v2.5 — 인트로(라커룸 들어가기 + 나·루터 무테 스탬프) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
    · 단일 흐름: STEP 1 우리팀(보기 전용) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 안건 시안 → STEP 4 입장 + 자유 피팅 쇼룸
    · 단일 🔒 관리자 창: PIN → 탭 5개(우리팀/A팀/B팀/C팀/남기는 글) · 23종 체크박스 · [서버 저장] → 실시간 재계산
    · 단일 원본: Supabase lvupbc_team_configs GET(읽기 공개) → S.included → 모든 화면·지표·안건 금액 실시간 자동 계산
@@ -9,6 +9,7 @@
    · v2.4.3: (P0 hotfix) style.css 헤더 주석 조기 종료 토큰 제거 → :root 색상 변수 복구 · 펌웨어 변경 없음
    · v2.4.4: 안건 시안 1안 중립화(2·3안과 동일 흰 카드) · 기존 단독 가방 안 제거 → '전달 말씀 · 남기는 글' 큰 카드 · 🔒 관리자 [남기는 글] 탭 → lvupbc_save_agenda_note 서버 저장(미설치 시 localStorage 폴백)
    · v2.4.5: STEP 3 3개 지표 카드(.mcard) 분리 + 우리팀 ★ 강조(연파랑 행·14px 막대·17px 숫자) · 안건 시안 기본 '남기는 글' 교체 + .note-body 내부 스크롤(600자 오버플로 방어)
+   · v2.5: 대문 하단 나·루터 무테 스탬프(탭 → narouter.kr/portfolio 새 탭) · STEP 1·2 보유 칩 숨김 → '총 N종 보기 ⌄' 버튼 + 3대 지표 카드(100점 만점 정수·누르면 품목 모달) · STEP 3 MY TEAM 배너 확대 + 44px+ A/B/C 대비 칩(누르면 비교 모달) · 지표 카드 = 우리팀 막대+점수+1줄 분석+'타팀 비교 ›'(누르면 4팀 막대+보유/미보유 품목 모달)
    · NO real person / school references */
 (function () {
   'use strict';
@@ -29,12 +30,12 @@
   var TEAM_CYCLE = ['a', 'b', 'c'];
   var STEP_INDEX = { intro: 0, step1: 1, step2: 2, step3: 3, agenda: 3, entry: 4, step4: 4 };
   var STEP_HASH = { intro: '#intro', step1: '#step1', step2: '#step2', step3: '#step3', agenda: '#agenda', entry: '#entry', step4: '#step4' };
-  var MODAL_HASH = { item: '#lv-item', face: '#lv-face', pin: '#lv-pin', admin: '#lv-admin' };
+  var MODAL_HASH = { item: '#lv-item', info: '#lv-info', face: '#lv-face', pin: '#lv-pin', admin: '#lv-admin' };
   var TEAM_KEY = ['a', 'b', 'c', 'our'];
   var TOP_GROUP = ['pullover', 'windbreaker', 'jacket', 'tracksuit'];
 
   var S = null;
-  var modalType = null;            // null | 'item' | 'face' | 'pin' | 'admin'
+  var modalType = null;            // null | 'item' | 'info' | 'face' | 'pin' | 'admin'
   var adminTeam = 'our';
   var adminDraft = null;           // { our:[], a:[], b:[], c:[] }
   var adminSaving = false;
@@ -518,18 +519,81 @@
       w.classList.toggle('at-end', !can || c.scrollTop + c.clientHeight >= c.scrollHeight - 2);
     });
   }
-  function miniStatHTML(tid) {
-    var sf = safetyOf(tid), pr = prideOf(tid), ad = adoptionOf(tid);
-    var sfCls = sf.grade.key === 'safe' ? 'ms-safe' : (sf.grade.key === 'warn' ? 'ms-warn' : 'ms-danger');
-    var adCls = ad.pct >= 100 ? 'ms-safe' : 'ms-blue';
-    return '<div class="mini-stats">' +
-      '<div class="ms" data-mstat="safety"><span>안전 지표</span><b class="' + sfCls + '">' + fmtPct(sf.pct) + '</b></div>' +
-      '<div class="ms" data-mstat="pride"><span>팀 프라이드</span><b class="ms-blue">' + fmtPct(pr.pct) + '</b></div>' +
-      '<div class="ms" data-mstat="adopt"><span>장비 채택도</span><b class="' + adCls + '">' + fmtPct(ad.pct) + '</b></div>' +
-      '</div>';
+  // ───────────────────────── v2.5 3대 지표 — 100점 만점 정수(점) 통일 ─────────────────────────
+  function metricOf(key) {
+    for (var i = 0; i < LV.METRICS.length; i++) if (LV.METRICS[i].key === key) return LV.METRICS[i];
+    return null;
+  }
+  function metricPct(key, tid) {
+    if (key === 'safety') return safetyOf(tid).pct;
+    if (key === 'pride') return prideOf(tid).pct;
+    return adoptionOf(tid).pct;
+  }
+  function metricPts(key, tid) { return Math.round(metricPct(key, tid)); }
+  /* 지표별 기준 품목 — 안전: 보호 장비 7종 · 팀 프라이드: 팀 통일 장비 12종 · 장비 채택도: B팀 기본 20종 */
+  function metricItemIds(key) {
+    if (key === 'safety') return LV.SAFE_ITEMS.map(function (s) { return s.id; });
+    if (key === 'pride') return LV.PRIDE_ITEMS.slice();
+    return LV.TEAMS.b.included.slice();
+  }
+  function metricBasisNote(key) {
+    if (key === 'safety') return '안전 지표 = 보호 장비 7종(헬멧·팔꿈치·정강이·슬라이딩·배팅장갑·글러브·배트) 기준 100점 만점';
+    if (key === 'pride') return '팀 프라이드 = 유니폼 6종 · 츄리닝 상·하 · 바람막이 · 풀오버 · 야구잠바 · 야구가방(백팩) 12종 기준 100점 만점';
+    return '장비 채택도 = 정식 시합 참가팀(B팀) 기본 20종 기준 100점 만점';
+  }
+  /* 1줄 분석글 — 실제 우리팀 포함 품목(S.included.our) 기준 조건부 문구 */
+  function metricAnalysis(key) {
+    var inc = includedOf('our');
+    if (key === 'safety') {
+      var miss = LV.SAFE_ITEMS.filter(function (s) { return inc.indexOf(s.id) < 0; });
+      if (!miss.length) return '보호 장비 7종을 모두 갖춰 안전 지표가 100점 만점이에요.';
+      if (inc.indexOf('helmet') < 0) return '타석 머리 보호(헬멧)부터 비어 있어요. 가장 먼저 챙길 품목이에요.';
+      if (miss.length === 1) return LV.byId(miss[0].id).name + ' 하나만 더하면 안전 지표가 100점이 돼요.';
+      if (miss.length === 2) return '부상을 막아 주는 보호대류가 2종만 비어 있어요. 필요한 것부터 채우면 좋아요.';
+      return '타격·주루 시 부상을 막아 주는 보호대류가 아직 비어 있어요.';
+    }
+    if (key === 'pride') {
+      var pMiss = LV.PRIDE_ITEMS.filter(function (id) { return inc.indexOf(id) < 0; });
+      if (!pMiss.length) return '유니폼·츄리닝·단체복까지 모두 갖춰 팀 프라이드가 100점 만점이에요.';
+      var uniMiss = LV.UNIFORM6.filter(function (id) { return inc.indexOf(id) < 0; });
+      if (!uniMiss.length) {
+        var outerLeft = ['windbreaker', 'pullover', 'jacket', 'backpack'].filter(function (id) { return inc.indexOf(id) < 0; });
+        if (outerLeft.length >= 2) return '유니폼·츄리닝이 탄탄해요. 동계 단체복까지 더하면 팀 이미지가 확 살아요.';
+        if (outerLeft.length === 1) return LV.byId(outerLeft[0]).name + ' 하나만 더하면 팀 프라이드가 100점이에요.';
+      }
+      return '유니폼·츄리닝이 아직 비어 있어요. 기본 단체복부터 맞추면 팀 이미지가 살아나요.';
+    }
+    var a = metricPts('adoption', 'our');
+    if (a > 100) return '정식 시합 참가팀(B팀) 기준 100점을 넘어섰어요. 시합 준비가 탄탄해요.';
+    if (a === 100) return '정식 시합 참가팀(B팀) 기준 100점을 채웠어요. 시합 준비가 탄탄해요.';
+    if (a >= 50) return '정식 시합 참가팀(B팀) 기준 절반을 넘었어요. 필요한 것부터 채우면 좋아요.';
+    return '정식 시합 참가팀(B팀) 기준 아직 절반이 안 돼요. 필요한 것부터 채우면 좋아요.';
   }
 
-  // ───────────────────────── INTRO (v2.4.1 첫 대문) ─────────────────────────
+  /* v2.5: STEP 1·2 3대 지표 카드 — 100점 만점 정수(점) · 누르면 해당 보유/미보유 품목 모달 */
+  function miniStatHTML(tid) {
+    var h = '<div class="mini-stats">';
+    LV.METRICS.forEach(function (m) {
+      var pts = metricPts(m.key, tid);
+      var cls = 'ms-blue';
+      if (m.key === 'safety') cls = pts >= 100 ? 'ms-safe' : (pts >= LV.SAFE_WARN_PCT ? 'ms-warn' : 'ms-danger');
+      else if (m.key === 'adoption' && pts >= 100) cls = 'ms-safe';
+      h += '<button type="button" class="ms" data-metric-open="' + m.key + '" data-mstat="' + m.key + '" aria-haspopup="dialog" aria-label="' + esc(m.short + ' ' + pts + '점 · 보유·미보유 품목 보기') + '">' +
+        '<span class="ms-t">' + esc(m.short) + '</span>' +
+        '<b class="' + cls + '">' + pts + '<small>점</small></b>' +
+        '<em class="ms-more" aria-hidden="true">품목 보기 ›</em></button>';
+    });
+    return h + '</div>';
+  }
+
+  /* v2.5: 보유 품목 칩 목록 숨김 → '총 N종 보기 ⌄' 버튼(누르면 보유/미보유 품목 모달) */
+  function totalOpenHTML(tid) {
+    var cnt = countStatus(tid);
+    return '<button type="button" class="cnt-open" data-items-open="' + tid + '" data-total="' + tid + '" aria-haspopup="dialog" aria-label="' + esc('총 ' + cnt.total + '종 보유·미보유 품목 보기') + '">' +
+      '<b>총 ' + cnt.total + '종 보기</b><span class="co-chev" aria-hidden="true">⌄</span></button>';
+  }
+
+  // ───────────────────────── INTRO (v2.4.1 첫 대문 + v2.5 나·루터 무테 스탬프) ─────────────────────────
   function htmlIntro() {
     var h = '<div class="stagebox intro-stage"><div class="stage" data-stage>' + stageHTML('our', 'front', {}, {}) + '</div></div>';
     h += '<div class="intro-card">' +
@@ -537,8 +601,13 @@
       '<h1>우리 팀 라커룸</h1>' +
       '<p class="intro-sub">유니폼 입혀 보고 · 장비 비교하고<br>학부모 의견까지 한 곳에서</p>' +
       '<button type="button" class="btn primary big intro-cta" data-go="step1">라커룸 들어가기</button>' +
-      '<p class="intro-foot">v2.4.5 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
+      '<p class="intro-foot">v2.5 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
       '</div>';
+    /* v2.5: 나·루터(NA+ROUTER) 무테 스탬프 — 테두리·박스·배경 카드 없이 대문 배경에 은은하게 스며드는 워터마크 · 탭 → 새 탭 */
+    h += '<a class="nr-stamp" href="' + NAURUTR_URL + '" target="_blank" rel="noopener" aria-label="나·루터 NA+ROUTER — 우리 동네 알짜 정보 (새 탭으로 열림)">' +
+      '<img class="nr-art" src="assets/narutr-stamp-art.svg" alt="" draggable="false">' +
+      '<span class="nr-txt"><span class="nr-line1"><span class="nr-ko">나<span class="nr-dot">·</span>루터</span><span class="nr-en">NA+ROUTER</span></span>' +
+      '<span class="nr-tag">내 길과 사람을 잇는 고요한 공간</span></span></a>';
     return h;
   }
 
@@ -552,8 +621,8 @@
     h += floatcardsHTML('our');
     h += '</div>';
     h += '<div class="bcard">' +
-      '<div class="bc-head"><h2>우리팀 LVUPBC</h2><span class="cnt-pill" data-cnt="our">총 ' + cnt.total + '종 (현재 ' + cnt.now + ' · 개인 ' + cnt.own + ')</span></div>' +
-      chipsHTML('our') + miniStatHTML('our') +
+      '<div class="bc-head"><h2>우리팀 LVUPBC</h2><span class="cnt-pill" data-cnt="our">현재 ' + cnt.now + ' · 개인 ' + cnt.own + '</span></div>' +
+      totalOpenHTML('our') + miniStatHTML('our') +
       '<div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary big grow" data-go="step2">다음 · 타팀 구경하기 ›</button></div>' +
       '</div>';
     return h;
@@ -578,7 +647,7 @@
     var cnt = countStatus(tid);
     var d = relDelta(tid);
     var dCls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
-    var dTxt = '우리팀 대비 ' + (d > 0 ? '+' + d + '%' : d + '%');
+    var dTxt = '우리팀 대비 ' + (d > 0 ? '+' + d + '점' : d + '점');
     var nxt = nextUnseenTeam(tid);
     var h = teamSwitcherHTML();
     h += '<div class="stagebox">';
@@ -590,8 +659,8 @@
     h += floatcardsHTML(tid);
     h += '</div>';
     h += '<div class="bcard">' +
-      '<div class="bc-head compact"><h2 data-team-title="' + tid + '">' + esc(t.labelFull) + '</h2><span class="cnt-pill" data-cnt="' + tid + '">총 ' + cnt.total + '종 (현재 ' + cnt.now + ' · 개인 ' + cnt.own + ')</span></div>' +
-      chipsHTML(tid) + miniStatHTML(tid) +
+      '<div class="bc-head compact"><h2 data-team-title="' + tid + '">' + esc(t.labelFull) + '</h2><span class="cnt-pill" data-cnt="' + tid + '">현재 ' + cnt.now + ' · 개인 ' + cnt.own + '</span></div>' +
+      totalOpenHTML(tid) + miniStatHTML(tid) +
       '<div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost" data-go="step1">‹ 이전</button>' +
       (nxt
         ? '<button type="button" class="btn primary fs15 grow" data-step2-next="' + nxt + '">다음 · ' + esc(LV.teamById(nxt).shortLabel) + ' (' + esc(LV.teamById(nxt).tabSub) + ') 보기 ›</button>'
@@ -610,40 +679,54 @@
     setStep2Team(id);
   }
 
-  // ───────────────────────── STEP 3 ─────────────────────────
+  // ───────────────────────── STEP 3 (v2.5: MY TEAM 배너 확대 · 44px+ 대비 칩 · 지표 카드 = 우리팀 막대+점수+1줄 분석+'타팀 비교 ›') ─────────────────────────
   function deltaChipsHTML() {
-    var ourAd = adoptionOf('our').pct;
+    var ourPts = metricPts('adoption', 'our');
     return ['a', 'b', 'c'].map(function (oid) {
       var t = LV.teamById(oid);
-      var d = Math.round(ourAd - adoptionOf(oid).pct);
+      var d = ourPts - metricPts('adoption', oid);
       var cls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
-      var txt = d > 0 ? ('+' + d + '% ▲') : (d === 0 ? '동일' : (d + '% ▼'));
-      return '<div class="dchip ' + cls + '" data-delta-team="' + oid + '" data-delta="' + d + '"><b>' + esc(t.deltaLabel || t.shortLabel || t.label) + ' 대비</b> <span>' + txt + '</span></div>';
+      var txt = d > 0 ? ('+' + d + '점 ▲') : (d === 0 ? '동점' : (d + '점 ▼'));
+      return '<button type="button" class="dchip ' + cls + '" data-compare-open="' + oid + '" data-delta-team="' + oid + '" data-delta="' + d + '" aria-haspopup="dialog" aria-label="' + esc(t.shortLabel + ' 대비 ' + txt + ' — 품목 비교 보기') + '">' +
+        '<b>' + esc(t.shortLabel) + ' 대비</b><span>' + txt + '</span></button>';
     }).join('');
   }
-  /* v2.4.5: 지표 카드 1줄 — 우리팀 ★ 줄은 연파랑 강조(14px 막대·17px 숫자·13px 라벨), 타팀 3줄은 차분(6px 막대·9.5px 숫자·9px 라벨) */
-  function mcRowHTML(label, pct, cls, wPct) {
+  /* 4팀 비교 모달 전용 막대 줄 — 정수 점(점) 통일 · 우리팀 ★ 줄은 연파랑 강조 */
+  function mcRowHTML(label, pts, cls, wPct) {
     var w = Math.max(0, Math.min(100, wPct));
-    var fill = (pct > 0) ? Math.max(4, w) : 0;
+    var fill = (pts > 0) ? Math.max(4, w) : 0;
     if (cls === 'our') {
       return '<div class="mc-row our" data-mrow="our"><span class="mc-l">우리팀 ★</span>' +
         '<span class="mc-track" aria-hidden="true"><i class="our" style="width:' + r1(fill) + '%"></i></span>' +
-        '<b class="mc-v">' + fmtPct(pct) + '</b></div>';
+        '<b class="mc-v">' + pts + '점</b></div>';
     }
     return '<div class="mc-row" data-mrow="' + cls + '"><span class="mc-l">' + label + '</span>' +
       '<span class="mc-track" aria-hidden="true"><i class="' + cls + '" style="width:' + r1(fill) + '%"></i></span>' +
-      '<b class="mc-v ' + cls + '">' + fmtPct(pct) + '</b></div>';
+      '<b class="mc-v ' + cls + '">' + pts + '점</b></div>';
   }
-  function cmpMetricCardHTML(key, title, tag, getter) {
-    var pcts = ['our', 'a', 'b', 'c'].map(function (id) { return getter(id); });
-    var maxPct = Math.max.apply(null, pcts.concat([100]));   /* 115%(C팀) 초과분도 100% 폭 안에 비례 표시 */
-    var h = '<section class="mcard" data-metric-card="' + key + '">' +
-      '<div class="mc-head"><span class="mc-title">' + title + '</span><span class="mc-tag">' + tag + '</span></div>' +
-      mcRowHTML('우리팀 ★', pcts[0], 'our', pcts[0] / maxPct * 100);
+  /* 모달용 4팀 비교 막대 (100점 만점 정수 · 채택도는 최대값 비례 폭) */
+  function metricTeamsHTML(key) {
+    var pcts = ['our', 'a', 'b', 'c'].map(function (id) { return metricPct(key, id); });
+    var maxPct = Math.max.apply(null, pcts.concat([100]));
+    var h = '<section class="cmp4" data-cmp4="' + key + '" aria-label="4팀 비교 막대">';
+    h += mcRowHTML('우리팀 ★', Math.round(pcts[0]), 'our', pcts[0] / maxPct * 100);
     ['a', 'b', 'c'].forEach(function (tid, i) {
-      h += mcRowHTML(esc(LV.teamById(tid).barLabel), pcts[i + 1], tid, pcts[i + 1] / maxPct * 100);
+      h += mcRowHTML(esc(LV.teamById(tid).barLabel), Math.round(pcts[i + 1]), tid, pcts[i + 1] / maxPct * 100);
     });
     return h + '</section>';
+  }
+  function metricCardHTML(m) {
+    var pts = metricPts(m.key, 'our');
+    var fill = pts > 0 ? Math.max(4, Math.min(100, pts)) : 0;
+    return '<section class="mcard" data-metric-card="' + m.key + '" data-metric-open="' + m.key + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(m.short + ' ' + pts + '점 · 타팀 비교와 보유·미보유 품목 보기') + '">' +
+      '<div class="mc-head"><span class="mc-title">' + m.title + '</span><span class="mc-max">100점 만점</span>' +
+      '<button type="button" class="mcmp" data-metric-open="' + m.key + '">타팀 비교 ›</button></div>' +
+      '<div class="mc-row our" data-mrow="our">' +
+        '<span class="mc-l">우리팀 ★</span>' +
+        '<span class="mc-track" aria-hidden="true"><i class="our" style="width:' + fill + '%"></i></span>' +
+        '<b class="mc-v">' + pts + '점</b></div>' +
+      '<p class="mc-desc" data-mdesc="' + m.key + '">' + esc(metricAnalysis(m.key)) + '</p>' +
+      '</section>';
   }
   function htmlStep3() {
     var cnt = countStatus('our');
@@ -652,9 +735,7 @@
       '<span class="mytag">MY TEAM</span>' +
       '<div class="hero-top"><h2>우리팀 LVUPBC</h2><span class="cnt-pill gold">현재 ' + cnt.now + ' · 개인 ' + cnt.own + '</span></div>' +
       '<div class="deltas">' + deltaChipsHTML() + '</div></section>';
-    h += cmpMetricCardHTML('safety', '🛡️ 안전 지표', '부상 예방 · 상한 100%', function (id) { return safetyOf(id).pct; });
-    h += cmpMetricCardHTML('pride', '👑 팀 프라이드', '유니폼 · 단체복', function (id) { return prideOf(id).pct; });
-    h += cmpMetricCardHTML('adoption', '📊 장비 채택도', 'B팀 기준 100%', function (id) { return adoptionOf(id).pct; });
+    LV.METRICS.forEach(function (m) { h += metricCardHTML(m); });
     h += '<div class="agree-note" data-agree-note><b>새 단체 장비 의견을 듣습니다</b><span>실제 투표는 카톡방 무기명(노출X)으로 진행됩니다.</span></div>';
     h += '</div>';
     h += '<div class="btnrow view-foot"><button type="button" class="btn ghost" data-go="step2">‹ 이전</button>' +
@@ -790,6 +871,7 @@
   function render() {
     var step = S.step;
     if (step === 'step2') markSeen(S.step2Team);   /* STEP 2 진입 시 현재 보이는 팀 자동 열람 (진행 바·탭 배지보다 먼저) */
+    document.body.classList.toggle('is-intro', step === 'intro');   /* v2.5: 대문에서는 하단 pill 푸터를 숨기고 무테 스탬프 표시 */
     applyTone(step === 'step2' ? S.step2Team : 'our');
     renderTop(step);
     renderQuest(step);
@@ -846,6 +928,87 @@
       '</div>' +
       '<div class="modal-actions"><button type="button" class="btn primary" data-close>확인</button></div>';
     openModal('item', html, { center: true, sheetClass: 'item-sheet' });
+  }
+
+  // ───────────────────────── v2.5 큰 인포창(중앙 모달) — 보유/미보유 품목 · 지표 · A/B/C 대비 비교 ─────────────────────────
+  function infoHeroHTML(eyebrow, nameHTML, rightHTML, nameIsHTML) {
+    return '<div class="item-hero info-hero">' +
+      '<div class="hero-txt"><span class="hero-cat">' + esc(eyebrow) + '</span><span class="hero-name">' + (nameIsHTML ? nameHTML : esc(nameHTML)) + '</span></div>' +
+      (rightHTML || '') +
+      '<button type="button" class="closebtn" data-close aria-label="닫기">✕</button></div>';
+  }
+  function itemTileHTML(it, owned) {
+    return '<div class="imtile' + (owned ? ' on' : ' miss') + '" data-imitem="' + it.id + '" data-imowned="' + (owned ? '1' : '0') + '">' +
+      '<span class="imicon"><img src="' + it.icon + '" alt="" draggable="false"></span>' +
+      '<span class="imtxt"><b>' + esc(it.name) + '</b><em>' + (owned ? '보유' : '미보유') + '</em></span></div>';
+  }
+  /* 기준 품목 ids 를 보유/미보유 두 그룹으로 나눠 타일 그리드로 표시 */
+  function itemGroupHTML(ids, inc) {
+    var owned = ids.filter(function (id) { return inc.indexOf(id) >= 0; });
+    var missing = ids.filter(function (id) { return inc.indexOf(id) < 0; });
+    var h = '<section class="imblock have" data-imblock="owned"><h4>보유 품목 <span>' + owned.length + '종</span></h4>' +
+      (owned.length ? '<div class="imgrid">' + owned.map(function (id) { return itemTileHTML(LV.byId(id), true); }).join('') + '</div>' : '<p class="im-empty">보유 품목이 없어요.</p>') +
+      '</section>';
+    h += '<section class="imblock miss" data-imblock="missing"><h4>미보유 품목 <span>' + missing.length + '종</span></h4>' +
+      (missing.length ? '<div class="imgrid">' + missing.map(function (id) { return itemTileHTML(LV.byId(id), false); }).join('') + '</div>' : '<p class="im-empty">미보유 품목이 없어요.</p>') +
+      '</section>';
+    return h;
+  }
+  /* 총 N종 보기 ⌄ — 해당 팀의 23종 보유/미보유 품목 리스트 (STEP 1·2) */
+  function openItemsModal(tid) {
+    var t = LV.teamById(tid); if (!t) return;
+    var cnt = countStatus(tid);
+    var inc = includedOf(tid);
+    var allIds = LV.ITEMS.map(function (it) { return it.id; });
+    var miss = LV.ITEMS.length - cnt.total;
+    var html = infoHeroHTML('보유 품목 · 총 ' + cnt.total + '종', t.labelFull + ' · 품목', '') +
+      '<div class="list-sum" data-list-sum><span><em>총</em><b>' + cnt.total + '</b>종</span><span><em>현재</em><b>' + cnt.now + '</b></span><span><em>개인</em><b>' + cnt.own + '</b></span><span><em>미보유</em><b>' + miss + '</b>종</span></div>' +
+      itemGroupHTML(allIds, inc) +
+      '<div class="modal-actions"><button type="button" class="btn primary" data-close>확인</button></div>';
+    openModal('info', html, { center: true, sheetClass: 'item-sheet info-sheet' });
+  }
+  /* 3대 지표 큰 인포창 — STEP 1·2는 그 팀 기준 보유/미보유 품목, STEP 3는 4팀 비교 막대 + 우리팀 보유/미보유 품목 */
+  function openMetricModal(key, tid) {
+    var m = metricOf(key); if (!m) return;
+    tid = tid || (S.step === 'step2' ? S.step2Team : 'our');
+    var t = LV.teamById(tid) || LV.teamById('our');
+    var pts = metricPts(key, tid);
+    var ids = metricItemIds(key);
+    var inc = includedOf(tid);
+    var showTeams = (S.step === 'step3');
+    var eyebrow = '100점 만점 · ' + m.tag + (tid !== 'our' ? ' · ' + t.shortLabel : '');
+    var html = infoHeroHTML(eyebrow, m.title, '<div class="hero-score"><b>' + pts + '</b><small>점</small></div>', true) +
+      '<p class="info-desc">' + esc(m.desc) + '</p>';
+    if (showTeams) html += metricTeamsHTML(key);
+    html += itemGroupHTML(ids, inc);
+    html += '<p class="im-note">' + esc(metricBasisNote(key)) + '</p>';
+    html += '<div class="modal-actions"><button type="button" class="btn primary" data-close>확인</button></div>';
+    openModal('info', html, { center: true, sheetClass: 'item-sheet info-sheet' });
+  }
+  /* STEP 3 A/B/C 대비 칩 — 우리팀이 더 가진 품목 vs 상대팀만 가진 품목 비교 */
+  function openCompareModal(oid) {
+    var t = LV.teamById(oid); if (!t || oid === 'our') return;
+    var ourPts = metricPts('adoption', 'our'), oPts = metricPts('adoption', oid);
+    var d = ourPts - oPts;
+    var dCls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
+    var dTxt = d > 0 ? ('+' + d + '점 ▲') : (d === 0 ? '동점' : (d + '점 ▼'));
+    var our = includedOf('our'), oth = includedOf(oid);
+    var ourOnly = LV.ITEMS.filter(function (it) { return our.indexOf(it.id) >= 0 && oth.indexOf(it.id) < 0; });
+    var othOnly = LV.ITEMS.filter(function (it) { return oth.indexOf(it.id) >= 0 && our.indexOf(it.id) < 0; });
+    var both = LV.ITEMS.filter(function (it) { return oth.indexOf(it.id) >= 0 && our.indexOf(it.id) >= 0; });
+    var html = infoHeroHTML('장비 채택도 · 100점 만점 · 우리팀 대비', '우리팀 vs ' + t.label, '') +
+      '<div class="cmp-box" data-cmp-box="' + oid + '">' +
+        '<div class="cb-col our"><span>우리팀 ★</span><b>' + ourPts + '<small>점</small></b><em>' + our.length + '종</em></div>' +
+        '<div class="cb-diff ' + dCls + '">' + dTxt + '</div>' +
+        '<div class="cb-col other"><span>' + esc(t.label) + '</span><b style="color:' + esc(t.color) + '">' + oPts + '<small>점</small></b><em>' + oth.length + '종</em></div>' +
+      '</div>';
+    html += '<section class="imblock have our-more" data-cmp-block="our-only"><h4>우리팀이 더 가진 품목 <span>' + ourOnly.length + '종</span></h4>' +
+      (ourOnly.length ? '<div class="imgrid">' + ourOnly.map(function (it) { return itemTileHTML(it, true); }).join('') + '</div>' : '<p class="im-empty">우리팀이 더 가진 품목이 없어요.</p>') + '</section>';
+    html += '<section class="imblock miss other-more" data-cmp-block="other-only"><h4>' + esc(t.shortLabel) + '만 가진 품목 <span>' + othOnly.length + '종</span></h4>' +
+      (othOnly.length ? '<div class="imgrid">' + othOnly.map(function (it) { return itemTileHTML(it, false); }).join('') + '</div>' : '<p class="im-empty">' + esc(t.shortLabel) + '만 가진 품목이 없어요.</p>') + '</section>';
+    html += '<p class="im-note">함께 가진 품목 ' + both.length + '종 · 우리팀 ' + our.length + '종 · ' + esc(t.shortLabel) + ' ' + oth.length + '종</p>';
+    html += '<div class="modal-actions"><button type="button" class="btn primary" data-close>확인</button></div>';
+    openModal('info', html, { center: true, sheetClass: 'item-sheet info-sheet' });
   }
 
   // ───────────────────────── face photo studio (100% client) ─────────────────────────
@@ -1317,6 +1480,9 @@
     if (nav) { step2Shift(nav.dataset.step2Nav === 'prev' ? -1 : 1); return; }
     var nx = t.closest('[data-step2-next]');
     if (nx) { setStep2Team(nx.dataset.step2Next); return; }
+    var ito = t.closest('[data-items-open]'); if (ito) { openItemsModal(ito.dataset.itemsOpen); return; }
+    var mto = t.closest('[data-metric-open]'); if (mto) { openMetricModal(mto.dataset.metricOpen); return; }
+    var cpo = t.closest('[data-compare-open]'); if (cpo) { openCompareModal(cpo.dataset.compareOpen); return; }
     var io = t.closest('[data-item-open]'); if (io) { openItemModal(io.dataset.itemOpen); return; }
     var fi = t.closest('[data-fit-info]'); if (fi) { openItemModal(fi.dataset.fitInfo); return; }
     var ft = t.closest('[data-fit]');
@@ -1348,6 +1514,7 @@
   function onAppKeydown(e) {
     var t = e.target; if (!t) return;
     if (e.key === 'Enter' || e.key === ' ') {
+      if (t.matches && t.matches('section[data-metric-open]')) { e.preventDefault(); openMetricModal(t.dataset.metricOpen); return; }
       var ft = t.closest && t.closest('[data-fit]');
       if (ft && !t.closest('.finfo')) { e.preventDefault(); toggleFit(ft.dataset.fit); }
     }
@@ -1464,6 +1631,13 @@
     prideOf: prideOf,
     adoptionOf: adoptionOf,
     relDelta: relDelta,
+    metricPct: metricPct,
+    metricPts: metricPts,
+    metricAnalysis: metricAnalysis,
+    metricItemIds: metricItemIds,
+    openItemsModal: openItemsModal,
+    openMetricModal: openMetricModal,
+    openCompareModal: openCompareModal,
     agendaData: agendaData,
     noteDisplay: noteDisplay,
     noteText: function () { return noteText; },

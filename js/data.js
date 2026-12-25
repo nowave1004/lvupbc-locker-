@@ -1,8 +1,9 @@
-/* LVUPBC Locker Room v2.4.5 — data & constants
+/* LVUPBC Locker Room v2.5 — data & constants
    · 23 items across 4 categories (기본/계절/특수/개인) · 4 teams (A LOW / B MIDDLE / C HIGH / 우리팀 LVUPBC)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers · 좌표 정합 그대로 재사용
    · 3대 지표: 안전 지표(상한 100% 캡) · 팀 프라이드 · 장비 채택도(B팀 기본 20종 = 100% 기준)
    · v2.4: 4단계 퀘스트(우리팀 → 타팀 → 비교·안건 → 자유 피팅 쇼룸) · 단일 🔒 관리자 창 · 단일 원본 실시간 계산
+   · v2.5: 3대 지표 100점 만점 정수 통일(42점·67점·55점) · METRICS 정의(안전 지표/팀 프라이드/장비 채택도)
    · NO real school / person / call references (neutral wording only) */
 window.LV = (function () {
   'use strict';
@@ -381,6 +382,13 @@ window.LV = (function () {
   var AGENDA_MEMO_DEFAULT = '내년부터 우리 팀이 전국대회 등 정식 대회에 참가하는 팀으로 도약을 앞두고 있습니다.\n동계 훈련과 시설 확장이 함께 진행되는 만큼, 무리하지 않고 순차적으로 준비하려 합니다.\n\n이번 논의는 그 첫걸음으로, 동계에 운동하는 아이들에게 필요한 부분부터 시합팀 기준에 맞춰 함께 고민해 보려 합니다.\n제 개인적인 생각으로는 3안 정도의 준비는 함께 해보면 어떨까 싶지만, 편하게 둘러보신 뒤 단톡방 무기명(노출X) 투표로 소중한 의견 남겨 주세요^^';
   var AGENDA_MEMO_MAX = 600;
 
+  /* ── v2.5: 3대 지표 정의 — 화면은 100점 만점 정수(점)로 통일 표시, 점수·품목은 app.js가 실시간 계산 ── */
+  var METRICS = [
+    { key: 'safety',   short: '안전 지표',   title: '🛡️ 안전 지표',   tag: '부상 예방',       desc: '경기 중 부상 위험을 예방하는 안전 점수입니다.' },
+    { key: 'pride',    short: '팀 프라이드', title: '👑 팀 프라이드', tag: '유니폼 · 단체복', desc: '아이들이 한 팀이라는 소속감과 자긍심을 느끼게 하는 팀 이미지 점수입니다.' },
+    { key: 'adoption', short: '장비 채택도', title: '📊 장비 채택도', tag: 'B팀 기준 100점',  desc: '정식 참가팀(B팀) 수준을 기준으로 한 야구팀 장비 준비 점수입니다.' }
+  ];
+
   /* ── 상태 용어 ── */
   var STATUS = {
     now:     { label: '현재',        short: '현재' },
@@ -390,7 +398,7 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.4.5',
+    version: 'v2.5',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',
@@ -457,7 +465,7 @@ window.LV = (function () {
     DEFAULT_OUR_ON: DEFAULT_OUR_ON, UNIFORM6: UNIFORM6,
     SAFETY_W: SAFETY_W, SAFETY_BASE: SAFETY_BASE, SAFETY_WARN_PCT: SAFETY_WARN_PCT,
     SAFE_ITEMS: SAFE_ITEMS, SAFE_BASE: SAFE_BASE, SAFE_WARN_PCT: SAFE_WARN_PCT,
-    PRIDE_ITEMS: PRIDE_ITEMS, B_BASE: B_BASE, STATUS: STATUS,
+    PRIDE_ITEMS: PRIDE_ITEMS, B_BASE: B_BASE, METRICS: METRICS, STATUS: STATUS,
     safePoints: safePoints, safePct: safePct, safeGrade: safeGrade,
     pridePts: pridePts, pridePct: pridePct, adoptionPct: adoptionPct,
     safetyPoints: safetyPoints, safetyPct: safetyPct, safetyGrade: safetyGrade,
