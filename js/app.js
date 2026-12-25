@@ -1,5 +1,10 @@
-/* LVUPBC Locker Room v2.5 — 인트로(라커룸 들어가기 + 나·루터 무테 스탬프) + 4단계 퀘스트 (우리팀 확인 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
-   · 단일 흐름: STEP 1 우리팀(보기 전용) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 안건 시안 → STEP 4 입장 + 자유 피팅 쇼룸
+/* LVUPBC Locker Room v2.5.1 — 대문 2카드(라커룸 카드 + 공식 나·루터 배너 카드) + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+   · 공통 상단 1줄 헤더: 좌측 `STEP N / 4` 컬러 배지 + 중앙 화면/팀명 + 우측 🔒 · 하단 pill 배너 삭제 · 큰 진행 바 삭제
+   · 사이버 코치(3포즈) 1회성 퀘스트 가이드: STEP 1 (3화면: 인사 3문장 → 총 N종 보기 스포트라이트 → 점수 카드 3개 스포트라이트) · STEP 2 1장 · STEP 3 2단계(안내 → 지표 3개 스포트라이트) · STEP 4 1장 · `건너뛰기`만 · 세션 내 스텝당 1회
+   · STEP 2: A·B·C 탭 삭제 → 해당 팀 배너 1개 + 좌우 ‹/› 전환 + 3단 배경(A 없음 / 우리·B 블루 락커 / C 우드 락커)
+   · STEP 3: 우리팀 노란 배너 + 지표 3개(형광 -30% 스페셜 컬러 · 우리팀 막대 + `비교 ›` + 1줄 분석) + 타팀 대비 3카드 → 큰 모달
+   · 안건 시안 3종(A/B/C 기준 최소 보강·균형 표준·풀세팅) → 상세 팝업 · `학부모 의견 · 무기명 투표 안내` 배너 → 전달 말씀 · 남기는 글 큰 팝업
+   · 단일 흐름: STEP 1 우리팀(보기 전용) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 안건 시안 → STEP 4 자유 피팅 쇼룸
    · 단일 🔒 관리자 창: PIN → 탭 5개(우리팀/A팀/B팀/C팀/남기는 글) · 23종 체크박스 · [서버 저장] → 실시간 재계산
    · 단일 원본: Supabase lvupbc_team_configs GET(읽기 공개) → S.included → 모든 화면·지표·안건 금액 실시간 자동 계산
    · 얼굴 사진 스튜디오: 이 기기(localStorage)에서만 처리 · 서버 업로드 없음
@@ -27,9 +32,11 @@
   var NAURUTR_URL = 'https://narouter.kr/portfolio/';
 
   var SEEN_KEY = 'lvupbc_v241_seen';          /* STEP 2 3팀 열람 상태 — 탭(sessionStorage)에만 · 새로 열면 처음부터 유도 */
+  var COACH_KEY = 'lvupbc_v251_coach';        /* 사이버 코치 완료/건너뛰기 스텝 — 탭(sessionStorage)에만 · 세션 내 스텝당 1회 */
   var TEAM_CYCLE = ['a', 'b', 'c'];
-  var STEP_INDEX = { intro: 0, step1: 1, step2: 2, step3: 3, agenda: 3, entry: 4, step4: 4 };
-  var STEP_HASH = { intro: '#intro', step1: '#step1', step2: '#step2', step3: '#step3', agenda: '#agenda', entry: '#entry', step4: '#step4' };
+  var STEP_INDEX = { intro: 0, step1: 1, step2: 2, step3: 3, agenda: 3, step4: 4 };
+  var STEP_HASH = { intro: '#intro', step1: '#step1', step2: '#step2', step3: '#step3', agenda: '#agenda', step4: '#step4' };
+  var COACH_POSE = { 1: 'assets/cybercoach-pose1.png', 2: 'assets/cybercoach-pose2.png', 3: 'assets/cybercoach-pose3.png' };
   var MODAL_HASH = { item: '#lv-item', info: '#lv-info', face: '#lv-face', pin: '#lv-pin', admin: '#lv-admin' };
   var TEAM_KEY = ['a', 'b', 'c', 'our'];
   var TOP_GROUP = ['pullover', 'windbreaker', 'jacket', 'tracksuit'];
@@ -54,6 +61,9 @@
   var IMG_CACHE = {};
   var fileHandler = null;
   var seenTeams = new Set();          // STEP 2에서 한 번이라도 본 타팀 (a/b/c)
+  var coach = null;                   // { step, screen, idx } — 열려 있는 사이버 코치 상태
+  var coachDone = [];                 // 이번 세션에서 이미 보여 준 스텝
+  var coachLen = 0;                   // 현재 스텝 코치 화면 수
 
   // face studio
   var facePhoto = null;
@@ -189,19 +199,16 @@
     return out;
   }
   function agendaData() {
-    var incB = includedOf('b'), incOur = includedOf('our');
-    var diff = LV.ITEMS.filter(function (it) { return incB.indexOf(it.id) >= 0 && incOur.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
-    var out = [];
-    var d = sumRange(diff);
-    out.push({
-      badge: LV.AGENDA[0].badge, title: LV.AGENDA[0].title, desc: LV.AGENDA[0].desc, kind: 'diff',
-      ids: diff, count: diff.length, low: d.low, avg: d.avg, high: d.high
+    var incOur = includedOf('our');
+    return LV.AGENDA.map(function (a) {
+      var incTeam = includedOf(a.team);
+      var diff = LV.ITEMS.filter(function (it) { return incTeam.indexOf(it.id) >= 0 && incOur.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
+      var d = sumRange(diff);
+      return {
+        key: a.key, badge: a.badge, title: a.title, line: a.line, desc: a.desc, team: a.team,
+        kind: 'diff', ids: diff, count: diff.length, low: d.low, avg: d.avg, high: d.high
+      };
     });
-    LV.AGENDA.slice(1).forEach(function (a) {
-      var r = sumRange(a.ids);
-      out.push({ badge: a.badge, title: a.title, desc: a.desc, kind: 'set', ids: a.ids.slice(), count: a.ids.length, low: r.low, avg: r.avg, high: r.high });
-    });
-    return out;
   }
   function manRange(low, high) {
     function man(n) { return Math.round(n / 10000) + '만'; }
@@ -370,37 +377,38 @@
   }
 
   // ───────────────────────── navigation (hash + popstate) ─────────────────────────
-  function isStep(step) { return step === 'intro' || !!STEP_INDEX[step]; }
+  function isStep(step) { return step === 'intro' || !!STEP_INDEX[step] || step === 'entry'; }
+  function normStep(step) { return step === 'entry' ? 'step4' : step; }
   function stepFromHash() {
     var h = (location.hash || '').replace('#', '');
+    if (h === 'entry') return 'step4';
     return isStep(h) ? h : null;
   }
   function pushStep(step) {
     try { history.pushState({ lvStep: step }, '', STEP_HASH[step]); } catch (e) {}
   }
   function go(step) {
+    step = normStep(step);
     if (!isStep(step) || step === S.step) return;
     pushStep(step);
     showStep(step, true);
   }
   function showStep(step) {
+    step = normStep(step);
     if (!isStep(step)) step = 'intro';
     S.step = step;
     try { sessionStorage.setItem(SCREEN_KEY, step); } catch (e) {}
     render();
-  }
-  function qcellGo(idx) {
-    if (idx === 1) go('step1');
-    else if (idx === 2) go('step2');
-    else if (idx === 3) go('step3');
-    else if (idx === 4) { if (S.step !== 'step4' && S.step !== 'entry') go('entry'); }
+    maybeShowCoach(step);
   }
 
   function onPopState(e) {
     var st = e.state;
     if (st && st.lvModal) return;                 /* 앞으로 가기로 모달 상태에 도착 — 무시 */
+    if (coach) closeCoach();
     if (modalType) closeModal(true);
     var step = (st && st.lvStep) ? st.lvStep : (stepFromHash() || 'step1');
+    step = normStep(step);
     if (isStep(step) && step !== S.step) showStep(step);
     else if (modalType === null) fitStages();
   }
@@ -433,48 +441,25 @@
     }
   }
 
-  // ───────────────────────── top bar + quest progress ─────────────────────────
+  // ───────────────────────── top bar (v2.5.1 1줄 헤더: STEP N / 4 배지 + 중앙 화면/팀명 + 🔒) ─────────────────────────
+  function topInfo(step) {
+    if (step === 'step1') return { n: 1, tone: 'blue', title: '우리팀 라커룸' };
+    if (step === 'step2') {
+      var t = LV.teamById(S.step2Team) || LV.teamById('b');
+      return { n: 2, tone: S.step2Team, title: t.label + ' · ' + t.tabSub };
+    }
+    if (step === 'step3') return { n: 3, tone: 'blue', title: '4팀 비교 · 안건' };
+    if (step === 'agenda') return { n: 3, tone: 'blue', title: '학부모 안건 시안 3종' };
+    return { n: 4, tone: 'navy', title: '자유 피팅 쇼룸' };
+  }
   function renderTop(step) {
     var lock = '<button type="button" class="lockbtn" id="btnAdmin" aria-label="관리자 설정" title="관리자 설정">🔒</button>';
     if (step === 'intro') { $('topbar').innerHTML = '<div class="tb-right">' + lock + '</div>'; return; }
-    var titles = { step1: 'LVUPBC · 우리팀 라커룸', step2: 'LVUPBC · 타팀 비교 보기', step3: 'LVUPBC · 비교 분석', agenda: 'LVUPBC · 안건 시안', entry: 'LVUPBC · 피팅룸 입장', step4: 'LVUPBC · 자유 피팅 쇼룸' };
-    var dot = (step === 'step2') ? ('dot dot-' + S.step2Team) : 'dot dot-our';
-    var h = '<div class="tb-pill"><i class="' + dot + '" aria-hidden="true"></i><span>' + titles[step] + '</span></div>';
-    h += '<div class="tb-right">';
-    if (step === 'step4') h += '<button type="button" class="tb-mini" data-go="step3">‹ 비교</button>';
-    else if (step !== 'entry') h += '<button type="button" class="tb-mini" data-go="step4">바로 보기 ›</button>';
-    h += lock;
-    h += '</div>';
+    var info = topInfo(step);
+    var h = '<span class="tb-step tb-' + info.tone + '" data-tb-step="' + info.n + '">STEP ' + info.n + ' / 4</span>';
+    h += '<div class="tb-title" data-tb-title>' + esc(info.title) + '</div>';
+    h += '<div class="tb-right">' + lock + '</div>';
     $('topbar').innerHTML = h;
-  }
-  function renderQuest(step) {
-    var qEl = $('quest');
-    if (step === 'intro') { qEl.style.display = 'none'; qEl.innerHTML = ''; return; }
-    qEl.style.display = '';
-    var cur = STEP_INDEX[step];
-    var title = { step1: '우리팀 확인하기', step2: '타팀 구경하기', step3: '4팀 비교 분석', agenda: '안건 시안 확인', entry: '자유 피팅 쇼룸', step4: '자유 피팅 쇼룸' }[step];
-    var right = { step1: '보기 전용', step2: '', step3: 'B팀 기준 · 100%', agenda: '카톡 무기명 투표용', entry: '', step4: '무기한 체험' }[step];
-    var h = '<div class="q-head"><span class="q-badge">STEP ' + cur + ' / 4</span><b class="q-title">' + title + '</b>';
-    if (step === 'step2') h += '<span class="q-done" data-seen-count>구경 완료 ' + countSeen() + ' / 3</span>';
-    else if (right) h += '<span class="q-right">' + right + '</span>';
-    h += '</div><div class="q-bars" aria-hidden="true">';
-    for (var i = 1; i <= 4; i++) h += '<i class="q-seg' + (i < cur ? ' done' : (i === cur ? ' cur' : '')) + '"></i>';
-    h += '</div><div class="q-cells">';
-    var labels = ['우리팀', '타팀', '비교·안건', '입혀보기'];
-    for (var j = 1; j <= 4; j++) {
-      var cls = 'q-cell', disp = labels[j - 1], pre = '';
-      if (j < cur) { cls += ' done'; pre = '✓ '; }
-      else if (j === cur) {
-        cls += ' cur';
-        if (j === 4) { pre = '★ '; disp = (step === 'entry') ? '입장' : '입혀보기'; }
-        else pre = j + ' ';
-      } else {
-        pre = j + ' ';
-      }
-      h += '<button type="button" class="' + cls + '" data-qcell="' + j + '">' + pre + disp + '</button>';
-    }
-    h += '</div>';
-    $('quest').innerHTML = h;
   }
 
   // ───────────────────────── shared HTML pieces ─────────────────────────
@@ -593,21 +578,24 @@
       '<b>총 ' + cnt.total + '종 보기</b><span class="co-chev" aria-hidden="true">⌄</span></button>';
   }
 
-  // ───────────────────────── INTRO (v2.4.1 첫 대문 + v2.5 나·루터 무테 스탬프) ─────────────────────────
+  // ───────────────────────── INTRO (v2.5.1 2카드 분리 — 라커룸 카드 + 공식 나·루터 배너 카드) ─────────────────────────
   function htmlIntro() {
     var h = '<div class="stagebox intro-stage"><div class="stage" data-stage>' + stageHTML('our', 'front', {}, {}) + '</div></div>';
-    h += '<div class="intro-card">' +
+    h += '<div class="intro-wrap">';
+    h += '<section class="intro-card">' +
       '<span class="intro-badge">LVUPBC · 웅상 레벨업 BC</span>' +
       '<h1>우리 팀 라커룸</h1>' +
       '<p class="intro-sub">유니폼 입혀 보고 · 장비 비교하고<br>학부모 의견까지 한 곳에서</p>' +
       '<button type="button" class="btn primary big intro-cta" data-go="step1">라커룸 들어가기</button>' +
-      '<p class="intro-foot">v2.5 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
-      '</div>';
-    /* v2.5: 나·루터(NA+ROUTER) 무테 스탬프 — 테두리·박스·배경 카드 없이 대문 배경에 은은하게 스며드는 워터마크 · 탭 → 새 탭 */
-    h += '<a class="nr-stamp" href="' + NAURUTR_URL + '" target="_blank" rel="noopener" aria-label="나·루터 NA+ROUTER — 우리 동네 알짜 정보 (새 탭으로 열림)">' +
-      '<img class="nr-art" src="assets/narutr-stamp-art.svg" alt="" draggable="false">' +
-      '<span class="nr-txt"><span class="nr-line1"><span class="nr-ko">나<span class="nr-dot">·</span>루터</span><span class="nr-en">NA+ROUTER</span></span>' +
-      '<span class="nr-tag">내 길과 사람을 잇는 고요한 공간</span></span></a>';
+      '<p class="intro-foot">v2.5.1 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
+      '</section>';
+    /* v2.5.1: 하단 공식 나·루터(NA+ROUTER) 배너 카드 — 상단 #faf9f5 통일 · 공식 벡터 card-horizon-boat.svg(산세·나룻배·안개 블루) · 탭 → 새 탭 */
+    h += '<a class="nr-card" href="' + NAURUTR_URL + '" target="_blank" rel="noopener" aria-label="나·루터 NA+ROUTER — 내 길과 사람을 잇는 고요한 공간 (새 탭으로 열림)">' +
+      '<span class="nr-top"><span class="nr-txt"><span class="nr-line1"><span class="nr-ko">나<span class="nr-dot">·</span>루터</span><span class="nr-en">NA+ROUTER</span></span>' +
+      '<span class="nr-tag">내 길과 사람을 잇는 고요한 공간</span></span>' +
+      '<span class="nr-go">둘러보기 ›</span></span>' +
+      '<img class="nr-art" src="assets/narutr-card-horizon-boat.svg" alt="" draggable="false"></a>';
+    h += '</div>';
     return h;
   }
 
@@ -628,19 +616,7 @@
     return h;
   }
 
-  // ───────────────────────── STEP 2 ─────────────────────────
-  function teamSwitcherHTML() {
-    var h = '<div class="tswitch" role="tablist" aria-label="타팀 선택">';
-    ['a', 'b', 'c'].forEach(function (id) {
-      var t = LV.teamById(id);
-      var on = S.step2Team === id;
-      var seen = seenTeams.has(id);
-      h += '<button type="button" class="ttab t-' + id + (on ? ' on' : '') + (seen ? ' seen' : ' new') + '" data-team2="' + id + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' +
-        '<b>' + esc(t.label) + '</b><span>' + esc(t.tabSub || t.level) + '</span>' +
-        '<span class="ttab-badge ' + (seen ? 'seen' : 'unseen') + '" data-seen-badge="' + id + '">' + (seen ? '✓' : '안 봄') + '</span></button>';
-    });
-    return h + '</div>';
-  }
+  // ───────────────────────── STEP 2 (v2.5.1: A·B·C 탭 삭제 → 아바타 위 해당 팀 배너 1개 + 좌우 ‹/› 전환 + 3단 배경) ─────────────────────────
   function htmlStep2() {
     var tid = S.step2Team;
     var t = LV.teamById(tid);
@@ -649,8 +625,9 @@
     var dCls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
     var dTxt = '우리팀 대비 ' + (d > 0 ? '+' + d + '점' : d + '점');
     var nxt = nextUnseenTeam(tid);
-    var h = teamSwitcherHTML();
-    h += '<div class="stagebox">';
+    var pos = TEAM_CYCLE.indexOf(tid) + 1;
+    var h = '<div class="stagebox">';
+    h += '<div class="team-banner tb2-' + tid + '" data-team-banner="' + tid + '"><b>' + esc(t.label + ' · ' + pos + ' / 3') + '</b></div>';
     h += '<span class="stage-pill rel ' + dCls + '" data-rel-delta="' + d + '">' + dTxt + '</span>';
     h += '<button type="button" class="stage-arrow sa-prev" data-step2-nav="prev" aria-label="이전 팀 보기">‹</button>';
     h += '<div class="stage" data-stage>' + stageHTML(tid, S.view, teamStageWear(tid), {}) + '</div>';
@@ -679,16 +656,19 @@
     setStep2Team(id);
   }
 
-  // ───────────────────────── STEP 3 (v2.5: MY TEAM 배너 확대 · 44px+ 대비 칩 · 지표 카드 = 우리팀 막대+점수+1줄 분석+'타팀 비교 ›') ─────────────────────────
+  // ───────────────────────── STEP 3 (v2.5.1: LVUPBC 고유색 유지 · 형광 -30% 지표/대비 3카드 · 우리팀 막대 + 비교 › + 1줄 분석) ─────────────────────────
   function deltaChipsHTML() {
     var ourPts = metricPts('adoption', 'our');
     return ['a', 'b', 'c'].map(function (oid) {
       var t = LV.teamById(oid);
       var d = ourPts - metricPts('adoption', oid);
-      var cls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
-      var txt = d > 0 ? ('+' + d + '점 ▲') : (d === 0 ? '동점' : (d + '점 ▼'));
-      return '<button type="button" class="dchip ' + cls + '" data-compare-open="' + oid + '" data-delta-team="' + oid + '" data-delta="' + d + '" aria-haspopup="dialog" aria-label="' + esc(t.shortLabel + ' 대비 ' + txt + ' — 품목 비교 보기') + '">' +
-        '<b>' + esc(t.shortLabel) + ' 대비</b><span>' + txt + '</span></button>';
+      var txt = d > 0 ? ('+' + d + '점') : (d === 0 ? '동점' : (d + '점'));
+      var total = countStatus(oid).total;
+      return '<button type="button" class="dchip d-' + oid + '" data-compare-open="' + oid + '" data-delta-team="' + oid + '" data-delta="' + d + '" aria-haspopup="dialog" aria-label="' + esc(t.shortLabel + ' 대비 ' + txt + ' — 품목 비교 보기') + '">' +
+        '<b class="dc-title">' + esc(t.shortLabel) + ' 대비</b>' +
+        '<span class="dc-sub">' + esc((t.chipSub || t.tabSub) + ' (' + total + '종)') + '</span>' +
+        '<span class="dc-val">' + txt + '</span>' +
+        '<em class="dc-go" aria-hidden="true">차이 ›</em></button>';
     }).join('');
   }
   /* 4팀 비교 모달 전용 막대 줄 — 정수 점(점) 통일 · 우리팀 ★ 줄은 연파랑 강조 */
@@ -718,13 +698,11 @@
   function metricCardHTML(m) {
     var pts = metricPts(m.key, 'our');
     var fill = pts > 0 ? Math.max(4, Math.min(100, pts)) : 0;
-    return '<section class="mcard" data-metric-card="' + m.key + '" data-metric-open="' + m.key + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(m.short + ' ' + pts + '점 · 타팀 비교와 보유·미보유 품목 보기') + '">' +
-      '<div class="mc-head"><span class="mc-title">' + m.title + '</span><span class="mc-max">100점 만점</span>' +
-      '<button type="button" class="mcmp" data-metric-open="' + m.key + '">타팀 비교 ›</button></div>' +
-      '<div class="mc-row our" data-mrow="our">' +
-        '<span class="mc-l">우리팀 ★</span>' +
-        '<span class="mc-track" aria-hidden="true"><i class="our" style="width:' + fill + '%"></i></span>' +
-        '<b class="mc-v">' + pts + '점</b></div>' +
+    return '<section class="mcard m-' + m.key + '" data-metric-card="' + m.key + '" data-metric-open="' + m.key + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(m.short + ' ' + pts + '점 · 타팀 비교와 보유·미보유 품목 보기') + '">' +
+      '<span class="mc-accent" aria-hidden="true"></span>' +
+      '<div class="mc-head"><span class="mc-title">' + esc(m.short) + '</span><b class="mc-score" data-mscore="' + m.key + '">' + pts + '<small>점</small></b>' +
+      '<span class="mcmp" data-mcmp="' + m.key + '">비교 ›</span></div>' +
+      '<div class="mc-track" aria-hidden="true"><i class="fill" style="width:' + fill + '%"></i></div>' +
       '<p class="mc-desc" data-mdesc="' + m.key + '">' + esc(metricAnalysis(m.key)) + '</p>' +
       '</section>';
   }
@@ -732,56 +710,70 @@
     var cnt = countStatus('our');
     var h = '<div class="view-scroll s3">';
     h += '<section class="hero-card" data-hero-our>' +
-      '<span class="mytag">MY TEAM</span>' +
-      '<div class="hero-top"><h2>우리팀 LVUPBC</h2><span class="cnt-pill gold">현재 ' + cnt.now + ' · 개인 ' + cnt.own + '</span></div>' +
-      '<div class="deltas">' + deltaChipsHTML() + '</div></section>';
+      '<span class="mytag">우리팀 기준</span>' +
+      '<h2 class="hero-title" data-hero-title>LVUPBC · 현재 ' + cnt.total + '종</h2>' +
+      '<p class="hero-sub">기본 유니폼 중심 · 개인 장비 비중 높음</p></section>';
     LV.METRICS.forEach(function (m) { h += metricCardHTML(m); });
-    h += '<div class="agree-note" data-agree-note><b>새 단체 장비 의견을 듣습니다</b><span>실제 투표는 카톡방 무기명(노출X)으로 진행됩니다.</span></div>';
+    h += '<h3 class="delta-head">타팀 대비 차이 눌러서 보기</h3>';
+    h += '<div class="deltas">' + deltaChipsHTML() + '</div>';
     h += '</div>';
     h += '<div class="btnrow view-foot"><button type="button" class="btn ghost" data-go="step2">‹ 이전</button>' +
-      '<button type="button" class="btn primary fs15 grow" data-go="agenda">안건 시안 확인하기 ›</button></div>';
+      '<button type="button" class="btn primary fs15 grow s3-cta" data-go="agenda">안건 시안 3종 보기 ›</button></div>';
     return h;
   }
 
-  // ───────────────────────── STEP 3-B agenda ─────────────────────────
+  // ───────────────────────── STEP 3-B agenda (v2.5.1: 안건 3카드 → 상세 품목·예상 비용 팝업 · 무기명 투표 안내 배너 → 남기는 글 팝업) ─────────────────────────
   function htmlAgenda() {
     var opts = agendaData();
     var h = '<div class="view-scroll agenda">';
-    h += '<div class="ag-head"><h2>' + esc(LV.AGENDA_HEAD) + '</h2><p>' + esc(LV.AGENDA_SUB) + '</p></div>';
-    /* v2.4.4: 1·2·3안 모두 동일한 기본 흰 카드(중립화) — 기존 단독 가방 안은 제거 → '전달 말씀 · 남기는 글' 큰 카드 */
+    h += '<p class="ag-sub">' + esc(LV.AGENDA_SUB) + '</p>';
     opts.forEach(function (o, i) {
-      h += '<div class="acard" data-agenda="' + i + '" data-agenda-kind="' + o.kind + '" data-agenda-low="' + o.low + '" data-agenda-avg="' + o.avg + '" data-agenda-high="' + o.high + '" data-agenda-count="' + o.count + '">' +
-        '<div class="ac-top"><span class="ac-badge">' + esc(o.badge) + '</span>' +
-        (i === 0 ? '<span class="ac-right">B팀 대비 차액 ' + o.count + '종</span>' : '<span class="ac-right">' + manRange(o.low, o.high) + '</span>') +
-        '</div>' +
+      h += '<div class="acard ac-' + o.team + '" data-agenda="' + i + '" data-agenda-team="' + o.team + '" data-agenda-kind="' + o.kind + '" data-agenda-low="' + o.low + '" data-agenda-avg="' + o.avg + '" data-agenda-high="' + o.high + '" data-agenda-count="' + o.count + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(o.title + ' — 상세 품목·예상 비용 보기') + '">' +
+        '<div class="ac-top"><span class="ac-badge">' + esc(o.badge) + '</span><span class="ac-detail" aria-hidden="true">상세 ›</span></div>' +
         '<h3 class="ac-title">' + esc(o.title) + '</h3>' +
-        '<p class="ac-desc">' + esc(o.desc) + '</p>';
-      if (i === 0) {
-        h += '<p class="ac-sum" data-agenda-sum>' + (o.count
-          ? ('부족 ' + o.count + '종 · 예상 합계 ' + LV.fmt(o.avg) + ' <em>(' + o.low.toLocaleString('ko-KR') + '~' + LV.fmt(o.high) + ')</em>')
-          : '추가 품목 없음') + '</p>';
-      }
-      h += '</div>';
+        '<p class="ac-line" data-agenda-line>' + esc(o.line) + ' · +' + o.count + '종</p>' +
+        '<p class="ac-desc">' + esc(o.desc) + '</p>' +
+        '</div>';
     });
-    h += '<div class="acard-note" data-agenda-note>' +
-      '<div class="note-head"><span class="note-badge">' + esc(LV.AGENDA_MEMO_TITLE) + '</span>' +
-      '<span class="note-sub">' + esc(LV.AGENDA_MEMO_SUB) + '</span></div>' +
-      '<div class="note-body" data-note-body>' + esc(noteDisplay()) + '</div>' +
-      '</div>';
-    h += '<p class="ag-note">' + esc(LV.AGENDA_NOTE) + '</p>';
+    h += '<button type="button" class="vote-banner" data-note-open aria-haspopup="dialog">' +
+      '<span class="vb-txt"><b>' + esc(LV.AGENDA_BANNER_TITLE) + '</b><em>' + esc(LV.AGENDA_BANNER_SUB) + '</em></span>' +
+      '<span class="vb-go" aria-hidden="true">' + esc(LV.AGENDA_BANNER_GO) + '</span></button>';
     h += '</div>';
     h += '<div class="btnrow view-foot"><button type="button" class="btn ghost" data-go="step3">‹ 이전</button>' +
-      '<button type="button" class="btn primary fs15 grow" data-go="entry">다음 · 자유 피팅 쇼룸 ›</button></div>';
+      '<button type="button" class="btn primary fs15 grow ag-cta" data-go="step4">STEP 4 · 자유 피팅 쇼룸 ›</button></div>';
     return h;
   }
-
-  // ───────────────────────── STEP 4 entry ─────────────────────────
-  function htmlEntry() {
-    var h = '<div class="stagebox"><div class="stage" data-stage>' + stageHTML('our', 'front', {}, {}) + '</div></div>';
-    h += '<div class="entry-card"><h2>우리 아이에게 야구 장비를<br>직접 입혀 보세요!</h2>' +
-      '<div class="btnrow"><button type="button" class="btn ghost" data-go="agenda">‹ 이전</button>' +
-      '<button type="button" class="btn primary grow" data-go="step4">피팅룸 입장하기 ›</button></div></div>';
-    return h;
+  /* v2.5.1: 안건 카드 → 상세 품목·예상 비용 큰 팝업 (클릭한 안의 대상 팀 기준 부족 품목 실시간 계산) */
+  function openAgendaModal(idx) {
+    var opts = agendaData(); var o = opts[idx]; if (!o) return;
+    var t = LV.teamById(o.team);
+    var html = infoHeroHTML(t.shortLabel + ' 기준 · 부족 품목', o.title, '<div class="hero-score"><b>+' + o.count + '</b><small>종</small></div>', false) +
+      '<p class="info-desc">' + esc(o.desc) + '</p>' +
+      '<div class="ag-cost" data-ag-cost>' +
+        '<div><span>부족 품목</span><b>' + o.count + '<small>종</small></b></div>' +
+        '<div class="ag-cost-mid"><span>예상 합계(평균)</span><b>' + LV.fmt(o.avg) + '</b></div>' +
+        '<div><span>범위</span><b class="ag-cost-range">' + LV.fmt(o.low) + ' ~ ' + LV.fmt(o.high) + '</b></div>' +
+      '</div>';
+    if (o.ids.length) {
+      html += '<section class="imblock miss" data-ag-items><h4>' + esc(t.shortLabel) + ' 기준 추가 품목 <span>' + o.count + '종</span></h4><div class="imgrid">' +
+        o.ids.map(function (id) {
+          var it = LV.byId(id); if (!it) return '';
+          return '<div class="imtile on ag-tile" data-agitem="' + it.id + '"><span class="imicon"><img src="' + it.icon + '" alt="" draggable="false"></span>' +
+            '<span class="imtxt"><b>' + esc(it.name) + '</b><em>평균 ' + LV.fmt(it.avg) + '</em></span></div>';
+        }).join('') + '</div></section>';
+    } else {
+      html += '<p class="im-empty">이미 ' + esc(t.shortLabel) + ' 기준을 갖추고 있어 추가 품목이 없어요.</p>';
+    }
+    html += '<p class="im-note">예상 합계는 ' + esc(t.shortLabel) + ' 기준에 맞추기 위해 추가되는 품목의 시중 공개가(2026-12) 합계예요. 브랜드·구매처에 따라 달라질 수 있어요.</p>';
+    html += '<div class="modal-actions"><button type="button" class="btn primary" data-close>확인</button></div>';
+    openModal('info', html, { center: true, sheetClass: 'item-sheet info-sheet agenda-sheet' });
+  }
+  /* v2.5.1: '학부모 의견 · 무기명 투표 안내' 배너 → 전달 말씀 · 남기는 글 큰 팝업 (AGENDA_MEMO_DEFAULT + 🔒 관리자 남기는 글 실시간) */
+  function openNoteModal() {
+    var html = infoHeroHTML(LV.AGENDA_MEMO_TITLE + ' · ' + LV.AGENDA_MEMO_SUB, LV.AGENDA_MEMO_HEADING, '', false) +
+      '<div class="note-pop-body" data-note-body>' + esc(noteDisplay()) + '</div>' +
+      '<div class="modal-actions"><button type="button" class="btn primary" data-close>닫기</button></div>';
+    openModal('info', html, { center: true, sheetClass: 'item-sheet info-sheet note-sheet' });
   }
 
   // ───────────────────────── STEP 4 fitting room ─────────────────────────
@@ -832,7 +824,8 @@
   }
   function htmlStep4() {
     var h = '<div class="stagebox"><div class="stage" data-stage>' + stageHTML('our', S.view, fitWearForStage(), {}) + '</div>' + flipBtnHTML() + '</div>';
-    h += '<div class="fit-tools"><button type="button" class="btn" id="btnFace">내 아이 얼굴 끼우기</button>' +
+    h += '<div class="fit-tools"><button type="button" class="btn ghost" id="btnFitBack" data-go="agenda">‹ 이전</button>' +
+      '<button type="button" class="btn" id="btnFace">내 아이 얼굴 끼우기</button>' +
       '<button type="button" class="btn" id="btnFitReset">초기화</button></div>';
     h += htmlDock();
     return h;
@@ -870,11 +863,12 @@
   // ───────────────────────── render dispatch ─────────────────────────
   function render() {
     var step = S.step;
-    if (step === 'step2') markSeen(S.step2Team);   /* STEP 2 진입 시 현재 보이는 팀 자동 열람 (진행 바·탭 배지보다 먼저) */
-    document.body.classList.toggle('is-intro', step === 'intro');   /* v2.5: 대문에서는 하단 pill 푸터를 숨기고 무테 스탬프 표시 */
+    if (step === 'step2') markSeen(S.step2Team);   /* STEP 2 진입 시 현재 보이는 팀 자동 열람 */
+    document.body.classList.toggle('is-intro', step === 'intro');
+    document.body.classList.toggle('is-step2', step === 'step2');
+    document.body.classList.toggle('is-agenda', step === 'agenda');
     applyTone(step === 'step2' ? S.step2Team : 'our');
     renderTop(step);
-    renderQuest(step);
     var v = $('view');
     v.className = 'view view-' + step;
     if (step === 'intro') v.innerHTML = htmlIntro();
@@ -882,10 +876,177 @@
     else if (step === 'step2') v.innerHTML = htmlStep2();
     else if (step === 'step3') v.innerHTML = htmlStep3();
     else if (step === 'agenda') v.innerHTML = htmlAgenda();
-    else if (step === 'entry') v.innerHTML = htmlEntry();
     else v.innerHTML = htmlStep4();
-    requestAnimationFrame(function () { fitStages(); syncChipsFade(); });
+    requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); });
   }
+
+  // ───────────────────────── v2.5.1 사이버 코치 1회성 퀘스트 가이드 (3포즈 · 노란 스포트라이트 · 건너뛰기만) ─────────────────────────
+  var COACH_STEPS = ['step1', 'step2', 'step3', 'step4'];
+  function coachLoad() {
+    coachDone = [];
+    try {
+      var arr = JSON.parse(sessionStorage.getItem(COACH_KEY) || '[]');
+      if (Array.isArray(arr)) arr.forEach(function (s) { if (COACH_STEPS.indexOf(s) >= 0 && coachDone.indexOf(s) < 0) coachDone.push(s); });
+    } catch (e) {}
+  }
+  function coachSave() { try { sessionStorage.setItem(COACH_KEY, JSON.stringify(coachDone)); } catch (e) {} }
+  function coachScreens(step) {
+    if (step === 'step1') {
+      var tot = countStatus('our').total;
+      return [
+        { pose: 1, kind: 'sentences', dots: 0, next: '다음 ›', sentences: [
+          '안녕하세요, 학부모님. 레벨업 BC의 사이버 코치 인사드립니다.',
+          '새로운 도약을 준비하는 레벨업 BC에 맞추어 신규 시스템을 도입했습니다.',
+          '현재 우리 팀 상황을 한눈에 보실 수 있도록 라커룸을 준비했습니다.'
+        ] },
+        { pose: 2, kind: 'text', dots: 1, next: '다음 ›', spots: ['.cnt-open'],
+          text: '지금 우리팀 기본 장비는 총 ' + tot + '종입니다. 눌러 보시면 보유·미보유 품목이 크게 열립니다.' },
+        { pose: 3, kind: 'text', dots: 2, next: '시작하기!', spots: ['.mini-stats'],
+          text: '안전·프라이드·채택도 점수도 모두 눌러 보실 수 있습니다. 천천히 둘러봐 주세요!' }
+      ];
+    }
+    if (step === 'step2') return [
+      { pose: 2, kind: 'text', frac: '1 / 1', next: '확인 ›', text: '좌우 화살표로 A·B·C팀을 비교해 보실 수 있습니다.' }
+    ];
+    if (step === 'step3') return [
+      { pose: 2, kind: 'text', frac: '1 / 2', next: '다음 ›', text: '이제 A·B·C팀과 우리 팀을 한눈에 비교해 드리겠습니다. 우리 팀 기준부터 보실 수 있습니다.' },
+      { pose: 3, kind: 'text', frac: '2 / 2', next: '비교 보기 ›', spots: ['.mcard'], text: "각 지표나 'A·B·C팀 대비'를 누르시면 차이점과 부족한 장비가 큰 팝업 창으로 열립니다." }
+    ];
+    if (step === 'step4') return [
+      { pose: 3, kind: 'text', frac: '1 / 1', next: '입혀보기 ›', text: '이제 원하시는 장비를 자유롭게 입혀 보고 비교해 보실 수 있습니다. 아이 얼굴 사진도 기기 안에서만 합성됩니다.' }
+    ];
+    return [];
+  }
+  function maybeShowCoach(step) {
+    if (COACH_STEPS.indexOf(step) < 0) return;
+    if (coachDone.indexOf(step) >= 0) return;
+    coachDone.push(step); coachSave();
+    coach = { step: step, screen: 0, idx: 0 };
+    renderCoach();
+  }
+  function closeCoach() {
+    coach = null; coachLen = 0;
+    var root = $('coachRoot');
+    if (root) { root.innerHTML = ''; root.classList.remove('open'); }
+  }
+  function coachAdvance() {
+    if (!coach) return;
+    var list = coachScreens(coach.step), sc = list[coach.screen]; if (!sc) { closeCoach(); return; }
+    if (sc.kind === 'sentences' && coach.idx < sc.sentences.length - 1) { coach.idx += 1; renderCoach(); return; }
+    if (coach.screen < list.length - 1) { coach.screen += 1; coach.idx = 0; renderCoach(); return; }
+    closeCoach();
+  }
+  function coachSkip() { closeCoach(); }
+  function coachDotsHTML(active, n) {
+    var h = '<span class="coach-dots" aria-hidden="true">';
+    for (var i = 0; i < n; i++) h += '<i' + (i === active ? ' class="on"' : '') + '></i>';
+    return h + '</span>';
+  }
+  function renderCoach() {
+    var root = $('coachRoot'); if (!root || !coach) return;
+    var list = coachScreens(coach.step), sc = list[coach.screen]; if (!sc) { closeCoach(); return; }
+    coachLen = list.length;
+    var text = (sc.kind === 'sentences') ? sc.sentences[coach.idx] : sc.text;
+    var ind = sc.frac ? ('<span class="coach-frac">' + esc(sc.frac) + '</span>') : coachDotsHTML(sc.dots || 0, 3);
+    var h = '<div class="coach-layer" data-coach-step="' + coach.step + '" data-coach-screen="' + coach.screen + '" data-coach-idx="' + coach.idx + '">' +
+      '<div class="coach-dim" aria-hidden="true"></div>' +
+      '<div class="coach-spots" aria-hidden="true"></div>' +
+      '<button type="button" class="coach-skip" data-coach-skip>건너뛰기</button>' +
+      '<div class="coach-rpg" role="dialog" aria-modal="true" aria-label="사이버 코치 안내">' +
+        '<img class="coach-char" src="' + COACH_POSE[sc.pose] + '" alt="" draggable="false">' +
+        '<div class="coach-box">' +
+          '<span class="coach-tag">사이버 코치</span>' + ind +
+          '<p class="coach-text" data-coach-text>' + esc(text) + '</p>' +
+          '<div class="coach-actions"><button type="button" class="coach-next" data-coach-next>' + esc(sc.next) + '</button></div>' +
+        '</div>' +
+      '</div>' +
+      '</div>';
+    root.innerHTML = h;
+    root.classList.add('open');
+    requestAnimationFrame(function () { layoutCoach(); });
+  }
+  function coachSpotsFor(sc) {
+    var out = [];
+    (sc.spots || []).forEach(function (sel) {
+      Array.prototype.forEach.call(document.querySelectorAll('#view ' + sel), function (el) { out.push(el); });
+    });
+    return out;
+  }
+  /* 스포트라이트 대상은 같은 모양의 크리스프 클론(실제 DOM)으로 딤 위에 올리고, 노란 링을 둘러싼다.
+     대상이 화면 아래쪽(STEP 1 총 N종 보기/점수 카드)이면 대화창을 그 위에, 위쪽(STEP 3 지표 3개)이면 대화창을 아래에 둬서 글자 가림 0건. */
+  function layoutCoach() {
+    if (!coach) return;
+    var root = $('coachRoot'); if (!root) return;
+    var layer = root.querySelector('.coach-layer'); if (!layer) return;
+    var list = coachScreens(coach.step), sc = list[coach.screen]; if (!sc) return;
+    var spotsEl = layer.querySelector('.coach-spots');
+    var stage = layer.querySelector('.coach-rpg');
+    var charEl = layer.querySelector('.coach-char');
+    var boxEl = layer.querySelector('.coach-box');
+    if (!spotsEl || !stage) return;
+    spotsEl.innerHTML = '';
+    var vh = window.innerHeight;
+    var targets = coachSpotsFor(sc);
+    var union = null;
+    targets.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      if (!union) union = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+      else { union.l = Math.min(union.l, r.left); union.t = Math.min(union.t, r.top); union.r = Math.max(union.r, r.right); union.b = Math.max(union.b, r.bottom); }
+      var wrap = document.createElement('div');
+      wrap.className = 'coach-spot';
+      wrap.style.left = r.left + 'px'; wrap.style.top = r.top + 'px';
+      wrap.style.width = r.width + 'px'; wrap.style.height = r.height + 'px';
+      var clone = el.cloneNode(true);
+      clone.removeAttribute('id');
+      Array.prototype.forEach.call(clone.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
+      Array.prototype.forEach.call(clone.querySelectorAll('button,[tabindex]'), function (n) { n.setAttribute('tabindex', '-1'); });
+      clone.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(clone);
+      spotsEl.appendChild(wrap);
+    });
+    if (union) {
+      var ring = document.createElement('div');
+      ring.className = 'coach-ring';
+      ring.style.left = (union.l - 5) + 'px'; ring.style.top = (union.t - 5) + 'px';
+      ring.style.width = (union.r - union.l + 10) + 'px'; ring.style.height = (union.b - union.t + 10) + 'px';
+      spotsEl.appendChild(ring);
+    }
+    var topbar = $('topbar');
+    var topSafe = (topbar ? topbar.getBoundingClientRect().bottom : 48) + 8;
+    var safeB = 12;
+    var overlap = 74;
+    var boxH = boxEl ? boxEl.offsetHeight : 160;
+    stage.style.bottom = '';
+    stage.style.top = '';
+    charEl.style.display = '';
+    charEl.style.height = '';
+    var ch;
+    if (union) {
+      if (union.t > vh * 0.5) {
+        stage.style.bottom = (vh - union.t + 12) + 'px';
+        var availAbove = union.t - 12 - topSafe;
+        ch = Math.min(300, availAbove - boxH + overlap);
+      } else {
+        stage.style.bottom = 'calc(' + safeB + 'px + env(safe-area-inset-bottom))';
+        var availBelow = vh - safeB - (union.b + 12);
+        ch = Math.min(300, availBelow - boxH + overlap);
+      }
+    } else {
+      stage.style.bottom = 'calc(' + safeB + 'px + env(safe-area-inset-bottom))';
+      var availAll = vh - safeB - topSafe;
+      ch = Math.min(300, availAll - boxH + overlap);
+    }
+    if (ch < 90) { charEl.style.display = 'none'; charEl.style.height = '0px'; }
+    else charEl.style.height = Math.round(ch) + 'px';
+    layer.setAttribute('data-coach-union', union ? [Math.round(union.l), Math.round(union.t), Math.round(union.r), Math.round(union.b)].join(',') : '');
+  }
+  function onCoachClick(e) {
+    var t = e.target; if (!t) return;
+    if (t.closest('[data-coach-skip]')) { coachSkip(); return; }
+    if (t.closest('[data-coach-next]')) { coachAdvance(); return; }
+  }
+
 
   // ───────────────────────── item detail modal ─────────────────────────
   function openItemModal(fitId) {
@@ -991,7 +1152,7 @@
     var ourPts = metricPts('adoption', 'our'), oPts = metricPts('adoption', oid);
     var d = ourPts - oPts;
     var dCls = d > 0 ? 'up' : (d === 0 ? 'flat' : 'down');
-    var dTxt = d > 0 ? ('+' + d + '점 ▲') : (d === 0 ? '동점' : (d + '점 ▼'));
+    var dTxt = d > 0 ? ('+' + d + '점') : (d === 0 ? '동점' : (d + '점'));
     var our = includedOf('our'), oth = includedOf(oid);
     var ourOnly = LV.ITEMS.filter(function (it) { return our.indexOf(it.id) >= 0 && oth.indexOf(it.id) < 0; });
     var othOnly = LV.ITEMS.filter(function (it) { return oth.indexOf(it.id) >= 0 && our.indexOf(it.id) < 0; });
@@ -1471,15 +1632,13 @@
     if (t.closest('#btnAdmin')) { openPinModal(); return; }
     var goEl = t.closest('[data-go]');
     if (goEl) { go(goEl.dataset.go); return; }
-    var qc = t.closest('[data-qcell]');
-    if (qc) { qcellGo(parseInt(qc.dataset.qcell, 10)); return; }
     if (t.closest('[data-flip]')) { S.view = (S.view === 'front') ? 'back' : 'front'; save(); render(); return; }
-    var t2 = t.closest('[data-team2]');
-    if (t2) { setStep2Team(t2.dataset.team2); return; }
     var nav = t.closest('[data-step2-nav]');
     if (nav) { step2Shift(nav.dataset.step2Nav === 'prev' ? -1 : 1); return; }
     var nx = t.closest('[data-step2-next]');
     if (nx) { setStep2Team(nx.dataset.step2Next); return; }
+    var ago = t.closest('[data-agenda]'); if (ago) { openAgendaModal(parseInt(ago.dataset.agenda, 10)); return; }
+    if (t.closest('[data-note-open]')) { openNoteModal(); return; }
     var ito = t.closest('[data-items-open]'); if (ito) { openItemsModal(ito.dataset.itemsOpen); return; }
     var mto = t.closest('[data-metric-open]'); if (mto) { openMetricModal(mto.dataset.metricOpen); return; }
     var cpo = t.closest('[data-compare-open]'); if (cpo) { openCompareModal(cpo.dataset.compareOpen); return; }
@@ -1515,6 +1674,7 @@
     var t = e.target; if (!t) return;
     if (e.key === 'Enter' || e.key === ' ') {
       if (t.matches && t.matches('section[data-metric-open]')) { e.preventDefault(); openMetricModal(t.dataset.metricOpen); return; }
+      if (t.matches && t.matches('.acard[data-agenda]')) { e.preventDefault(); openAgendaModal(parseInt(t.dataset.agenda, 10)); return; }
       var ft = t.closest && t.closest('[data-fit]');
       if (ft && !t.closest('.finfo')) { e.preventDefault(); toggleFit(ft.dataset.fit); }
     }
@@ -1558,6 +1718,11 @@
 
   function preloadAssets() {
     loadImg('assets/locker-room-blue.png').catch(function () {});
+    loadImg('assets/locker-room-wood.png').catch(function () {});
+    loadImg('assets/cybercoach-pose1.png').catch(function () {});
+    loadImg('assets/cybercoach-pose2.png').catch(function () {});
+    loadImg('assets/cybercoach-pose3.png').catch(function () {});
+    loadImg('assets/narutr-card-horizon-boat.svg').catch(function () {});
     loadImg('assets/face-mask.png').then(function (im) { faceMaskImg = im; }).catch(function () {});
     loadImg('assets/face-mask-soft.png').catch(function () {});
     loadImg('assets/avatar-front-v3.png').then(function (im) { faceAvatarOver = im; }).catch(function () {});
@@ -1574,6 +1739,7 @@
   function init() {
     S = loadState();
     loadSeen();
+    coachLoad();
     loadLocalNote();
     window.addEventListener('popstate', onPopState);
     var initStep = stepFromHash() || 'intro';
@@ -1597,8 +1763,13 @@
     mr.addEventListener('change', onModalInput);
     mr.addEventListener('keydown', onModalKeydown);
 
-    window.addEventListener('resize', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); }); });
-    window.addEventListener('orientationchange', function () { setTimeout(function () { fitStages(); syncChipsFade(); }, 120); });
+    var cr = $('coachRoot');
+    if (cr) cr.addEventListener('click', onCoachClick);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && coach) closeCoach(); });
+
+    window.addEventListener('load', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); }); });
+    window.addEventListener('resize', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); }); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); }, 120); });
     $('view').addEventListener('scroll', function (e) {
       if (e.target && e.target.classList && e.target.classList.contains('chips')) syncChipsFade();
     }, true);
@@ -1608,6 +1779,7 @@
     preloadAssets();
     fetchRemoteTeamConfigs();
     fetchRemoteNote();
+    maybeShowCoach(S.step);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -1623,6 +1795,13 @@
     nextUnseenTeam: nextUnseenTeam,
     setStep2Team: setStep2Team,
     step2Shift: step2Shift,
+    coach: function () { return coach; },
+    coachDone: function () { return coachDone.slice(); },
+    coachAdvance: coachAdvance,
+    coachSkip: coachSkip,
+    coachLayout: layoutCoach,
+    openAgendaModal: openAgendaModal,
+    openNoteModal: openNoteModal,
     syncChipsFade: syncChipsFade,
     go: go,
     includedOf: includedOf,

@@ -1,9 +1,10 @@
-/* LVUPBC Locker Room v2.5 — data & constants
+/* LVUPBC Locker Room v2.5.1 — data & constants
    · 23 items across 4 categories (기본/계절/특수/개인) · 4 teams (A LOW / B MIDDLE / C HIGH / 우리팀 LVUPBC)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers · 좌표 정합 그대로 재사용
    · 3대 지표: 안전 지표(상한 100% 캡) · 팀 프라이드 · 장비 채택도(B팀 기본 20종 = 100% 기준)
-   · v2.4: 4단계 퀘스트(우리팀 → 타팀 → 비교·안건 → 자유 피팅 쇼룸) · 단일 🔒 관리자 창 · 단일 원본 실시간 계산
+   · v2.4: 4단계(우리팀 → 타팀 → 비교·안건 → 자유 피팅 쇼룸) · 단일 🔒 관리자 창 · 단일 원본 실시간 계산
    · v2.5: 3대 지표 100점 만점 정수 통일(42점·67점·55점) · METRICS 정의(안전 지표/팀 프라이드/장비 채택도)
+   · v2.5.1: 안건 시안 3종 = A·B·C팀 기준 최소 보강/균형 표준/풀세팅(부족 품목·예상 비용 실시간 계산) · 무기명 투표 안내 배너 → '전달 말씀 · 남기는 글' 팝업 · 사이버 코치 3포즈 자산
    · NO real school / person / call references (neutral wording only) */
 window.LV = (function () {
   'use strict';
@@ -254,7 +255,7 @@ window.LV = (function () {
   var TEAMS = {
     a: {
       id: 'a', order: 1, tier: 'LOW', label: 'A팀 (LOW)', sub: '취미반 수준',
-      labelFull: 'A팀 (LOW) · 취미반 수준', tag: '취미반',
+      labelFull: 'A팀 (LOW) · 취미반 수준', tag: '취미반', chipSub: '취미반',
       desc: '핵심 장비만 담은 실속 구성', level: '취미반 수준', shortLabel: 'A팀', tabSub: '기본 시작', deltaLabel: 'A팀(취미)', barLabel: 'A팀 (취미반)',
       priceKey: 'low', defaultTop: 'none', stageOuter: null, stageExtra: [],
       color: '#475569', colorDark: '#334155', soft: '#e2e8f0', tint: '#f1f5f9', stroke: '#cbd5e1',
@@ -263,7 +264,7 @@ window.LV = (function () {
     },
     b: {
       id: 'b', order: 3, tier: 'MIDDLE', label: 'B팀 (MIDDLE)', sub: '정식시합 참가팀',
-      labelFull: 'B팀 (MIDDLE) · 정식시합 참가팀', tag: '정식시합 참가팀',
+      labelFull: 'B팀 (MIDDLE) · 정식시합 참가팀', tag: '정식시합 참가팀', chipSub: '추천 균형',
       desc: '계절 대응과 타자 보호를 갖춘 균형 구성', level: '정식시합 참가팀', shortLabel: 'B팀', tabSub: '추천 균형', deltaLabel: 'B팀(시합)', barLabel: 'B팀 (시합팀)',
       priceKey: 'avg', defaultTop: 'windbreaker', stageOuter: 'pullover', stageExtra: ['helmet', 'elbow', 'leg', 'backpack'],
       color: '#059669', colorDark: '#047857', soft: '#d1fae5', tint: '#ecfdf5', stroke: '#a7f3d0',
@@ -275,7 +276,7 @@ window.LV = (function () {
     },
     c: {
       id: 'c', order: 4, tier: 'HIGH', label: 'C팀 (HIGH)', sub: '전국 상위팀',
-      labelFull: 'C팀 (HIGH) · 전국 상위팀', tag: '전국 상위팀',
+      labelFull: 'C팀 (HIGH) · 전국 상위팀', tag: '전국 상위팀', chipSub: '풀세팅',
       desc: '머리부터 발끝까지 갖춘 풀세팅', level: '전국 상위팀', shortLabel: 'C팀', tabSub: '풀세팅', deltaLabel: 'C팀(상위)', barLabel: 'C팀 (전국상위)',
       priceKey: 'high', defaultTop: 'jacket', stageOuter: 'jacket', stageExtra: ['helmet', 'elbow', 'leg', 'backpack'],
       color: '#1e3a5f', colorDark: '#0f2540', soft: '#f6e7c4', tint: '#fbf5e6', stroke: '#d4a13e',
@@ -362,22 +363,26 @@ window.LV = (function () {
   var safetyPct = safePct;
   var safetyGrade = safeGrade;
 
-  /* ── v2.4.4: 새 단체 장비 안건 (시안 미리보기) 3안 — 큰 금액 → 작은 금액 순서 고정 · 기존 단독 가방 안 제거(→ 전달 말씀 · 남기는 글 카드) ──
-     금액·품목 수·차집합은 app.js가 data.js 가격표와 현재 팀 included 배열에서 실시간 계산한다. */
+  /* ── v2.5.1: 학부모 안건 시안 3종 — A팀 기준 최소 보강 / B팀 기준 균형 표준 / C팀 기준 풀세팅 ──
+     부족 품목(+N종)·예상 비용(low~high)은 app.js가 data.js 가격표와 현재 팀 included 배열에서 실시간 계산한다. */
   var AGENDA = [
-    { key: 'bulk',   badge: '1안 · 일괄 구비', title: 'B팀 기준 부족 장비 일괄 구비',
-      desc: '정식시합 참가팀(B팀) 기준으로 우리팀에 아직 없는 항목을 한 번에 확인합니다.', kind: 'diff' },
-    { key: 'winter', badge: '2안 · 동계 풀세트', title: '풀오버 + 야구가방(백팩) + 야구잠바',
-      desc: '겨울철 훈련 보온과 단체 이동 편의를 함께 챙기는 실속 구성입니다.', kind: 'set', ids: ['pullover', 'backpack', 'jacket'] },
-    { key: 'warm',   badge: '3안 · 보온+이동', title: '동계 풀오버 + 야구가방(백팩)',
-      desc: '보온과 이동에 꼭 필요한 품목만 먼저 챙기는 구성입니다.', kind: 'set', ids: ['pullover', 'backpack'] }
+    { key: 'min',  badge: '추천 ★', title: '1안 · 최소 보강 (안정)', team: 'a', line: 'A팀→기본 안전 확보',
+      desc: '헬멧·가드 등 필수 안전 장비 우선 추가' },
+    { key: 'std',  badge: 'BEST', title: '2안 · 균형 표준 (권장)', team: 'b', line: 'B팀 기준 맞춤',
+      desc: '정식 시합 참가팀 수준 · 단체 룩과 안전 균형' },
+    { key: 'full', badge: 'HIGH', title: '3안 · 풀세팅 (전국 상위)', team: 'c', line: 'C팀 기준 맞춤',
+      desc: '원정·개인 장비 포함 · 팀 프라이드 극대화' }
   ];
-  var AGENDA_HEAD = '새 단체 장비 안건 (시안 미리보기)';
-  var AGENDA_SUB = '실제 투표는 카톡방 무기명(노출X)으로 진행됩니다.';
-  var AGENDA_NOTE = '팀 여건에 맞춰 일괄 또는 순차 구비로 협의 진행합니다.';
-  /* v2.4.4: 안건 시안 하단 '전달 말씀 · 남기는 글' 큰 카드 — 관리자(🔒) 메모 탭에서 서버 저장(lvupbc_save_agenda_note) */
+  var AGENDA_HEAD = '학부모 안건 시안 3종';
+  var AGENDA_SUB = '카드를 누르면 상세 품목·예상 비용이 크게 열려요';
+  var AGENDA_NOTE = '실제 투표는 카톡방 무기명(노출X)으로 진행됩니다.';
+  /* v2.5.1: 안건 화면 하단 '학부모 의견 · 무기명 투표 안내' 배너 → 누르면 '전달 말씀 · 남기는 글' 큰 팝업 */
+  var AGENDA_BANNER_TITLE = '학부모 의견 · 무기명 투표 안내';
+  var AGENDA_BANNER_SUB = '눌러서 전달 말씀 · 남기는 글 확인하기';
+  var AGENDA_BANNER_GO = '보기 ›';
   var AGENDA_MEMO_TITLE = '전달 말씀 · 남기는 글';
   var AGENDA_MEMO_SUB = '학부모회 안내';
+  var AGENDA_MEMO_HEADING = '학부모님께 드리는 안내';
   /* v2.4.5: 기본 '남기는 글' 안내문 교체 (DB 행 없음/빈 값/관리자 미작성 시 표시) */
   var AGENDA_MEMO_DEFAULT = '내년부터 우리 팀이 전국대회 등 정식 대회에 참가하는 팀으로 도약을 앞두고 있습니다.\n동계 훈련과 시설 확장이 함께 진행되는 만큼, 무리하지 않고 순차적으로 준비하려 합니다.\n\n이번 논의는 그 첫걸음으로, 동계에 운동하는 아이들에게 필요한 부분부터 시합팀 기준에 맞춰 함께 고민해 보려 합니다.\n제 개인적인 생각으로는 3안 정도의 준비는 함께 해보면 어떨까 싶지만, 편하게 둘러보신 뒤 단톡방 무기명(노출X) 투표로 소중한 의견 남겨 주세요^^';
   var AGENDA_MEMO_MAX = 600;
@@ -398,7 +403,7 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.5',
+    version: 'v2.5.1',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',
@@ -470,7 +475,8 @@ window.LV = (function () {
     pridePts: pridePts, pridePct: pridePct, adoptionPct: adoptionPct,
     safetyPoints: safetyPoints, safetyPct: safetyPct, safetyGrade: safetyGrade,
     AGENDA: AGENDA, AGENDA_HEAD: AGENDA_HEAD, AGENDA_SUB: AGENDA_SUB, AGENDA_NOTE: AGENDA_NOTE,
-    AGENDA_MEMO_TITLE: AGENDA_MEMO_TITLE, AGENDA_MEMO_SUB: AGENDA_MEMO_SUB, AGENDA_MEMO_DEFAULT: AGENDA_MEMO_DEFAULT, AGENDA_MEMO_MAX: AGENDA_MEMO_MAX,
+    AGENDA_BANNER_TITLE: AGENDA_BANNER_TITLE, AGENDA_BANNER_SUB: AGENDA_BANNER_SUB, AGENDA_BANNER_GO: AGENDA_BANNER_GO,
+    AGENDA_MEMO_TITLE: AGENDA_MEMO_TITLE, AGENDA_MEMO_SUB: AGENDA_MEMO_SUB, AGENDA_MEMO_HEADING: AGENDA_MEMO_HEADING, AGENDA_MEMO_DEFAULT: AGENDA_MEMO_DEFAULT, AGENDA_MEMO_MAX: AGENDA_MEMO_MAX,
     FIT_GROUPS: FIT_GROUPS, FIT_ITEMS: FIT_ITEMS, CHIP_NAMES: CHIP_NAMES,
     COPY: COPY, DEFAULTS: DEFAULTS,
     byId: byId, itemsByCat: itemsByCat, catById: catById, teamById: teamById,
