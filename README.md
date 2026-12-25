@@ -1,4 +1,94 @@
-# LVUPBC Game Locker Room v2.4.5 — STEP 3 3개 지표 카드(`.mcard`) 분리 + `우리팀 ★` 강조(v3 시안) + 안건 시안 기본 `남기는 글` 교체 & 600자 오버플로 방어 + no-cache 메타
+# LVUPBC Game Locker Room v2.5 — 대문 나·루터 무테 스탬프 + STEP 1·2 `총 N종 보기 ⌄`·3대 지표 카드(100점 만점 정수) + STEP 3 MY TEAM 배너 확대·44px+ 대비 칩·지표 카드(우리팀 막대+점수+1줄 분석+`타팀 비교 ›`)
+
+- 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 `?v=20261226-v25`
+- 저장소: https://github.com/nowave1004/lvupbc-locker-
+- 복원점 태그: `safe-20261226-v2-5` (v2.5 작업 전 HEAD `0b8848b` — v2.4.5 README 커밋, origin에 태그 푸시 완료)
+- 기능 커밋: `cc094e1` (v2.5)
+- 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
+- 저장 키: `lvupbc_v24` · 화면 유지(sessionStorage): `lvupbc_v24_screen` · STEP 2 열람 상태(sessionStorage): `lvupbc_v241_seen` · 관리자 PIN(sessionStorage): `lvupbc_admin_pin_session` · 남기는 글 캐시/폴백(localStorage): `lvupbc_note_v244`
+- 라이브 주소 해시: `#intro` `#step1` `#step2` `#step3` `#agenda` `#entry` `#step4` (모달 `#lv-item` `#lv-info` `#lv-face` `#lv-pin` `#lv-admin`)
+
+## v2.5 변경 사항 (정석 님 확정 사항만 · 기존 핵심 기능 100% 유지)
+
+### 1. 대문(입구) — `나·루터 (NA+ROUTER)` 무테 스탬프
+- v2.4.5 대문 구성 유지: 아바타 무대 · `LVUPBC · 웅상 레벨업 BC` 배지 · `우리 팀 라커룸` · `라커룸 들어가기` CTA · `v2.5 · 얼굴 사진은 이 기기에서만 처리돼요`.
+- 하단에 **무테 스탬프** 추가 — 테두리·박스·배경 카드 없이(`border: 0` · `background: transparent` · `box-shadow: none`) 대문 배경에 은은하게 스며드는 워터마크.
+  - 아트: `assets/narutr-stamp-art.svg` — 배경 사각형·그라데이션 없는 **흰색(#ffffff) 수묵 워터마크**(나룻배·삿갓 쓴 사공·부두·물결·옅은 산 능선, `viewBox 290 252 900 200` 크롭), CSS `opacity .92` + `radial-gradient` 페이드 마스크로 가장자리가 배경에 자연스럽게 번짐.
+  - 문구: `나·루터` `NA+ROUTER` / `내 길과 사람을 잇는 고요한 공간` (배경 위 가독성용 부드러운 text-shadow).
+  - 링크: `<a class="nr-stamp" href="https://narouter.kr/portfolio/" target="_blank" rel="noopener">` — **탭 시 새 탭으로 `https://narouter.kr/portfolio/` 연결**. 터치 영역 `min-height: 46px` · 가로 꽉 찬 무테 링크.
+  - 대문에서는 기존 pill 푸터(`.app-naurutr`)를 `body.is-intro` 로 숨겨 스탬프 하나만 보이게 정리(다른 화면의 pill 푸터는 그대로).
+
+### 2. `STEP 1` (우리팀) · `STEP 2` (타팀 구경) — 칩 숨김 + `총 N종 보기 ⌄` + 3대 지표 카드
+- 평소에는 보유 품목 칩 목록(`.chips`)을 렌더하지 않고, **`총 N종 보기 ⌄` 버튼(`.cnt-open` · 높이 46px)** 과 **3대 지표 카드(`.ms` 버튼 3개 · 안전 지표 / 팀 프라이드 / 장비 채택도)** 만 표시.
+- 지표는 **100점 만점 정수 통일** — 우리팀 `42점 · 67점 · 55점`(A `25 · 50 · 45`, B `100 · 92 · 100`, C `100 · 100 · 115`), `%`·소수점 없음.
+- `총 N종 보기 ⌄` 또는 지표 카드를 누르면 **중앙 큰 인포창(`openModal('info', …, {center:true, sheetClass:'item-sheet info-sheet'})`)**:
+  - `총 N종 보기` → 그 팀의 **보유 품목 / 미보유 품목** 타일 그리드(아이콘·이름·`보유`/`미보유` 배지) + 요약 `[총 N / 현재 / 개인 / 미보유]`. (우리팀: 보유 11 · 미보유 12 / A 9·14 / B 20·3 / C 23·0)
+  - 지표 카드 → 그 팀의 점수 + 지표 설명 + **기준 품목의 보유/미보유 목록**(안전 7종 · 팀 프라이드 12종 · 장비 채택도 B팀 기준 20종) + 기준 안내 문구. STEP 2에서는 보고 있는 팀 기준으로 열림.
+- 유지: STEP 2의 3팀 탭(`기본 시작` / `추천 균형` / `풀세팅`) · `구경 완료 N / 3` · `안 봄`→`✓` 배지 · 좌·우 `‹` / `›` 원형 화살표 · 하단 자동 다음 버튼 · STEP 1과 동일한 아바타 무대 크기/위치(오차 ≤ 0.1px, bcard 높이 231.9/231.8px).
+- 헤더 pill은 `현재 8 · 개인 3`(총계는 버튼이 표시) · STEP 2 무대 pill 단위도 `우리팀 대비 +45점`처럼 **점**으로 통일.
+
+### 3. `STEP 3` (`4팀 비교 분석`) — 배너 확대 · 44px+ 대비 칩 · 지표 카드 다이어트
+- **노란 `MY TEAM · 우리팀 LVUPBC` 배너 확대**: `.hero-card` padding `10px 12px` · `MY TEAM` 11px · `우리팀 LVUPBC` 21px · `현재 8 · 개인 3` 11px.
+- **`A팀 대비` · `B팀 대비` · `C팀 대비` 3칩 = `<button>` · 실측 48px 높이**(`min-height: 48px`, 44px+ 엄지 터치) — 2줄 구성(`A팀 대비` / `+10점 ▲` · `-45점 ▼` · `-60점 ▼`). 기본 상태엔 **점수 차이만** 표시.
+  - 칩을 누르면 **중앙 비교 모달**: `우리팀 vs A팀 (LOW)` 등 · 양 팀 점수/종수 · 차이 배지(`+10점 ▲` / `-45점 ▼` / `-60점 ▼`) · **우리팀이 더 가진 품목** vs **상대팀만 가진 품목** 타일 그리드 + `함께 가진 품목 N종`.
+  - 값: A `55점 vs 45점 · +10점` — 우리팀만 3종(츄리닝 상·하의·타자 헬멧) / A만 1종(스파이크) · B `55 vs 100 · -45점` — 우리팀만 0종 / B만 9종 · C `55 vs 115 · -60점` — 우리팀만 0종 / C만 12종.
+- **3대 지표 카드(`.mcard`)** — 평소엔 **우리팀 막대 + 점수 + 1줄 분석글 + 우상단 `타팀 비교 ›` 버튼**만 표시(4팀 막대·가중치 숫자·소수점·% 0):
+  - `🛡️ 안전 지표` **42점** — `타격·주루 시 부상을 막아 주는 보호대류가 아직 비어 있어요.`
+  - `👑 팀 프라이드` **67점** — `유니폼·츄리닝이 탄탄해요. 동계 단체복까지 더하면 팀 이미지가 확 살아요.`
+  - `📊 장비 채택도` **55점** — `정식 시합 참가팀(B팀) 기준 절반을 넘었어요. 필요한 것부터 채우면 좋아요.`
+  - 분석글은 실제 `S.included.our` 기준 **조건부 문구**(보호대 100점/헬멧 없음/1~2종 남음, 유니폼 빈 상태/단체복 1종 남음, 채택도 50% 미만·100점·100점 초과 등).
+  - 카드 또는 `타팀 비교 ›` 를 누르면 **중앙 모달**: **4팀 비교 막대**(우리팀 ★ 연파랑 강조 · 14px 막대 · 19px 점수 / 타팀 6px · 10.5px) + 지표 설명 + **우리팀 보유/미보유 품목** + 기준 안내.
+  - 4팀 막대 값: 안전 `42 / 25 / 100 / 100점`(폭 41.7% · 25.2% · 100% · 100%) · 프라이드 `67 / 50 / 92 / 100점`(66.7% · 50% · 91.7% · 100%) · 채택도 `55 / 45 / 100 / 115점`(47.8% · 39.1% · 87% · 100%).
+- `새 단체 장비 의견을 듣습니다 · 실제 투표는 카톡방 무기명(노출X)으로 진행됩니다.` 카드 · `[‹ 이전] [안건 시안 확인하기 ›]` · 나·루터 푸터 유지, **360×800 1화면 스크롤 0**(view-scroll 572/572).
+
+### 4. 그대로 유지 (핵심 기능)
+- 진짜 3D 아바타·얼굴 합성(기기 내 Canvas/localStorage만 · 서버 전송 0) · `STEP 4 무기한 자유 피팅 쇼룸`(4탭·11타일 전체·ⓘ 인포창·착용/해제·앞/뒤) · `안건 시안`(3안 카드 · 기본 남기는 글 · 600자 내부 스크롤) · `🔒` 단일 관리자(서버 PIN · 5탭 · 23종 체크 · `lvupbc_save_team`/`lvupbc_save_agenda_note`) · `Supabase lvupbc_team_configs` 단일 원본 실시간 반영.
+
+### 5. 버전·캐시
+- `index.html` `?v=20261226-v25` ×3(meta description `v2.5`) · `COPY.version 'v2.5'` · 인트로 footer `v2.5 · 얼굴 사진은 이 기기에서만 처리돼요` · `js/app.js`·`js/data.js`·`css/style.css` 헤더 버전 v2.5.
+- `css/style.css` 헤더 주석 첫 `*/` 1곳 · 주석 균형 OK · `:root` 색상 변수 정상(`--blue #2563eb`).
+- 130% 글꼴 확대 방어: STEP 2 B팀 제목(`.view-step2 .bc-head.compact h2`) 줄바꿈 허용으로 말줄임 잘림 제거.
+
+### 실측 (Playwright DPR 2 · 360×800 / 412×915 · 로컬·라이브 동일)
+| 항목 | 360×800 | 412×915 |
+|---|---|---|
+| 대문 무테 스탬프 | `a.nr-stamp` 332×46 · y 750–796 · border 0 · bg transparent · shadow none · 터치 후 새 탭 `https://narouter.kr/portfolio/` | 동일 |
+| 대문 pill 푸터 | `display: none` (스탬프로 대체) | 동일 |
+| STEP 1 무대 `.stage` | 236×354 (t 170.1) | — |
+| STEP 1·2 하단 카드 `.bcard` | 231.9 / 231.8px (차이 0.1px) | — |
+| STEP 1 `총 11종 보기 ⌄` 버튼 | `.cnt-open` 314×46 · 13.5px | 동일 |
+| STEP 1 지표 카드 `.ms` | 100.7×60px ×3 · 42점/67점/55점 | 동일 |
+| STEP 1 모달 `.list-sum` | 총 11 · 현재 8 · 개인 3 · 미보유 12 | 동일 |
+| STEP 3 hero-card | 134.4px(h) · padding 10px 12px · h2 21px · mytag 11px | 동일 |
+| STEP 3 대비 칩 `.dchip` | 48px ×3 · `+10점 ▲` / `-45점 ▼` / `-60점 ▼` | 48px ×3 |
+| STEP 3 `.view-scroll.s3` scrollHeight / clientHeight | 572 / 572 (스크롤 0) | 687 / 687 (스크롤 0) |
+| STEP 3 지표 카드 `.mcard` | 우리팀 막대 1줄(42%/67%/55%) · 19px 점수 · 14px 제목 · `타팀 비교 ›` 28px | 동일 |
+| 4팀 막대(모달) | 안전 42/25/100/100 · 프라이드 67/50/92/100 · 채택도 55/45/100/115점 (14px/6px 막대) | 동일 |
+| 130% 글꼴 확대(14개 화면·모달) | 가로 스크롤 0 · 화면/카드 밖 잘림 0 · 말줄임 잘림 0 (STEP 3 는 내부 세로 스크롤 642/563 허용) | — |
+
+### 검증 결과 (v2.5 · 기능 커밋 `cc094e1`)
+- 스크립트: `work/lvupbc-tests/check_v25.py local` / `check_v25.py live`
+- **로컬 154 / 154 PASS · 라이브 161 / 161 PASS** (콘솔 오류 0 · 페이지 오류 0 · 실패 요청 0 · 가로 오버플로 0 · DB 쓰기 RPC 0건)
+- 대문: 무테 스탬프 무테 실측(border 0 · transparent · shadow none) · 문구 · 아트 로드 · 46px 터치 · 새 탭 `https://narouter.kr/portfolio/` 실측 · pill 푸터 숨김.
+- STEP 1·2: 칩 0개 · `총 11종 보기 ⌄` 버튼 · 지표 42/67/55점(정수) · 모달 보유 11 / 미보유 12 · 지표 모달 3종(안전 보유 3/미보유 4 · 프라이드 8/4 · 채택도 11/9) · STEP 2 A/B/C 탭 `총 9 / 20 / 23종` · `구경 완료 N/3` · `‹›` 순환 · 다음 버튼 자동 전환 · STEP 1과 무대 크기·위치 동일.
+- STEP 3: 배너 확대 실측 · 대비 칩 3개 48px(44px+) · 점수 차이만 표시 · 지표 카드 우리팀 막대+점수+1줄 분석 정확 · `타팀 비교 ›` 3개 · 1화면 스크롤 0 · 클리핑/겹침 0 · A/B/C 비교 모달(3/1 · 0/9 · 0/12종) · 4팀 막대 모달 3종 · 뒤로가기로 모달 닫힘.
+- 회귀: 안건 시안(3안·무기명 안내·기본 남기는 글·1화면) · 입장 · STEP 4(4탭·11타일·착용/해제 토글·ⓘ 인포창·얼굴 스튜디오) · 🔒 관리자(PIN→5탭·23종 체크박스).
+- 130% 글꼴 확대: intro·step1·step2(a/b/c)·step3·items/metric/compare 모달·step4·agenda 14개 화면 — 가로 스크롤 0 · 잘림 0.
+- 라이브 서빙: `index.html` · `css/style.css?v=20261226-v25` · `js/data.js?v=20261226-v25` · `js/app.js?v=20261226-v25` · `assets/narutr-stamp-art.svg` HTTP 200 · `?v=20261226-v25` ×3 · 라이브 DB `GET lvupbc_team_configs` 200(`our` 11 · `b` 20, 읽기만).
+- 라이브 스크린샷(`downloads/`, 360×800 @2x):
+  - `lvupbc-v25-live-intro-360.png`
+  - `lvupbc-v25-live-step1-360.png`
+  - `lvupbc-v25-live-step2-360.png`
+  - `lvupbc-v25-live-step3-360.png`
+  - `lvupbc-v25-live-items-modal-360.png`
+  - `lvupbc-v25-live-metric-modal-360.png`
+  - `lvupbc-v25-live-compare-modal-360.png`
+  - `lvupbc-v25-live-step4-360.png`
+- 로그: `work/lvupbc-tests/v25shots/v25_local.log` · `v25_live.log` · 보조 스크린샷 `work/lvupbc-tests/v25shots/`
+
+---
+
+# (이전) LVUPBC Game Locker Room v2.4.5 — STEP 3 3개 지표 카드(`.mcard`) 분리 + `우리팀 ★` 강조(v3 시안) + 안건 시안 기본 `남기는 글` 교체 & 600자 오버플로 방어 + no-cache 메타
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 `?v=20261223-v245`
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
