@@ -1,4 +1,5 @@
-/* LVUPBC Locker Room v2.5.1 — data & constants
+/* LVUPBC Locker Room v2.5.2 — data & constants
+   · v2.5.2: COPY.version v2.5.2 · 데이터 변경 없음(안건 1·2·3안·금액·품목 수·투표 안내는 12/29~30 간담회 후 수정 예정 그대로 보존)
    · 23 items across 4 categories (기본/계절/특수/개인) · 4 teams (A LOW / B MIDDLE / C HIGH / 우리팀 LVUPBC)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers · 좌표 정합 그대로 재사용
    · 3대 지표: 안전 지표(상한 100% 캡) · 팀 프라이드 · 장비 채택도(B팀 기본 20종 = 100% 기준)
@@ -403,7 +404,7 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.5.1',
+    version: 'v2.5.2',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',

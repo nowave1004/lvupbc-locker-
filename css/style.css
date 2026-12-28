@@ -1,4 +1,5 @@
-/* LVUPBC Locker Room v2.5.1 — 대문 2카드(라커룸 + 공식 나·루터 배너) + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸) + 사이버 코치 3포즈 가이드
+/* LVUPBC Locker Room v2.5.2 — 대문 2카드 슬림화(나·루터 A안 78px 슬림 산세) · v2.3 인트로 영상 경량본 연결 + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸) + 사이버 코치 3포즈 가이드
+   · v2.5.2: 대문 `.intro-foot` 제거 · 배지/패딩 축소 · `.nr-art` 38px 슬림 크롭(A안) · [라커룸 들어가기] → 전체화면 인트로 영상 오버레이(SKIP 44px · 세션 1회 · ?skipIntro=1 · 오류 시 #step1 폴백)
    · v2.5.1: 상단 큰 진행 바 삭제 → 1줄 헤더(`STEP N / 4` 컬러 배지 · 중앙 화면/팀명 · 🔒) · 하단 나·루터 pill 배너 삭제
    · STEP 2: A·B·C 탭 삭제 → 아바타 위 해당 팀 배너 1개 + 좌우 ‹/› + 3단 배경(A 없음 그라데이션 / 우리·B 블루 락커 / C 우드 락커)
    · STEP 3: 노란 우리팀 배너 + 형광 -30% 지표 3카드(우리팀 막대 + 비교 › + 1줄 분석) + 타팀 대비 3카드(고유색) → 큰 모달
@@ -129,28 +130,43 @@ body.tone-c .flipbtn .fv, body.tone-c .flipbtn .fv.on, body.tone-c .flipbtn .sl 
 body.tone-c .floatcard .fc-box { background: rgba(16,28,60,.88); border-color: rgba(212,161,62,.7); }
 .floatcard:active { transform: scale(.95); }
 
-/* ── INTRO (v2.5.1 2카드 분리 — 라커룸 카드 + 공식 나·루터 배너 카드 · 상단 #faf9f5 통일) ── */
+/* ── INTRO (v2.5.2 슬림화 — 2카드 유지 · 라커룸 카드 문구/여백 축소 · 나·루터 배너 A안 78px 슬림 산세) ── */
 .view-intro { padding: 0 12px; }
-.view-intro .stagebox { padding: 2px 0 24px; }
+.view-intro .stagebox { padding: 2px 0 16px; }
 .intro-wrap { flex: 0 0 auto; width: min(430px, 100%); margin: 0 auto calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
-.intro-card { flex: 0 0 auto; background: #faf9f5; border: 1px solid rgba(255,255,255,.8); border-radius: 24px; padding: 13px 16px 10px; text-align: center; box-shadow: 0 16px 36px rgba(10,30,80,.24); animation: rise .4s cubic-bezier(.2,.8,.2,1) both; }
-.intro-badge { display: inline-block; max-width: 100%; background: var(--blue); color: #fff; font-weight: 800; font-size: 12px; letter-spacing: .2px; padding: 6px 13px; border-radius: 999px; box-shadow: 0 6px 14px rgba(37,99,235,.35); white-space: nowrap; }
-.intro-card h1 { font-size: 28px; margin: 8px 0 4px; letter-spacing: -1px; color: var(--navy); font-weight: 900; line-height: 1.15; }
-.intro-sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.5; font-weight: 700; }
+.intro-card { flex: 0 0 auto; background: #faf9f5; border: 1px solid rgba(255,255,255,.8); border-radius: 24px; padding: 10px 14px 10px; text-align: center; box-shadow: 0 16px 36px rgba(10,30,80,.24); animation: rise .4s cubic-bezier(.2,.8,.2,1) both; }
+.intro-badge { display: inline-block; max-width: 100%; background: var(--blue); color: #fff; font-weight: 800; font-size: 11px; letter-spacing: .2px; padding: 4px 10px; border-radius: 999px; box-shadow: 0 6px 14px rgba(37,99,235,.35); white-space: nowrap; }
+.intro-card h1 { font-size: 28px; margin: 6px 0 2px; letter-spacing: -1px; color: var(--navy); font-weight: 900; line-height: 1.15; }
+.intro-sub { margin: 0 0 8px; color: var(--muted); font-size: 13px; line-height: 1.5; font-weight: 700; }
 .intro-cta { width: 100%; height: 50px; font-size: 17px; border-radius: 16px; }
-.intro-foot { margin: 8px 0 0; font-size: 11px; font-weight: 700; color: #8291ab; }
+/* v2.5.2: `.intro-foot` 는 대문에서만 제거 — STEP 4 `#lv-face` 모달의 기기 내 처리 안내(.privacy)는 그대로 유지 */
 .nr-card { position: relative; display: block; flex: 0 0 auto; background: #faf9f5; border: 1px solid rgba(255,255,255,.8); border-radius: 22px; overflow: hidden; text-decoration: none; color: inherit; box-shadow: 0 12px 28px rgba(10,30,80,.20); }
 .nr-card:active { opacity: .86; }
 .nr-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.nr-top { display: flex; align-items: center; gap: 8px; padding: 11px 14px 2px; }
-.nr-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left; }
+.nr-top { display: flex; align-items: center; gap: 8px; padding: 6px 14px 1px; }
+.nr-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; text-align: left; }
 .nr-line1 { display: inline-flex; align-items: baseline; gap: 5px; }
-.nr-ko { font-size: 17px; font-weight: 900; letter-spacing: -.4px; color: #1f2a44; }
+.nr-ko { font-size: 16px; line-height: 1.15; font-weight: 900; letter-spacing: -.4px; color: #1f2a44; }
 .nr-dot { color: #e4573d; }
 .nr-en { font-size: 9px; font-weight: 900; letter-spacing: .08em; color: #e4573d; }
-.nr-tag { font-size: 12px; font-weight: 700; color: #5b6d8e; letter-spacing: -.1px; }
-.nr-go { margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1.5px solid #d5deea; border-radius: 999px; background: #fff; color: #1f2a44; font-size: 11.5px; font-weight: 900; white-space: nowrap; }
-.nr-art { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 430; margin-top: -2px; pointer-events: none; -webkit-user-drag: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%); mask-image: linear-gradient(to bottom, transparent 0, #000 24%); }
+.nr-tag { font-size: 11.5px; line-height: 1.25; font-weight: 700; color: #5b6d8e; letter-spacing: -.1px; }
+.nr-go { margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border: 1.5px solid #d5deea; border-radius: 999px; background: #fff; color: #1f2a44; font-size: 11.5px; font-weight: 900; white-space: nowrap; }
+/* A안 슬림 산세: SVG 원본(1200×430)은 그대로 두고 38px 띠로 크롭 — 산 능선·나룻배·부두·물결이 문구 바로 아래에 붙는다 */
+.nr-art { display: block; width: 100%; height: 38px; object-fit: cover; object-position: center 82%; margin-top: -1px; pointer-events: none; -webkit-user-drag: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%); mask-image: linear-gradient(to bottom, transparent 0, #000 22%); }
+
+/* ── v2.5.2 인트로 영상(v2.3 경량본) 전체화면 오버레이 ── */
+.iv-root { position: fixed; inset: 0; z-index: 80; display: none; background: #050b1a; }
+.iv-root.open { display: block; }
+.iv-layer { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #0d1c44 0%, #050b1a 62%, #02040a 100%); }
+.iv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.iv-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; color: #dbe6ff; font-size: 13px; font-weight: 700; text-align: center; pointer-events: none; }
+.iv-loading p { margin: 0; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.iv-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.22); border-top-color: #fff; animation: ivspin .8s linear infinite; }
+@keyframes ivspin { to { transform: rotate(360deg); } }
+.iv-skip { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 5; min-width: 44px; min-height: 44px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.65); background: rgba(8,18,44,.78); color: #fff; font-size: 13.5px; font-weight: 900; letter-spacing: .1px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.iv-skip:active { transform: scale(.95); }
+.iv-skip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.iv-note { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 4; text-align: center; color: rgba(226,236,255,.72); font-size: 11.5px; font-weight: 700; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
 
 /* ── Bottom info card (STEP 1 / STEP 2) ── */
 .bcard { flex: 0 0 auto; margin-top: 2px; background: rgba(255,255,255,.97); border: 1.5px solid var(--t-stroke); border-radius: 20px; padding: 10px 12px 12px; box-shadow: 0 10px 24px rgba(10,25,60,.14); }

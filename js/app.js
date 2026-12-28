@@ -1,4 +1,5 @@
-/* LVUPBC Locker Room v2.5.1 — 대문 2카드(라커룸 카드 + 공식 나·루터 배너 카드) + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+/* LVUPBC Locker Room v2.5.2 — 대문 2카드 슬림화(나·루터 A안 78px 슬림 산세 · 하단 문구 제거) + v2.3 인트로 영상 경량본 연결 + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+   · v2.5.2: [라커룸 들어가기] → 전체화면 블랙/네이비 오버레이에서 `assets/lvupbc-intro-v23-web.mp4` 재생(playsinline·소리 ON·로딩 스피너·오류 시 #step1 폴백) · 우상단 `건너뛰기 ›`(44px) · ended 자동 입장 · 세션 1회(`lvupbc_intro_seen_v252`) · `?skipIntro=1` 즉시 입장
    · 공통 상단 1줄 헤더: 좌측 `STEP N / 4` 컬러 배지 + 중앙 화면/팀명 + 우측 🔒 · 하단 pill 배너 삭제 · 큰 진행 바 삭제
    · 사이버 코치(3포즈) 1회성 퀘스트 가이드: STEP 1 (3화면: 인사 3문장 → 총 N종 보기 스포트라이트 → 점수 카드 3개 스포트라이트) · STEP 2 1장 · STEP 3 2단계(안내 → 지표 3개 스포트라이트) · STEP 4 1장 · `건너뛰기`만 · 세션 내 스텝당 1회
    · STEP 2: A·B·C 탭 삭제 → 해당 팀 배너 1개 + 좌우 ‹/› 전환 + 3단 배경(A 없음 / 우리·B 블루 락커 / C 우드 락커)
@@ -33,6 +34,8 @@
 
   var SEEN_KEY = 'lvupbc_v241_seen';          /* STEP 2 3팀 열람 상태 — 탭(sessionStorage)에만 · 새로 열면 처음부터 유도 */
   var COACH_KEY = 'lvupbc_v251_coach';        /* 사이버 코치 완료/건너뛰기 스텝 — 탭(sessionStorage)에만 · 세션 내 스텝당 1회 */
+  var INTRO_SEEN_KEY = 'lvupbc_intro_seen_v252'; /* v2.5.2: 인트로 영상 시청/건너뛰기 — 탭(sessionStorage)에만 · 세션 내 1회 재생 */
+  var INTRO_VIDEO_SRC = 'assets/lvupbc-intro-v23-web.mp4?v=20261228-v252'; /* v2.5.2: 인트로 v2.3 720p 경량본(4.1MB) */
   var TEAM_CYCLE = ['a', 'b', 'c'];
   var STEP_INDEX = { intro: 0, step1: 1, step2: 2, step3: 3, agenda: 3, step4: 4 };
   var STEP_HASH = { intro: '#intro', step1: '#step1', step2: '#step2', step3: '#step3', agenda: '#agenda', step4: '#step4' };
@@ -64,6 +67,7 @@
   var coach = null;                   // { step, screen, idx } — 열려 있는 사이버 코치 상태
   var coachDone = [];                 // 이번 세션에서 이미 보여 준 스텝
   var coachLen = 0;                   // 현재 스텝 코치 화면 수
+  var introVideoOpen = false;         // v2.5.2: 인트로 영상 오버레이 열림 상태
 
   // face studio
   var facePhoto = null;
@@ -405,6 +409,7 @@
   function onPopState(e) {
     var st = e.state;
     if (st && st.lvModal) return;                 /* 앞으로 가기로 모달 상태에 도착 — 무시 */
+    if (introVideoOpen) stopIntroVideo(false, false);
     if (coach) closeCoach();
     if (modalType) closeModal(true);
     var step = (st && st.lvStep) ? st.lvStep : (stepFromHash() || 'step1');
@@ -578,7 +583,7 @@
       '<b>총 ' + cnt.total + '종 보기</b><span class="co-chev" aria-hidden="true">⌄</span></button>';
   }
 
-  // ───────────────────────── INTRO (v2.5.1 2카드 분리 — 라커룸 카드 + 공식 나·루터 배너 카드) ─────────────────────────
+  // ───────────────────────── INTRO (v2.5.2 슬림화 2카드 — 라커룸 카드 + 공식 나·루터 배너 카드 · v2.3 인트로 영상 연결) ─────────────────────────
   function htmlIntro() {
     var h = '<div class="stagebox intro-stage"><div class="stage" data-stage>' + stageHTML('our', 'front', {}, {}) + '</div></div>';
     h += '<div class="intro-wrap">';
@@ -586,8 +591,7 @@
       '<span class="intro-badge">LVUPBC · 웅상 레벨업 BC</span>' +
       '<h1>우리 팀 라커룸</h1>' +
       '<p class="intro-sub">유니폼 입혀 보고 · 장비 비교하고<br>학부모 의견까지 한 곳에서</p>' +
-      '<button type="button" class="btn primary big intro-cta" data-go="step1">라커룸 들어가기</button>' +
-      '<p class="intro-foot">v2.5.1 · 얼굴 사진은 이 기기에서만 처리돼요</p>' +
+      '<button type="button" class="btn primary big intro-cta" data-intro-start>라커룸 들어가기</button>' +
       '</section>';
     /* v2.5.1: 하단 공식 나·루터(NA+ROUTER) 배너 카드 — 상단 #faf9f5 통일 · 공식 벡터 card-horizon-boat.svg(산세·나룻배·안개 블루) · 탭 → 새 탭 */
     h += '<a class="nr-card" href="' + NAURUTR_URL + '" target="_blank" rel="noopener" aria-label="나·루터 NA+ROUTER — 내 길과 사람을 잇는 고요한 공간 (새 탭으로 열림)">' +
@@ -597,6 +601,62 @@
       '<img class="nr-art" src="assets/narutr-card-horizon-boat.svg" alt="" draggable="false"></a>';
     h += '</div>';
     return h;
+  }
+
+  // ───────────────────────── v2.5.2 인트로 영상(v2.3 경량본) 오버레이 — [라커룸 들어가기] 탭 시 재생 ─────────────────────────
+  function introVideoSeen() {
+    try { if (sessionStorage.getItem(INTRO_SEEN_KEY) === '1') return true; } catch (e) {}
+    try { return new URLSearchParams(location.search).get('skipIntro') === '1'; } catch (e) { return /[?&]skipIntro=1(&|$)/.test(location.search); }
+  }
+  function markIntroVideoSeen() { try { sessionStorage.setItem(INTRO_SEEN_KEY, '1'); } catch (e) {} }
+  function stopIntroVideo(goStep1, markSeen) {
+    var wasOpen = introVideoOpen;
+    introVideoOpen = false;
+    var v = $('introVideoEl');
+    if (v) {
+      try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+    }
+    var root = $('introVideoRoot');
+    if (root) {
+      root.classList.remove('open');
+      root.innerHTML = '';
+      root.setAttribute('aria-hidden', 'true');
+    }
+    document.body.classList.remove('is-iv-open');
+    if (markSeen) markIntroVideoSeen();
+    if (goStep1 && wasOpen) go('step1');
+  }
+  function startIntroFlow() {
+    if (introVideoSeen()) { go('step1'); return; }
+    openIntroVideo();
+  }
+  function openIntroVideo() {
+    var root = $('introVideoRoot');
+    if (!root) { go('step1'); return; }
+    introVideoOpen = true;
+    root.innerHTML = '<div class="iv-layer" id="introVideoLayer" role="dialog" aria-modal="true" aria-label="LVUPBC 인트로 영상">' +
+      '<video class="iv-video" id="introVideoEl" src="' + INTRO_VIDEO_SRC + '" playsinline webkit-playsinline preload="auto"></video>' +
+      '<div class="iv-loading" id="introVideoLoading" aria-hidden="true"><span class="iv-spin"></span><p>인트로 영상 준비 중…</p></div>' +
+      '<button type="button" class="iv-skip" id="introVideoSkip">건너뛰기 ›</button>' +
+      '<div class="iv-note">소리와 함께 재생됩니다</div>' +
+      '</div>';
+    root.setAttribute('aria-hidden', 'false');
+    root.classList.add('open');
+    document.body.classList.add('is-iv-open');
+    var v = $('introVideoEl');
+    v.muted = false;
+    v.volume = 1;
+    v.addEventListener('playing', function () {
+      var ld = $('introVideoLoading'); if (ld) ld.style.display = 'none';
+    });
+    v.addEventListener('ended', function () { stopIntroVideo(true, true); });
+    v.addEventListener('error', function () { stopIntroVideo(true, false); });   /* 로드/재생 오류 → #step1 즉시 폴백 */
+    var sk = $('introVideoSkip');
+    if (sk) sk.addEventListener('click', function () { stopIntroVideo(true, true); });
+    try {
+      var pr = v.play();
+      if (pr && pr.catch) pr.catch(function () { stopIntroVideo(true, false); });   /* 자동재생 거부·디코드 오류 → #step1 폴백 */
+    } catch (e) { stopIntroVideo(true, false); }
   }
 
   // ───────────────────────── STEP 1 ─────────────────────────
@@ -1630,6 +1690,7 @@
   function onAppClick(e) {
     var t = e.target; if (!t) return;
     if (t.closest('#btnAdmin')) { openPinModal(); return; }
+    if (t.closest('[data-intro-start]')) { startIntroFlow(); return; }   /* v2.5.2: 대문 CTA → 인트로 영상 오버레이(이미 봤으면 #step1) */
     var goEl = t.closest('[data-go]');
     if (goEl) { go(goEl.dataset.go); return; }
     if (t.closest('[data-flip]')) { S.view = (S.view === 'front') ? 'back' : 'front'; save(); render(); return; }
@@ -1765,7 +1826,11 @@
 
     var cr = $('coachRoot');
     if (cr) cr.addEventListener('click', onCoachClick);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && coach) closeCoach(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (introVideoOpen) { stopIntroVideo(true, true); return; }
+      if (coach) closeCoach();
+    });
 
     window.addEventListener('load', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); }); });
     window.addEventListener('resize', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); }); });
@@ -1796,6 +1861,10 @@
     setStep2Team: setStep2Team,
     step2Shift: step2Shift,
     coach: function () { return coach; },
+    introVideoOpen: function () { return introVideoOpen; },
+    introVideoSeen: introVideoSeen,
+    startIntroFlow: startIntroFlow,
+    stopIntroVideo: stopIntroVideo,
     coachDone: function () { return coachDone.slice(); },
     coachAdvance: coachAdvance,
     coachSkip: coachSkip,
