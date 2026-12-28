@@ -1,4 +1,46 @@
-# LVUPBC Game Locker Room v2.5.1 — 대문 2카드(라커룸 + 공식 나·루터 벡터 배너) · 공통 1줄 헤더 · 사이버 코치 3포즈 1회성 가이드 · STEP 2 해당 팀 배너 1개+3단 락커 배경 · STEP 3 LVUPBC 고유색+형광 -30% 지표/대비 3카드 · 안건 3카드→상세 팝업 + 무기명 투표 안내 배너→남기는 글 팝업
+# LVUPBC Game Locker Room v2.5.2 — 대문 슬림화(나·루터 A안 78px 슬림 산세 · `.intro-foot` 제거) · v2.3 인트로 영상 720p 경량본 연결(전체화면 오버레이 · SKIP 44px · 세션 1회 · `?skipIntro=1` · 오류 시 `#step1` 폴백)
+
+- 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 **`?v=20261228-v252`**
+- 저장소: https://github.com/nowave1004/lvupbc-locker-
+- 복원점 태그: **`safe-20261228-lvupbc-intro`** (v2.5.2 작업 전 HEAD `aeba30d` — v2.5.1 README 커밋, origin에 태그 푸시 완료)
+- 기능 커밋: **`d2ac4b2`** (v2.5.2)
+- 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
+- 저장 키: `lvupbc_v24` · 화면 유지 `lvupbc_v24_screen` · STEP 2 열람 `lvupbc_v241_seen` · 사이버 코치 `lvupbc_v251_coach` · **인트로 영상 시청/건너뛰기(sessionStorage): `lvupbc_intro_seen_v252`** · 관리자 PIN `lvupbc_admin_pin_session` · 남기는 글 `lvupbc_note_v244`
+- 라이브 주소 해시: `#intro` `#step1` `#step2` `#step3` `#agenda` `#step4` (+ `?skipIntro=1`)
+
+## v2.5.2 변경 사항 (정석 님 `ㄱㄱㄱㄱ` 승인 · 기존 핵심 기능 100% 보존)
+
+### 1. 대문(`#intro`) 슬림화
+- 위 카드 `.intro-card`: 하단 `.intro-foot`(`v2.5.1 · 얼굴 사진은 이 기기에서만 처리돼요`) **대문에서만 제거** (STEP 4 `#lv-face` 모달의 `🔒 아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.` 안내는 그대로). `.intro-badge` `font-size 11px · padding 4px 10px`(높이 29.4→23.9px), 카드 패딩 `13px 16px 10px`→`10px 14px 10px`, h1/부제 여백 축소 → intro-card 223.5→184.1px.
+- 아래 카드 `a.nr-card` — **A안 78px 슬림 산세**: 원본 `assets/narutr-card-horizon-boat.svg` 바이트 무변경(sha256 `63eec104…`), `.nr-art`를 `height: 38px; width: 100%; object-fit: cover; object-position: center 82%;` + 상단 22% 페이드 마스크로 크롭 → 산 능선·나룻배·부두·물결이 문구 바로 아래에 붙고 빈 베이지 여백 제거. `.nr-top` 여백/글자 크기 축소 → **a.nr-card 실측 176.7→79.8px** (360×800 · 412×915 동일).
+- 결과: 360×800 대문에서 3D 아바타 무대가 308→452px(412×915는 567px)로 커져 머리~발까지 여유 있게 표시. 나·루터 문구·`target=_blank rel=noopener`·`https://narouter.kr/portfolio/` 이동 그대로.
+
+### 2. v2.3 인트로 영상 경량본 · 재생 UX
+- 원본 `downloads/lvupbc-intro-v2.3.mp4`(25.47초 · 19,282,589바이트 · 1920×1080) → **`assets/lvupbc-intro-v23-web.mp4`** (4,306,354바이트 = **4.11MiB** · 1280×720 · 30fps · H.264 High L4.1 · yuv420p · AAC LC 48kHz 스테레오 112.8kbps · 25.467초 · faststart moov 36 < mdat 29,169 · CRF 27 · preset slow · `-vf scale=1280:720:flags=lanczos,fps=30`).
+- `[라커룸 들어가기]`(`data-intro-start`) 탭(사용자 제스처) → `#introVideoRoot` 전체화면 블랙/네이비(`#050b1a` + radial navy) 오버레이에서 `<video id="introVideoEl" playsinline preload="auto">` 재생. **소리 ON**(`muted=false, volume=1`) · 로드 중 스피너+`인트로 영상 준비 중…` · 하단 `소리와 함께 재생됩니다`.
+- 우상단 **`건너뛰기 ›`**(`#introVideoSkip` · 실측 92.1×44px · fixed top 12px right 12px) 항상 표시 → 탭 시 정지·`removeAttribute('src')+load()` 초기화 후 `#step1`.
+- 영상 `ended` → 자동으로 오버레이 닫고 `#step1`. 로드/재생 오류(`error`/`play()` reject) → 즉시 `#step1` 폴백(세션 기록 안 함).
+- 같은 세션에서 이미 봤거나(`sessionStorage lvupbc_intro_seen_v252 = '1'`) `?skipIntro=1`이면 재생 없이 바로 `#step1`. 뒤로가기/`Esc` 시 오버레이 정리.
+- `index.html` `?v=20261228-v252` ×3 · meta description `v2.5.2` · `COPY.version 'v2.5.2'`.
+
+### 3. 그대로 보존 (12/29~30 간담회 전 보호 구역)
+- 안건 1·2·3안 문구·금액·품목 수·투표 안내·`AGENDA_MEMO_DEFAULT` 무변경(`js/data.js` diff는 헤더 주석과 `COPY.version` 한 줄뿐).
+- STEP 1~4 로직 · 사이버 코치 멘트 · Supabase 설정/RPC · `#lv-face` 개인정보 안내 · 3D 아바타·얼굴 합성 · 23종·4팀 데이터 무변경.
+- `assets/narutr-card-horizon-boat.svg` 원본 바이트 무변경.
+
+## v2.5.2 검증 결과 (기능 커밋 `d2ac4b2`)
+- 스크립트: `work/lvupbc-tests/check_v252.py local` / `check_v252.py live` (Playwright DPR 2 · 360×800 / 412×915 · 130% 글꼴 확대 · 콘솔/페이지 오류 0 · 실패 요청 0 · 라이브 DB 쓰기 0)
+- **로컬 173 / 173 PASS · 라이브 181 / 181 PASS**
+- 실측: `.intro-foot` 0(대문 DOM) · `.intro-badge` 23.9px/11px/4px 10px · `.intro-card` 184.1px · **`a.nr-card` 176.7→79.8px** · `.nr-art` 38px cover `50% 82%` · stage 308→452px(360×800)/567px(412×915) · 머리~발 잘림 0 · 가로 오버플로 0 · 130% 글꼴 13화면(대문·STEP 1~4·안건·모달 포함) 오버플로/잘림/겹침 0.
+- 영상 UX: 오버레이 360×800 전체 덮음 · readyState 4 · 1280×720 · 25.47초 · muted false/volume 1 · currentTime > 0 · SKIP 92.1×44 · `ended` 자동 입장 · 세션 재진입 시 즉시 `#step1` · `?skipIntro=1` 즉시 `#step1` · 로드 오류 폴백 0.06초 · 스피너 표시→재생 후 숨김 모두 PASS.
+- 라이브: `index.html`·`css`·`data`·`js` `?v=20261228-v252` HTTP 200 · 자산 6종 HTTP 200 · **`assets/lvupbc-intro-v23-web.mp4` HTTP 200 · `Content-Type: video/mp4` · `Content-Length: 4306354`**(로컬 파일과 일치) · 라이브 DB 읽기 전용 `our` 11종·`b` 20종 200 · 전 흐름 PASS · 콘솔/페이지 에러 0 · 실패 요청 0.
+- 라이브 스크린샷(`downloads/`, 3장): `lvupbc-v252-live-intro-360.png` · `lvupbc-v252-live-video-360.png` · `lvupbc-v252-live-step1-360.png`
+- 로그: `work/lvupbc-tests/v252_local.log` · `v252_live.log` · 로컬 보조 캡처 `work/lvupbc-tests/v252shots/`
+- 참고(정직 고지): 라이브 DB 실제 쓰기는 하지 않았고 RPC는 route mock으로 검증했다. 실기기(삼성 인터넷/카톡 인앱)에서의 소리 있는 자동재생·전체화면 영상 육안 확인은 별도다(코드상 사용자 제스처 직후 `play()` 호출 + `playsinline` + `muted=false`로 모바일 정책을 따른다). `인트로 다시 보기` 링크는 대문 아바타 공간 보호를 위해 넣지 않았다.
+
+---
+
+# (이전) # LVUPBC Game Locker Room v2.5.1 — 대문 2카드(라커룸 + 공식 나·루터 벡터 배너) · 공통 1줄 헤더 · 사이버 코치 3포즈 1회성 가이드 · STEP 2 해당 팀 배너 1개+3단 락커 배경 · STEP 3 LVUPBC 고유색+형광 -30% 지표/대비 3카드 · 안건 3카드→상세 팝업 + 무기명 투표 안내 배너→남기는 글 팝업
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 **`?v=20261226-v251`**
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
