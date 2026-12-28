@@ -1,12 +1,38 @@
-# LVUPBC Game Locker Room v2.5.2 — 대문 슬림화(나·루터 A안 78px 슬림 산세 · `.intro-foot` 제거) · v2.3 인트로 영상 720p 경량본 연결(전체화면 오버레이 · SKIP 44px · 세션 1회 · `?skipIntro=1` · 오류 시 `#step1` 폴백)
+# LVUPBC Game Locker Room v2.5.3 — 인트로 사운드 다듬기(원본 v2.3 오디오 · 0.8초 페이드인 · -6dB · AAC 192k) · 초기 볼륨 0.65 · 🔊/🔇 음소거 토글(건너뛰기 왼쪽)
 
-- 라이브: https://nowave1004.github.io/lvupbc-locker-/ · 캐시 무효화 **`?v=20261228-v252`**
+- 라이브: https://nowave1004.github.io/lvupbc-locker-/?v=20261228-v253#intro · 캐시 무효화 **`?v=20261228-v253`**
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
-- 복원점 태그: **`safe-20261228-lvupbc-intro`** (v2.5.2 작업 전 HEAD `aeba30d` — v2.5.1 README 커밋, origin에 태그 푸시 완료)
-- 기능 커밋: **`d2ac4b2`** (v2.5.2)
+- 복원점 태그: **`safe-20261228-lvupbc-audio`** (v2.5.3 작업 전 HEAD `c51d3e0`)
+- 기능 커밋: **`d2adc38`** (v2.5.3)
 - 배포: `main`과 `gh-pages` 브랜치가 같은 커밋을 가리킵니다(GitHub Pages는 `gh-pages`에서 자동 배포). 수정 시 `git push origin main && git push origin main:gh-pages`.
-- 저장 키: `lvupbc_v24` · 화면 유지 `lvupbc_v24_screen` · STEP 2 열람 `lvupbc_v241_seen` · 사이버 코치 `lvupbc_v251_coach` · **인트로 영상 시청/건너뛰기(sessionStorage): `lvupbc_intro_seen_v252`** · 관리자 PIN `lvupbc_admin_pin_session` · 남기는 글 `lvupbc_note_v244`
+- 저장 키: `lvupbc_v24` · 화면 유지 `lvupbc_v24_screen` · STEP 2 열람 `lvupbc_v241_seen` · 사이버 코치 `lvupbc_v251_coach` · **인트로 영상 시청/건너뛰기(sessionStorage): `lvupbc_intro_seen_v252`**(v2.5.3에서도 키 유지) · 관리자 PIN `lvupbc_admin_pin_session` · 남기는 글 `lvupbc_note_v244`
 - 라이브 주소 해시: `#intro` `#step1` `#step2` `#step3` `#agenda` `#step4` (+ `?skipIntro=1`)
+
+## v2.5.3 변경 사항 (정석 님 `ㄱㄱㄱㄱ` 승인 · 오디오·플레이어 UX만 · 나머지 100% 보존)
+
+### 1. 인트로 오디오 재처리 (`assets/lvupbc-intro-v23-web.mp4`)
+- 비디오 트랙은 기존 720p 경량본에서 **`-c:v copy` 무손실 복사**(패킷 MD5 `40ea8558…` 동일 · 1280×720 30fps H.264 High · 764프레임 · 화질 변경 0).
+- 오디오는 뭉개진 112k 재인코딩 대신 **원본 `downloads/lvupbc-intro-v2.3.mp4`의 깨끗한 오디오**(AAC LC 48kHz 스테레오 193.6k)에서 새로 뽑음 → `afade=t=in:st=0:d=0.8` + `volume=-6dB` → **`AAC LC 48kHz 스테레오 192kbps`**(실측 193,344bps) · `-movflags +faststart`(moov 36 < mdat 29,169) · `-map_metadata -1`.
+- 결과: 4,306,354 → **4,562,873바이트(4.35MiB)** · **25.4667초(25.47초) 동일**.
+- 음량 실측(`volumedetect`): 전(=v2.5.2) mean **-17.6dB** / max **-0.9dB** → 후 mean **-23.8dB** / max **-7.5dB**(전체) · 0~5초 mean **-23.0dB** / max **-7.9dB**. 페이드인: 0.0~0.1s -42.8dB → 0.3~0.4s -30.3dB → 0.7~0.8s -22.0dB → 1.2~1.3s -23.9dB.
+
+### 2. 플레이어 UX (`js/app.js` · `css/style.css`)
+- 초기 재생: **`video.volume = 0.65`**(`INTRO_VOLUME`) · `muted = false` · `playsinline` 유지.
+- 우상단 `건너뛰기 ›` **왼쪽 옆**에 **`🔊` / `🔇` 음소거 토글**(`#introVideoMute` · `.iv-mute` 실측 44×44px · `.iv-skip` 92.1×44px · 간격 8px · `.iv-actions` 우측 12px 고정 flex).
+- 탭 시 `video.muted` 토글 → 아이콘 `🔊↔🔇` · `aria-label` `소리 끄기↔소리 켜기` · `aria-pressed` `false↔true` · 하단 안내 `소리와 함께 재생됩니다` ↔ `음소거됨 · 다시 누르면 소리가 켜집니다` 즉시 반영.
+- 130% 글꼴 확대에서도 두 버튼 줄바꿈·겹침·넘침 0(음소거 44×44 · SKIP 109.3×44 · 간격 8px · 우측 여백 12px).
+- `index.html` `?v=20261228-v253` ×3 · meta description `v2.5.3` · MP4 요청 `?v=20261228-v253` · `COPY.version 'v2.5.3'`.
+
+### 3. 그대로 보존 (12/29~30 간담회 전 보호 구역)
+- 영상 스트림 화질(비디오 패킷 MD5 일치) · 대문 배너(`a.nr-card` 79.8px) · 아바타 무대(452px) · STEP 1~4 로직 · 안건 1·2·3안·금액·품목 수 · Supabase 설정/RPC · SVG 원본(`sha256 63eec104…`) 무변경.
+
+## v2.5.3 검증 결과 (기능 커밋 `d2adc38`)
+- 스크립트: `work/lvupbc-tests/check_v253.py local` / `check_v253.py live` (Playwright DPR 2 · 360×800 / 412×915 · 130% 글꼴 확대 · 콘솔/페이지 오류 0 · 실패 요청 0 · 라이브 DB 쓰기 0)
+- **로컬 184 / 184 PASS · 라이브 192 / 192 PASS**
+- 영상 UX: `volume` 0.65 · `muted` false · `src …?v=20261228-v253` · 음소거 클릭 → muted true · 아이콘 🔇 · aria-label `소리 켜기` · aria-pressed true · 하단 안내 변경 · 재클릭 → 원복 · 130% 글꼴 겹침 0 · SKIP → `#step1` · `ended` 자동 입장 · `?skipIntro=1` · 오류 폴백 0.06초 모두 PASS.
+- 라이브: `index.html`·`css`·`data`·`js` `?v=20261228-v253` HTTP 200 · **`assets/lvupbc-intro-v23-web.mp4?v=20261228-v253` HTTP 200 · `Content-Type: video/mp4` · `Content-Length: 4562873`**(로컬 파일과 일치) · 라이브 DB 읽기 전용 200.
+- 라이브 스크린샷(`downloads/lvupbc-v253-live-video-360.png`) · 로컬 보조 캡처 `work/lvupbc-tests/v253shots/`(video · muted · 130%) · 로그 `work/lvupbc-tests/v253_local.log` · `v253_live.log`.
+- 참고(정직 고지): 라이브 DB 실제 쓰기 0건(RPC는 route mock). 실기기(삼성 인터넷/카톡 인앱)에서의 실제 음량·소리 토글 육안·청취 확인은 별도다(iOS Safari는 `volume` 속성을 무시하고 시스템 볼륨을 따름).
 
 ## v2.5.2 변경 사항 (정석 님 `ㄱㄱㄱㄱ` 승인 · 기존 핵심 기능 100% 보존)
 
