@@ -1,4 +1,5 @@
-/* LVUPBC Locker Room v2.5.2 — 대문 2카드 슬림화(나·루터 A안 78px 슬림 산세) · v2.3 인트로 영상 경량본 연결 + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸) + 사이버 코치 3포즈 가이드
+/* LVUPBC Locker Room v2.5.3 — 인트로 사운드 다듬기 + 🔊/🔇 음소거 토글(우상단 건너뛰기 왼쪽) + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸) + 사이버 코치 3포즈 가이드
+   · v2.5.3: 인트로 상단 `.iv-actions`(우측 12px 고정 flex) 안에 🔊/🔇 `.iv-mute`(44×44) + `.iv-skip`(44px) 나란히 · 하단 안내 문구 음소거 상태 반영
    · v2.5.2: 대문 `.intro-foot` 제거 · 배지/패딩 축소 · `.nr-art` 38px 슬림 크롭(A안) · [라커룸 들어가기] → 전체화면 인트로 영상 오버레이(SKIP 44px · 세션 1회 · ?skipIntro=1 · 오류 시 #step1 폴백)
    · v2.5.1: 상단 큰 진행 바 삭제 → 1줄 헤더(`STEP N / 4` 컬러 배지 · 중앙 화면/팀명 · 🔒) · 하단 나·루터 pill 배너 삭제
    · STEP 2: A·B·C 탭 삭제 → 아바타 위 해당 팀 배너 1개 + 좌우 ‹/› + 3단 배경(A 없음 그라데이션 / 우리·B 블루 락커 / C 우드 락커)
@@ -163,7 +164,12 @@ body.tone-c .floatcard .fc-box { background: rgba(16,28,60,.88); border-color: r
 .iv-loading p { margin: 0; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
 .iv-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.22); border-top-color: #fff; animation: ivspin .8s linear infinite; }
 @keyframes ivspin { to { transform: rotate(360deg); } }
-.iv-skip { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 5; min-width: 44px; min-height: 44px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.65); background: rgba(8,18,44,.78); color: #fff; font-size: 13.5px; font-weight: 900; letter-spacing: .1px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+/* v2.5.3: 우상단 버튼 묶음(음소거 토글 + 건너뛰기) — 130% 글꼴 확대에서도 줄바꿈·겹침 0 */
+.iv-actions { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 5; display: flex; align-items: center; gap: 8px; }
+.iv-mute { flex: 0 0 auto; width: 44px; min-width: 44px; min-height: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.65); background: rgba(8,18,44,.78); color: #fff; font-size: 19px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.iv-mute:active { transform: scale(.95); }
+.iv-mute:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.iv-skip { flex: 0 0 auto; min-width: 44px; min-height: 44px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.65); background: rgba(8,18,44,.78); color: #fff; font-size: 13.5px; font-weight: 900; letter-spacing: .1px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
 .iv-skip:active { transform: scale(.95); }
 .iv-skip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .iv-note { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 4; text-align: center; color: rgba(226,236,255,.72); font-size: 11.5px; font-weight: 700; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
