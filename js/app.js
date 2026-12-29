@@ -1,5 +1,5 @@
 /* LVUPBC Locker Room v2.6 — 인트로 v2.4(S1 보정·하늘 공 반짝 복원·함성 재배치) + STEP 1 1탭 미니 퀘스트 + STEP 3 확정 공지 → 피팅룸 + STEP 4 사이버 코치 배너 + 타자 헬멧 90%
-   · v2.6: 인트로 v2.4 경량본(`assets/lvupbc-intro-v24-web.mp4`) · 포스터·preload·오버레이 DOM 1회 생성 재사용(400ms 이상 지연 시에만 스피너) · STEP 1 안전 지표 1탭 전 잠금 CTA(미니 퀘스트 0/1 → 모달 닫기 후 해제) · STEP 3-B 12/30 간담회 확정 공지 5카드 → `피팅룸 입장하기 ›` · STEP 4 첫 진입 사이버 코치 ⓘ 안내 배너(닫기 가능) · `.layer-helmet` scale(.90) · ?v=20261230-v26
+   · v2.6: 인트로 v2.4 경량본(`assets/lvupbc-intro-v24-web.mp4`) · 포스터·preload·오버레이 DOM 1회 생성 재사용(400ms 이상 지연 시에만 스피너) · STEP 1 안전 지표 1탭 전 잠금 CTA(미니 퀘스트 0/1 → 모달 닫기 후 해제) · STEP 3-B 12/30 간담회 확정 공지 5카드 → `피팅룸 입장하기 ›` · STEP 4 첫 진입 사이버 코치 ⓘ 안내 배너(닫기 가능) · `.layer-helmet` scale(.90) · ?v=20261230-v26b
    · v2.5.3: 인트로 오디오 = 원본 v2.3 깨끗한 오디오 트랙(0.8초 페이드인 + -6dB → AAC LC 48kHz 스테레오 192kbps) · 비디오 트랙 무손실 복사(-c:v copy) · 초기 `video.volume = 0.65`(muted false) · 우상단 `건너뛰기 ›` 왼쪽 🔊/🔇 음소거 토글(44×44 · aria-label · 하단 안내 문구 반영) · ?v=20261228-v253
    · v2.5.2: [라커룸 들어가기] → 전체화면 블랙/네이비 오버레이에서 `assets/lvupbc-intro-v23-web.mp4` 재생(playsinline·소리 ON·로딩 스피너·오류 시 #step1 폴백) · 우상단 `건너뛰기 ›`(44px) · ended 자동 입장 · 세션 1회(`lvupbc_intro_seen_v252`) · `?skipIntro=1` 즉시 입장
    · 공통 상단 1줄 헤더: 좌측 `STEP N / 4` 컬러 배지 + 중앙 화면/팀명 + 우측 🔒 · 하단 pill 배너 삭제 · 큰 진행 바 삭제
@@ -37,8 +37,8 @@
   var SEEN_KEY = 'lvupbc_v241_seen';          /* STEP 2 3팀 열람 상태 — 탭(sessionStorage)에만 · 새로 열면 처음부터 유도 */
   var COACH_KEY = 'lvupbc_v251_coach';        /* 사이버 코치 완료/건너뛰기 스텝 — 탭(sessionStorage)에만 · 세션 내 스텝당 1회 */
   var INTRO_SEEN_KEY = 'lvupbc_intro_seen_v252'; /* v2.5.2: 인트로 영상 시청/건너뛰기 — 탭(sessionStorage)에만 · 세션 내 1회 재생 */
-  var INTRO_VIDEO_SRC = 'assets/lvupbc-intro-v24-web.mp4?v=20261230-v26'; /* v2.6: 인트로 v2.4 720p 경량본(4.79MB · S1 보정 · 하늘 공 반짝 · 함성 재배치) */
-  var INTRO_POSTER_SRC = 'assets/lvupbc-intro-v24-poster.jpg?v=20261230-v26'; /* v2.6: 인트로 v2.4 첫 프레임 포스터 */
+  var INTRO_VIDEO_SRC = 'assets/lvupbc-intro-v24-web.mp4?v=20261230-v26b'; /* v2.6: 인트로 v2.4 720p 경량본(4.79MB · S1 보정 · 하늘 공 반짝 · 함성 재배치) */
+  var INTRO_POSTER_SRC = 'assets/lvupbc-intro-v24-poster.jpg?v=20261230-v26b'; /* v2.6: 인트로 v2.4 첫 프레임 포스터 */
   var INTRO_VOLUME = 0.65; /* v2.5.3: 인트로 초기 볼륨 65% */
   var TEAM_CYCLE = ['a', 'b', 'c'];
   var STEP_INDEX = { intro: 0, step1: 1, step2: 2, step3: 3, agenda: 3, step4: 4 };

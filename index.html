@@ -2,16 +2,92 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- v2.6.1 카카오톡 인앱 브라우저 → 외부 기본 브라우저 연결 (일반 브라우저에서는 아무 동작 없음) -->
+<script>
+(function () {
+  if (!/KAKAOTALK/i.test(navigator.userAgent || '')) return;
+  var KEY = 'lvupbc_kkt_tried';
+  var url = location.href;
+  var ext = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+  var tried = false;
+  try { tried = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+  /* 문서 로딩이 끝난 뒤 1회만 자동 호출 — 헤드에서 동기로 location.href를 바꾸면 스킴이 막힌 기기에서 문서 로딩까지 끊겨 폴백 배너가 뜨지 못한다 */
+  function tryOpen() {
+    if (tried) return;
+    tried = true;
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+    try { location.href = ext; } catch (e) {}
+  }
+  function scheduleOpen() {
+    var done = false;
+    function fire() { if (done) return; done = true; tryOpen(); }
+    if (document.readyState === 'complete') { setTimeout(fire, 0); return; }
+    window.addEventListener('load', function () { setTimeout(fire, 0); });
+    setTimeout(fire, 2500); /* load가 늦어도 2.5초 뒤엔 1회 시도 */
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scheduleOpen);
+  else scheduleOpen();
+  function copyUrl() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(url).then(function () { return true; }, function () { return legacyCopy(); });
+    }
+    return Promise.resolve(legacyCopy());
+  }
+  function legacyCopy() {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = url; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, url.length);
+      var ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch (e) { return false; }
+  }
+  function showGate() {
+    if (document.getElementById('kktGate')) return;
+    var gate = document.createElement('div');
+    gate.id = 'kktGate'; gate.className = 'kkt-gate';
+    gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'false'); gate.setAttribute('aria-label', '기본 브라우저로 열기 안내');
+    gate.innerHTML = '<div class="kkt-card">' +
+      '<div class="kkt-top"><span class="kkt-ic" aria-hidden="true">\uD83D\uDCAC</span><strong class="kkt-title">카카오톡 안에서 열려 있어요</strong></div>' +
+      '<p class="kkt-desc">카카오톡 안에서는 영상·소리가 끊길 수 있습니다. 기본 브라우저로 열면 더 매끄럽게 보실 수 있어요.</p>' +
+      '<a class="kkt-main" id="kktOpen" href="' + ext + '">기본 브라우저로 열기</a>' +
+      '<p class="kkt-hint">안 열리면 오른쪽 아래 메뉴(⋮) → ‘다른 브라우저로 열기’를 눌러 주세요.</p>' +
+      '<div class="kkt-sub"><button type="button" class="kkt-subbtn" id="kktCopy">주소 복사</button>' +
+      '<button type="button" class="kkt-subbtn kkt-ghost" id="kktStay">이대로 계속 보기</button></div>' +
+      '<p class="kkt-status" id="kktStatus" role="status" aria-live="polite"></p></div>';
+    (document.body || document.documentElement).appendChild(gate);
+    var st = document.getElementById('kktStatus');
+    var cp = document.getElementById('kktCopy');
+    cp.addEventListener('click', function () {
+      copyUrl().then(function (ok) {
+        st.textContent = ok ? '주소를 복사했어요. 브라우저 주소창에 붙여넣어 열어 보세요.' : '복사가 막혔어요. 주소창에 직접 입력해 주세요.';
+        if (ok) { cp.textContent = '복사됨 ✓'; setTimeout(function () { cp.textContent = '주소 복사'; }, 1800); }
+      });
+    });
+    document.getElementById('kktStay').addEventListener('click', function () {
+      gate.remove();
+      var hb = document.getElementById('hbClose'); if (hb) hb.click();
+    });
+  }
+  var timer = setTimeout(function () {
+    if (document.visibilityState !== 'visible') return;
+    showGate();
+  }, 450);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') clearTimeout(timer);
+  });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>LVUPBC · 우리 팀 라커룸</title>
-<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리팀 라커룸 v2.6 — 대문 2카드(라커룸 + 공식 나·루터 배너) · 4단계: 우리팀 확인(1탭 미니 퀘스트) · 타팀 구경(A/B/C · 3단 배경) · 4팀 비교 + 12/30 간담회 확정 공지 · 자유 피팅 쇼룸(사이버 코치 안내) · 인트로 v2.4">
+<meta name="description" content="LVUPBC 웅상 레벨업 BC 우리팀 라커룸 v2.6.1 — 대문 2카드(라커룸 + 공식 나·루터 배너) · 4단계: 우리팀 확인(1탭 미니 퀘스트) · 타팀 구경(A/B/C · 3단 배경) · 4팀 비교 + 12/30 간담회 확정 공지 · 자유 피팅 쇼룸(사이버 코치 안내) · 인트로 v2.4 · 카톡 외부 브라우저 연결">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="assets/lvupbc-intro-v24-poster.jpg?v=20261230-v26">
-<link rel="stylesheet" href="css/style.css?v=20261230-v26">
+<link rel="preload" as="image" href="assets/lvupbc-intro-v24-poster.jpg?v=20261230-v26b">
+<link rel="stylesheet" href="css/style.css?v=20261230-v26b">
 </head>
 <body class="bg-blue tone-our">
 
@@ -39,7 +115,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="hiddenFile" accept="image/*" hidden>
 
-<script src="js/data.js?v=20261230-v26"></script>
-<script src="js/app.js?v=20261230-v26"></script>
+<script src="js/data.js?v=20261230-v26b"></script>
+<script src="js/app.js?v=20261230-v26b"></script>
 </body>
 </html>
