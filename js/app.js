@@ -1,12 +1,13 @@
-/* LVUPBC Locker Room v2.5.3 — 인트로 사운드 다듬기 + 🔊/🔇 음소거 토글 + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸)
+/* LVUPBC Locker Room v2.6 — 인트로 v2.4(S1 보정·하늘 공 반짝 복원·함성 재배치) + STEP 1 1탭 미니 퀘스트 + STEP 3 확정 공지 → 피팅룸 + STEP 4 사이버 코치 배너 + 타자 헬멧 90%
+   · v2.6: 인트로 v2.4 경량본(`assets/lvupbc-intro-v24-web.mp4`) · 포스터·preload·오버레이 DOM 1회 생성 재사용(400ms 이상 지연 시에만 스피너) · STEP 1 안전 지표 1탭 전 잠금 CTA(미니 퀘스트 0/1 → 모달 닫기 후 해제) · STEP 3-B 12/30 간담회 확정 공지 5카드 → `피팅룸 입장하기 ›` · STEP 4 첫 진입 사이버 코치 ⓘ 안내 배너(닫기 가능) · `.layer-helmet` scale(.90) · ?v=20261230-v26
    · v2.5.3: 인트로 오디오 = 원본 v2.3 깨끗한 오디오 트랙(0.8초 페이드인 + -6dB → AAC LC 48kHz 스테레오 192kbps) · 비디오 트랙 무손실 복사(-c:v copy) · 초기 `video.volume = 0.65`(muted false) · 우상단 `건너뛰기 ›` 왼쪽 🔊/🔇 음소거 토글(44×44 · aria-label · 하단 안내 문구 반영) · ?v=20261228-v253
    · v2.5.2: [라커룸 들어가기] → 전체화면 블랙/네이비 오버레이에서 `assets/lvupbc-intro-v23-web.mp4` 재생(playsinline·소리 ON·로딩 스피너·오류 시 #step1 폴백) · 우상단 `건너뛰기 ›`(44px) · ended 자동 입장 · 세션 1회(`lvupbc_intro_seen_v252`) · `?skipIntro=1` 즉시 입장
    · 공통 상단 1줄 헤더: 좌측 `STEP N / 4` 컬러 배지 + 중앙 화면/팀명 + 우측 🔒 · 하단 pill 배너 삭제 · 큰 진행 바 삭제
    · 사이버 코치(3포즈) 1회성 퀘스트 가이드: STEP 1 (3화면: 인사 3문장 → 총 N종 보기 스포트라이트 → 점수 카드 3개 스포트라이트) · STEP 2 1장 · STEP 3 2단계(안내 → 지표 3개 스포트라이트) · STEP 4 1장 · `건너뛰기`만 · 세션 내 스텝당 1회
    · STEP 2: A·B·C 탭 삭제 → 해당 팀 배너 1개 + 좌우 ‹/› 전환 + 3단 배경(A 없음 / 우리·B 블루 락커 / C 우드 락커)
    · STEP 3: 우리팀 노란 배너 + 지표 3개(형광 -30% 스페셜 컬러 · 우리팀 막대 + `비교 ›` + 1줄 분석) + 타팀 대비 3카드 → 큰 모달
-   · 안건 시안 3종(A/B/C 기준 최소 보강·균형 표준·풀세팅) → 상세 팝업 · `학부모 의견 · 무기명 투표 안내` 배너 → 전달 말씀 · 남기는 글 큰 팝업
-   · 단일 흐름: STEP 1 우리팀(보기 전용) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 안건 시안 → STEP 4 자유 피팅 쇼룸
+   · STEP 3-B: 12/30 간담회 확정 공지 5줄 요약 카드 → `피팅룸 입장하기 ›` (STEP 4 직행) · 전달 말씀 · 남기는 글 팝업은 🔒 관리자 [남기는 글] 탭에서 유지
+   · 단일 흐름: STEP 1 우리팀(보기 전용 · 1탭 미니 퀘스트) → STEP 2 타팀 A/B/C → STEP 3 비교 분석 + 확정 공지 → STEP 4 자유 피팅 쇼룸
    · 단일 🔒 관리자 창: PIN → 탭 5개(우리팀/A팀/B팀/C팀/남기는 글) · 23종 체크박스 · [서버 저장] → 실시간 재계산
    · 단일 원본: Supabase lvupbc_team_configs GET(읽기 공개) → S.included → 모든 화면·지표·안건 금액 실시간 자동 계산
    · 얼굴 사진 스튜디오: 이 기기(localStorage)에서만 처리 · 서버 업로드 없음
@@ -14,8 +15,8 @@
    · v2.4.1: 첫 대문(#intro) 복원 · STEP 2 3팀 열람 유도(구경 완료 N/3 · 안 봄/✓ · 자동 다음 버튼) · 좌우 ‹/› 전환
    · v2.4.2: STEP 2(A/B/C) 아바타 무대 크기·위치 STEP 1 고정(hotfix) — 품목 칩 영역 고정 높이 + 내부 스크롤/하단 페이드 힌트
    · v2.4.3: (P0 hotfix) style.css 헤더 주석 조기 종료 토큰 제거 → :root 색상 변수 복구 · 펌웨어 변경 없음
-   · v2.4.4: 안건 시안 1안 중립화(2·3안과 동일 흰 카드) · 기존 단독 가방 안 제거 → '전달 말씀 · 남기는 글' 큰 카드 · 🔒 관리자 [남기는 글] 탭 → lvupbc_save_agenda_note 서버 저장(미설치 시 localStorage 폴백)
-   · v2.4.5: STEP 3 3개 지표 카드(.mcard) 분리 + 우리팀 ★ 강조(연파랑 행·14px 막대·17px 숫자) · 안건 시안 기본 '남기는 글' 교체 + .note-body 내부 스크롤(600자 오버플로 방어)
+   · v2.4.4: '전달 말씀 · 남기는 글' 카드·팝업 정리 · 🔒 관리자 [남기는 글] 탭 → lvupbc_save_agenda_note 서버 저장(미설치 시 localStorage 폴백)
+   · v2.4.5: STEP 3 3개 지표 카드(.mcard) 분리 + 우리팀 ★ 강조(연파랑 행·14px 막대·17px 숫자) · .note-body 내부 스크롤(600자 오버플로 방어)
    · v2.5: 대문 하단 나·루터 무테 스탬프(탭 → narouter.kr/portfolio 새 탭) · STEP 1·2 보유 칩 숨김 → '총 N종 보기 ⌄' 버튼 + 3대 지표 카드(100점 만점 정수·누르면 품목 모달) · STEP 3 MY TEAM 배너 확대 + 44px+ A/B/C 대비 칩(누르면 비교 모달) · 지표 카드 = 우리팀 막대+점수+1줄 분석+'타팀 비교 ›'(누르면 4팀 막대+보유/미보유 품목 모달)
    · NO real person / school references */
 (function () {
@@ -36,7 +37,8 @@
   var SEEN_KEY = 'lvupbc_v241_seen';          /* STEP 2 3팀 열람 상태 — 탭(sessionStorage)에만 · 새로 열면 처음부터 유도 */
   var COACH_KEY = 'lvupbc_v251_coach';        /* 사이버 코치 완료/건너뛰기 스텝 — 탭(sessionStorage)에만 · 세션 내 스텝당 1회 */
   var INTRO_SEEN_KEY = 'lvupbc_intro_seen_v252'; /* v2.5.2: 인트로 영상 시청/건너뛰기 — 탭(sessionStorage)에만 · 세션 내 1회 재생 */
-  var INTRO_VIDEO_SRC = 'assets/lvupbc-intro-v23-web.mp4?v=20261228-v253'; /* v2.5.3: 인트로 v2.3 720p 경량본(4.56MB · 오디오 원본 페이드인/-6dB 재처리) */
+  var INTRO_VIDEO_SRC = 'assets/lvupbc-intro-v24-web.mp4?v=20261230-v26'; /* v2.6: 인트로 v2.4 720p 경량본(4.79MB · S1 보정 · 하늘 공 반짝 · 함성 재배치) */
+  var INTRO_POSTER_SRC = 'assets/lvupbc-intro-v24-poster.jpg?v=20261230-v26'; /* v2.6: 인트로 v2.4 첫 프레임 포스터 */
   var INTRO_VOLUME = 0.65; /* v2.5.3: 인트로 초기 볼륨 65% */
   var TEAM_CYCLE = ['a', 'b', 'c'];
   var STEP_INDEX = { intro: 0, step1: 1, step2: 2, step3: 3, agenda: 3, step4: 4 };
@@ -70,6 +72,8 @@
   var coachDone = [];                 // 이번 세션에서 이미 보여 준 스텝
   var coachLen = 0;                   // 현재 스텝 코치 화면 수
   var introVideoOpen = false;         // v2.5.2: 인트로 영상 오버레이 열림 상태
+  var introLoadingTimer = null;       // v2.6: 400ms 지연 시에만 스피너 표시용 타이머
+  var safetyQuestPending = false;     // v2.6: STEP 1 안전 지표 모달이 열린 상태(닫으면 미니 퀘스트 완료)
 
   // face studio
   var facePhoto = null;
@@ -153,12 +157,16 @@
       face: null,
       fitWorn: null,
       included: defaultIncluded(),
-      helperDismissed: false
+      helperDismissed: false,
+      safetyQuestDone: false,
+      fitCoachBannerOff: false
     };
     if (raw.view === 'front' || raw.view === 'back') st.view = raw.view;
     if (raw.step2Team === 'a' || raw.step2Team === 'b' || raw.step2Team === 'c') st.step2Team = raw.step2Team;
     if (typeof raw.face === 'string' && raw.face.indexOf('data:image') === 0) st.face = raw.face;
     st.helperDismissed = raw.helperDismissed === true;
+    st.safetyQuestDone = raw.safetyQuestDone === true;
+    st.fitCoachBannerOff = raw.fitCoachBannerOff === true;
     if (raw.included && typeof raw.included === 'object') {
       TEAM_KEY.forEach(function (tid) {
         if (Array.isArray(raw.included[tid])) st.included[tid] = normalizeIds(raw.included[tid]);
@@ -203,18 +211,6 @@
     var out = { low: 0, avg: 0, high: 0 };
     ids.forEach(function (id) { var it = LV.byId(id); if (!it) return; out.low += it.low; out.avg += it.avg; out.high += it.high; });
     return out;
-  }
-  function agendaData() {
-    var incOur = includedOf('our');
-    return LV.AGENDA.map(function (a) {
-      var incTeam = includedOf(a.team);
-      var diff = LV.ITEMS.filter(function (it) { return incTeam.indexOf(it.id) >= 0 && incOur.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
-      var d = sumRange(diff);
-      return {
-        key: a.key, badge: a.badge, title: a.title, line: a.line, desc: a.desc, team: a.team,
-        kind: 'diff', ids: diff, count: diff.length, low: d.low, avg: d.avg, high: d.high
-      };
-    });
   }
   function manRange(low, high) {
     function man(n) { return Math.round(n / 10000) + '만'; }
@@ -446,6 +442,15 @@
     if (!fromPop && history.state && history.state.lvModal) {
       try { history.back(); } catch (e) {}
     }
+    /* v2.6: STEP 1 안전 지표 모달을 닫으면 미니 퀘스트 즉시 완료 → [다음 · 타팀 구경하기] 해제 */
+    if (safetyQuestPending) {
+      safetyQuestPending = false;
+      if (!S.safetyQuestDone) {
+        S.safetyQuestDone = true;
+        save();
+        if (S.step === 'step1') render();
+      }
+    }
   }
 
   // ───────────────────────── top bar (v2.5.1 1줄 헤더: STEP N / 4 배지 + 중앙 화면/팀명 + 🔒) ─────────────────────────
@@ -456,7 +461,7 @@
       return { n: 2, tone: S.step2Team, title: t.label + ' · ' + t.tabSub };
     }
     if (step === 'step3') return { n: 3, tone: 'blue', title: '4팀 비교 · 안건' };
-    if (step === 'agenda') return { n: 3, tone: 'blue', title: '학부모 안건 시안 3종' };
+    if (step === 'agenda') return { n: 3, tone: 'blue', title: '확정 공지 · 피팅룸' };
     return { n: 4, tone: 'navy', title: '자유 피팅 쇼룸' };
   }
   function renderTop(step) {
@@ -605,23 +610,65 @@
     return h;
   }
 
-  // ───────────────────────── v2.5.2 인트로 영상(v2.3 경량본) 오버레이 — [라커룸 들어가기] 탭 시 재생 ─────────────────────────
+  // ───────────────────────── v2.6 인트로 영상(v2.4 경량본) 오버레이 — DOM 1회 생성 재사용 · 포스터 즉시 표시 · 400ms 지연 시에만 스피너 ─────────────────────────
   function introVideoSeen() {
     try { if (sessionStorage.getItem(INTRO_SEEN_KEY) === '1') return true; } catch (e) {}
     try { return new URLSearchParams(location.search).get('skipIntro') === '1'; } catch (e) { return /[?&]skipIntro=1(&|$)/.test(location.search); }
   }
   function markIntroVideoSeen() { try { sessionStorage.setItem(INTRO_SEEN_KEY, '1'); } catch (e) {} }
+  function clearIntroLoadingTimer() {
+    if (introLoadingTimer) { clearTimeout(introLoadingTimer); introLoadingTimer = null; }
+  }
+  function setIntroLoading(on) {
+    var ld = $('introVideoLoading');
+    if (ld) ld.classList.toggle('show', !!on);
+  }
+  /* v2.6: 페이지 초기 로드 때 오버레이 DOM 1회 생성 — <video preload="auto" poster> 가 미리 버퍼링되고, 열 때는 .open 만 붙인다 */
+  function ensureIntroDom() {
+    var root = $('introVideoRoot');
+    if (!root || $('introVideoLayer')) return;
+    root.innerHTML = '<div class="iv-layer" id="introVideoLayer" role="dialog" aria-modal="true" aria-label="LVUPBC 인트로 영상">' +
+      '<video class="iv-video" id="introVideoEl" poster="' + INTRO_POSTER_SRC + '" playsinline webkit-playsinline preload="auto"></video>' +
+      '<div class="iv-loading" id="introVideoLoading" aria-hidden="true"><span class="iv-spin"></span></div>' +
+      '<div class="iv-actions">' +
+        '<button type="button" class="iv-mute" id="introVideoMute" aria-label="소리 끄기" aria-pressed="false">🔊</button>' +
+        '<button type="button" class="iv-skip" id="introVideoSkip">건너뛰기 ›</button>' +
+      '</div>' +
+      '<div class="iv-note" id="introVideoNote">소리와 함께 재생됩니다</div>' +
+      '</div>';
+    var v = $('introVideoEl');
+    if (!v) return;
+    v.setAttribute('src', INTRO_VIDEO_SRC);
+    v.volume = INTRO_VOLUME;
+    var muteBtn = $('introVideoMute');
+    function syncIntroMute() {   /* v2.5.3: 🔊/🔇 아이콘 · aria-label · 하단 안내 문구 동기화 */
+      var m = !!v.muted;
+      if (muteBtn) {
+        muteBtn.textContent = m ? '🔇' : '🔊';
+        muteBtn.setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기');
+        muteBtn.setAttribute('aria-pressed', m ? 'true' : 'false');
+      }
+      var noteEl = $('introVideoNote');
+      if (noteEl) noteEl.textContent = m ? '음소거됨 · 다시 누르면 소리가 켜집니다' : '소리와 함께 재생됩니다';
+    }
+    v._syncIntroMute = syncIntroMute;
+    if (muteBtn) muteBtn.addEventListener('click', function () { v.muted = !v.muted; syncIntroMute(); });
+    v.addEventListener('playing', function () { clearIntroLoadingTimer(); setIntroLoading(false); });
+    v.addEventListener('ended', function () { if (introVideoOpen) stopIntroVideo(true, true); });
+    v.addEventListener('error', function () { if (introVideoOpen) stopIntroVideo(true, false); });   /* 로드/재생 오류 → #step1 즉시 폴백 */
+    var sk = $('introVideoSkip');
+    if (sk) sk.addEventListener('click', function () { stopIntroVideo(true, true); });
+  }
   function stopIntroVideo(goStep1, markSeen) {
     var wasOpen = introVideoOpen;
     introVideoOpen = false;
+    clearIntroLoadingTimer();
+    setIntroLoading(false);
     var v = $('introVideoEl');
-    if (v) {
-      try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
-    }
+    if (v) { try { v.pause(); v.currentTime = 0; } catch (e) {} }
     var root = $('introVideoRoot');
     if (root) {
       root.classList.remove('open');
-      root.innerHTML = '';
       root.setAttribute('aria-hidden', 'true');
     }
     document.body.classList.remove('is-iv-open');
@@ -635,51 +682,44 @@
   function openIntroVideo() {
     var root = $('introVideoRoot');
     if (!root) { go('step1'); return; }
+    ensureIntroDom();
+    var v = $('introVideoEl');
+    if (!v) { go('step1'); return; }
     introVideoOpen = true;
-    root.innerHTML = '<div class="iv-layer" id="introVideoLayer" role="dialog" aria-modal="true" aria-label="LVUPBC 인트로 영상">' +
-      '<video class="iv-video" id="introVideoEl" src="' + INTRO_VIDEO_SRC + '" playsinline webkit-playsinline preload="auto"></video>' +
-      '<div class="iv-loading" id="introVideoLoading" aria-hidden="true"><span class="iv-spin"></span><p>인트로 영상 준비 중…</p></div>' +
-      '<div class="iv-actions">' +
-        '<button type="button" class="iv-mute" id="introVideoMute" aria-label="소리 끄기" aria-pressed="false">🔊</button>' +
-        '<button type="button" class="iv-skip" id="introVideoSkip">건너뛰기 ›</button>' +
-      '</div>' +
-      '<div class="iv-note" id="introVideoNote">소리와 함께 재생됩니다</div>' +
-      '</div>';
     root.setAttribute('aria-hidden', 'false');
     root.classList.add('open');
     document.body.classList.add('is-iv-open');
-    var v = $('introVideoEl');
     v.muted = false;
     v.volume = INTRO_VOLUME;
-    var muteBtn = $('introVideoMute');
-    var noteEl = $('introVideoNote');
-    function syncIntroMute() {   /* v2.5.3: 🔊/🔇 아이콘 · aria-label · 하단 안내 문구 동기화 */
-      var m = !!v.muted;
-      if (muteBtn) {
-        muteBtn.textContent = m ? '🔇' : '🔊';
-        muteBtn.setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기');
-        muteBtn.setAttribute('aria-pressed', m ? 'true' : 'false');
-      }
-      if (noteEl) noteEl.textContent = m ? '음소거됨 · 다시 누르면 소리가 켜집니다' : '소리와 함께 재생됩니다';
-    }
-    if (muteBtn) muteBtn.addEventListener('click', function () { v.muted = !v.muted; syncIntroMute(); });
-    syncIntroMute();
-    v.addEventListener('playing', function () {
-      var ld = $('introVideoLoading'); if (ld) ld.style.display = 'none';
-    });
-    v.addEventListener('ended', function () { stopIntroVideo(true, true); });
-    v.addEventListener('error', function () { stopIntroVideo(true, false); });   /* 로드/재생 오류 → #step1 즉시 폴백 */
-    var sk = $('introVideoSkip');
-    if (sk) sk.addEventListener('click', function () { stopIntroVideo(true, true); });
+    if (v._syncIntroMute) v._syncIntroMute();
+    try { v.currentTime = 0; } catch (e) {}
+    setIntroLoading(false);
+    clearIntroLoadingTimer();
+    /* v2.6: 로딩 문구 깜빡임 제거 — 400ms 넘게 실제로 지연될 때만 스피너만 표시 */
+    introLoadingTimer = setTimeout(function () {
+      introLoadingTimer = null;
+      if (!introVideoOpen || !v) return;
+      if (v.readyState < 3 || v.paused) setIntroLoading(true);
+    }, 400);
     try {
       var pr = v.play();
-      if (pr && pr.catch) pr.catch(function () { stopIntroVideo(true, false); });   /* 자동재생 거부·디코드 오류 → #step1 폴백 */
+      if (pr && pr.then) {
+        pr.then(function () { clearIntroLoadingTimer(); setIntroLoading(false); }).catch(function () {
+          if (!introVideoOpen) return;
+          /* 자동재생 거부(모바일 정책) 시 음소거로 한 번 더 시도, 그래도 실패하면 #step1 폴백 */
+          try { v.muted = true; if (v._syncIntroMute) v._syncIntroMute(); } catch (e) {}
+          var pr2 = null;
+          try { pr2 = v.play(); } catch (e) { stopIntroVideo(true, false); return; }
+          if (pr2 && pr2.catch) pr2.catch(function () { if (introVideoOpen) stopIntroVideo(true, false); });
+        });
+      }
     } catch (e) { stopIntroVideo(true, false); }
   }
 
-  // ───────────────────────── STEP 1 ─────────────────────────
+  // ───────────────────────── STEP 1 (v2.6: 안전 지표 1탭 미니 퀘스트 — 완료 전 [다음 · 타팀 구경하기] 잠금) ─────────────────────────
   function htmlStep1() {
     var cnt = countStatus('our');
+    var done = S.safetyQuestDone === true;
     var h = '<div class="stagebox">';
     h += '<span class="stage-pill">현재 우리팀 기본 구성</span>';
     h += '<div class="stage" data-stage>' + stageHTML('our', S.view, {}, {}) + '</div>';
@@ -689,9 +729,54 @@
     h += '<div class="bcard">' +
       '<div class="bc-head"><h2>우리팀 LVUPBC</h2><span class="cnt-pill" data-cnt="our">현재 ' + cnt.now + ' · 개인 ' + cnt.own + '</span></div>' +
       totalOpenHTML('our') + miniStatHTML('our') +
-      '<div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary big grow" data-go="step2">다음 · 타팀 구경하기 ›</button></div>' +
+      '<div class="btnrow" style="margin-top:10px">' +
+        (done
+          ? '<button type="button" class="btn primary big grow" data-go="step2">다음 · 타팀 구경하기 ›</button>'
+          : '<button type="button" class="btn primary big grow is-locked" data-go-locked="step2" disabled aria-disabled="true">🔒 안전 지표를 먼저 눌러 보세요</button>') +
+      '</div>' +
       '</div>';
+    if (!done) {
+      h += '<div class="tapq" id="tapq" aria-hidden="true">' +
+        '<div class="tapq-ring" id="tapqRing"></div>' +
+        '<div class="tapq-bub" id="tapqBub" role="status">' +
+          '<div class="tapq-top"><span class="tapq-tag">미니 퀘스트</span><span class="tapq-cnt" data-tapq-cnt>0 / 1 · 손가락 1탭</span></div>' +
+          '<div class="tapq-main">여기를 눌러 보세요 👉</div>' +
+          '<div class="tapq-sub">안전 지표를 누르면 점수와<br>보유·미보유 품목이 <b>열려요!</b></div>' +
+          '<div class="tapq-tail" id="tapqTail"></div>' +
+        '</div>' +
+        '<div class="tapq-ripple r1" id="tapqR1"></div>' +
+        '<div class="tapq-ripple r2" id="tapqR2"></div>' +
+        '<div class="tapq-hand" id="tapqHand">👆</div>' +
+      '</div>';
+    }
     return h;
+  }
+  /* v2.6: 안전 지표 점수 카드에 노란 스포트라이트·말풍선·손가락 포인터 위치 계산 */
+  function layoutTapQuest() {
+    if (S.step !== 'step1' || S.safetyQuestDone === true) return;
+    var card = document.querySelector('#view .ms[data-mstat="safety"]');
+    var ring = $('tapqRing'), bub = $('tapqBub'), hand = $('tapqHand'), r1 = $('tapqR1'), r2 = $('tapqR2'), tail = $('tapqTail');
+    if (!card || !ring || !bub) return;
+    var r = card.getBoundingClientRect();
+    var vw = window.innerWidth;
+    ring.style.left = (r.left - 5) + 'px'; ring.style.top = (r.top - 5) + 'px';
+    ring.style.width = (r.width + 10) + 'px'; ring.style.height = (r.height + 10) + 'px';
+    var bw = Math.min(236, vw - 16), bh = 104;
+    var cx = r.left + r.width / 2;
+    var bl = Math.max(8, Math.min(vw - 8 - bw, cx - 105));
+    var bt = r.top - bh - 14;
+    var below = false;
+    if (bt < 60) { bt = r.bottom + 14; below = true; }
+    bub.style.left = bl + 'px'; bub.style.top = bt + 'px'; bub.style.width = bw + 'px';
+    if (tail) {
+      tail.style.left = Math.max(15, Math.min(bw - 30, cx - bl - 8)) + 'px';
+      if (below) { tail.style.bottom = 'auto'; tail.style.top = '-9px'; tail.style.transform = 'rotate(225deg)'; }
+      else { tail.style.top = 'auto'; tail.style.bottom = '-9px'; tail.style.transform = 'rotate(45deg)'; }
+    }
+    var py = r.top + r.height * 0.60;
+    if (r1) { r1.style.left = (cx - 30) + 'px'; r1.style.top = (py - 30) + 'px'; }
+    if (r2) { r2.style.left = (cx - 21) + 'px'; r2.style.top = (py - 21) + 'px'; }
+    if (hand) { hand.style.left = (cx - 20) + 'px'; hand.style.top = (py - 22) + 'px'; }
   }
 
   // ───────────────────────── STEP 2 (v2.5.1: A·B·C 탭 삭제 → 아바타 위 해당 팀 배너 1개 + 좌우 ‹/› 전환 + 3단 배경) ─────────────────────────
@@ -796,63 +881,39 @@
     h += '<div class="deltas">' + deltaChipsHTML() + '</div>';
     h += '</div>';
     h += '<div class="btnrow view-foot"><button type="button" class="btn ghost" data-go="step2">‹ 이전</button>' +
-      '<button type="button" class="btn primary fs15 grow s3-cta" data-go="agenda">안건 시안 3종 보기 ›</button></div>';
+      '<button type="button" class="btn primary fs15 grow s3-cta" data-go="agenda">확정 공지 · 피팅룸 ›</button></div>';
     return h;
   }
 
-  // ───────────────────────── STEP 3-B agenda (v2.5.1: 안건 3카드 → 상세 품목·예상 비용 팝업 · 무기명 투표 안내 배너 → 남기는 글 팝업) ─────────────────────────
+  // ───────────────────────── v2.6 STEP 3-B 확정 공지 (12/30 간담회) → 피팅룸 입장 ─────────────────────────
   function htmlAgenda() {
-    var opts = agendaData();
-    var h = '<div class="view-scroll agenda">';
-    h += '<p class="ag-sub">' + esc(LV.AGENDA_SUB) + '</p>';
-    opts.forEach(function (o, i) {
-      h += '<div class="acard ac-' + o.team + '" data-agenda="' + i + '" data-agenda-team="' + o.team + '" data-agenda-kind="' + o.kind + '" data-agenda-low="' + o.low + '" data-agenda-avg="' + o.avg + '" data-agenda-high="' + o.high + '" data-agenda-count="' + o.count + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(o.title + ' — 상세 품목·예상 비용 보기') + '">' +
-        '<div class="ac-top"><span class="ac-badge">' + esc(o.badge) + '</span><span class="ac-detail" aria-hidden="true">상세 ›</span></div>' +
-        '<h3 class="ac-title">' + esc(o.title) + '</h3>' +
-        '<p class="ac-line" data-agenda-line>' + esc(o.line) + ' · +' + o.count + '종</p>' +
-        '<p class="ac-desc">' + esc(o.desc) + '</p>' +
-        '</div>';
+    var h = '<div class="view-scroll s3 notice" data-notice="1">';
+    h += '<section class="hero-card" data-notice-hero>' +
+      '<span class="mytag">' + esc(LV.NOTICE_TAG) + '</span>' +
+      '<h2 class="hero-title">' + esc(LV.NOTICE_TITLE) + '</h2>' +
+      '<p class="hero-sub">' + esc(LV.NOTICE_SUB) + '</p></section>';
+    LV.NOTICE_ITEMS.forEach(function (n, i) {
+      h += '<section class="ncard" data-notice-card="' + i + '" data-notice-key="' + n.key + '" style="--nc:' + n.color + '">' +
+        '<span class="nc-bar" aria-hidden="true"></span>' +
+        '<div class="nc-top"><span class="nc-label">' + esc(n.label) + '</span><span class="nc-chip' + (n.chipGreen ? ' g' : '') + '">' + esc(n.chip) + '</span></div>' +
+        '<div class="nc-main">' + n.mainHTML + '</div>' +
+        '<div class="nc-sub">' + n.subHTML + '</div>' +
+        '</section>';
     });
-    h += '<button type="button" class="vote-banner" data-note-open aria-haspopup="dialog">' +
-      '<span class="vb-txt"><b>' + esc(LV.AGENDA_BANNER_TITLE) + '</b><em>' + esc(LV.AGENDA_BANNER_SUB) + '</em></span>' +
-      '<span class="vb-go" aria-hidden="true">' + esc(LV.AGENDA_BANNER_GO) + '</span></button>';
+    h += '<p class="notice-foot">' + esc(LV.NOTICE_FOOT) + '</p>';
     h += '</div>';
     h += '<div class="btnrow view-foot"><button type="button" class="btn ghost" data-go="step3">‹ 이전</button>' +
-      '<button type="button" class="btn primary fs15 grow ag-cta" data-go="step4">STEP 4 · 자유 피팅 쇼룸 ›</button></div>';
+      '<button type="button" class="btn primary big grow s3-cta" data-go="step4">피팅룸 입장하기 ›</button></div>';
     return h;
   }
-  /* v2.5.1: 안건 카드 → 상세 품목·예상 비용 큰 팝업 (클릭한 안의 대상 팀 기준 부족 품목 실시간 계산) */
-  function openAgendaModal(idx) {
-    var opts = agendaData(); var o = opts[idx]; if (!o) return;
-    var t = LV.teamById(o.team);
-    var html = infoHeroHTML(t.shortLabel + ' 기준 · 부족 품목', o.title, '<div class="hero-score"><b>+' + o.count + '</b><small>종</small></div>', false) +
-      '<p class="info-desc">' + esc(o.desc) + '</p>' +
-      '<div class="ag-cost" data-ag-cost>' +
-        '<div><span>부족 품목</span><b>' + o.count + '<small>종</small></b></div>' +
-        '<div class="ag-cost-mid"><span>예상 합계(평균)</span><b>' + LV.fmt(o.avg) + '</b></div>' +
-        '<div><span>범위</span><b class="ag-cost-range">' + LV.fmt(o.low) + ' ~ ' + LV.fmt(o.high) + '</b></div>' +
-      '</div>';
-    if (o.ids.length) {
-      html += '<section class="imblock miss" data-ag-items><h4>' + esc(t.shortLabel) + ' 기준 추가 품목 <span>' + o.count + '종</span></h4><div class="imgrid">' +
-        o.ids.map(function (id) {
-          var it = LV.byId(id); if (!it) return '';
-          return '<div class="imtile on ag-tile" data-agitem="' + it.id + '"><span class="imicon"><img src="' + it.icon + '" alt="" draggable="false"></span>' +
-            '<span class="imtxt"><b>' + esc(it.name) + '</b><em>평균 ' + LV.fmt(it.avg) + '</em></span></div>';
-        }).join('') + '</div></section>';
-    } else {
-      html += '<p class="im-empty">이미 ' + esc(t.shortLabel) + ' 기준을 갖추고 있어 추가 품목이 없어요.</p>';
-    }
-    html += '<p class="im-note">예상 합계는 ' + esc(t.shortLabel) + ' 기준에 맞추기 위해 추가되는 품목의 시중 공개가(2026-12) 합계예요. 브랜드·구매처에 따라 달라질 수 있어요.</p>';
-    html += '<div class="modal-actions"><button type="button" class="btn primary" data-close>확인</button></div>';
-    openModal('info', html, { center: true, sheetClass: 'item-sheet info-sheet agenda-sheet' });
-  }
-  /* v2.5.1: '학부모 의견 · 무기명 투표 안내' 배너 → 전달 말씀 · 남기는 글 큰 팝업 (AGENDA_MEMO_DEFAULT + 🔒 관리자 남기는 글 실시간) */
+  /* 전달 말씀 · 남기는 글 큰 팝업 (🔒 관리자 [남기는 글] 실시간 저장값 — AGENDA_MEMO_DEFAULT + localStorage 폴백) */
   function openNoteModal() {
     var html = infoHeroHTML(LV.AGENDA_MEMO_TITLE + ' · ' + LV.AGENDA_MEMO_SUB, LV.AGENDA_MEMO_HEADING, '', false) +
       '<div class="note-pop-body" data-note-body>' + esc(noteDisplay()) + '</div>' +
       '<div class="modal-actions"><button type="button" class="btn primary" data-close>닫기</button></div>';
     openModal('info', html, { center: true, sheetClass: 'item-sheet info-sheet note-sheet' });
   }
+
 
   // ───────────────────────── STEP 4 fitting room ─────────────────────────
   function defaultFitWorn() {
@@ -902,6 +963,17 @@
   }
   function htmlStep4() {
     var h = '<div class="stagebox"><div class="stage" data-stage>' + stageHTML('our', S.view, fitWearForStage(), {}) + '</div>' + flipBtnHTML() + '</div>';
+    /* v2.6: 피팅룸 첫 진입 시 사이버 코치 ⓘ 안내 배너 (닫기 가능 · 닫으면 기기에 저장) */
+    if (S.fitCoachBannerOff !== true) {
+      h += '<div class="fit-coach" data-fit-coach-banner>' +
+        '<span class="fc-ico"><img src="assets/cybercoach-head.png" alt="" draggable="false"></span>' +
+        '<div class="fc-body">' +
+          '<div class="fc-head"><span class="fc-tag">사이버 코치</span><span class="fc-note">장비 설명 · 바로 착용</span></div>' +
+          '<p class="fc-txt">아이콘의 인포(<i class="fc-i" aria-hidden="true">i</i>) 아이콘을 누르면<br>장비 설명이 나오고, <b>바로 착용</b>해 볼 수 있어요!</p>' +
+        '</div>' +
+        '<button type="button" class="fc-x" data-fit-coach-close aria-label="사이버 코치 안내 닫기">✕</button>' +
+        '</div>';
+    }
     h += '<div class="fit-tools"><button type="button" class="btn ghost" id="btnFitBack" data-go="agenda">‹ 이전</button>' +
       '<button type="button" class="btn" id="btnFace">내 아이 얼굴 끼우기</button>' +
       '<button type="button" class="btn" id="btnFitReset">초기화</button></div>';
@@ -945,6 +1017,7 @@
     document.body.classList.toggle('is-intro', step === 'intro');
     document.body.classList.toggle('is-step2', step === 'step2');
     document.body.classList.toggle('is-agenda', step === 'agenda');
+    if (step !== 'step1') { safetyQuestPending = false; }
     applyTone(step === 'step2' ? S.step2Team : 'our');
     renderTop(step);
     var v = $('view');
@@ -955,7 +1028,7 @@
     else if (step === 'step3') v.innerHTML = htmlStep3();
     else if (step === 'agenda') v.innerHTML = htmlAgenda();
     else v.innerHTML = htmlStep4();
-    requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); });
+    requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); if (S.step === 'step1' && !S.safetyQuestDone) layoutTapQuest(); });
   }
 
   // ───────────────────────── v2.5.1 사이버 코치 1회성 퀘스트 가이드 (3포즈 · 노란 스포트라이트 · 건너뛰기만) ─────────────────────────
@@ -1006,6 +1079,9 @@
     coach = null; coachLen = 0;
     var root = $('coachRoot');
     if (root) { root.innerHTML = ''; root.classList.remove('open'); }
+    document.body.classList.remove('coach-open');
+    /* v2.6: 코치 안내가 닫히면 STEP 1 안전 지표 1탭 미니 퀘스트 위치를 다시 잡아 준다 */
+    if (S && S.step === 'step1' && !S.safetyQuestDone) requestAnimationFrame(layoutTapQuest);
   }
   function coachAdvance() {
     if (!coach) return;
@@ -1041,6 +1117,7 @@
       '</div>';
     root.innerHTML = h;
     root.classList.add('open');
+    document.body.classList.add('coach-open');
     requestAnimationFrame(function () { layoutCoach(); });
   }
   function coachSpotsFor(sc) {
@@ -1716,10 +1793,21 @@
     if (nav) { step2Shift(nav.dataset.step2Nav === 'prev' ? -1 : 1); return; }
     var nx = t.closest('[data-step2-next]');
     if (nx) { setStep2Team(nx.dataset.step2Next); return; }
-    var ago = t.closest('[data-agenda]'); if (ago) { openAgendaModal(parseInt(ago.dataset.agenda, 10)); return; }
+    if (t.closest('[data-fit-coach-close]')) {   /* v2.6: 피팅룸 사이버 코치 배너 닫기 */
+      S.fitCoachBannerOff = true; save();
+      var fcb = document.querySelector('#view [data-fit-coach-banner]');
+      if (fcb) fcb.remove();
+      fitStages();
+      return;
+    }
     if (t.closest('[data-note-open]')) { openNoteModal(); return; }
     var ito = t.closest('[data-items-open]'); if (ito) { openItemsModal(ito.dataset.itemsOpen); return; }
-    var mto = t.closest('[data-metric-open]'); if (mto) { openMetricModal(mto.dataset.metricOpen); return; }
+    var mto = t.closest('[data-metric-open]');
+    if (mto) {
+      /* v2.6: STEP 1 미니 퀘스트 — 안전 지표 카드를 누르면 모달이 열리고, 닫을 때 퀘스트 완료 */
+      if (S.step === 'step1' && mto.dataset.metricOpen === 'safety' && !S.safetyQuestDone) safetyQuestPending = true;
+      openMetricModal(mto.dataset.metricOpen); return;
+    }
     var cpo = t.closest('[data-compare-open]'); if (cpo) { openCompareModal(cpo.dataset.compareOpen); return; }
     var io = t.closest('[data-item-open]'); if (io) { openItemModal(io.dataset.itemOpen); return; }
     var fi = t.closest('[data-fit-info]'); if (fi) { openItemModal(fi.dataset.fitInfo); return; }
@@ -1753,7 +1841,6 @@
     var t = e.target; if (!t) return;
     if (e.key === 'Enter' || e.key === ' ') {
       if (t.matches && t.matches('section[data-metric-open]')) { e.preventDefault(); openMetricModal(t.dataset.metricOpen); return; }
-      if (t.matches && t.matches('.acard[data-agenda]')) { e.preventDefault(); openAgendaModal(parseInt(t.dataset.agenda, 10)); return; }
       var ft = t.closest && t.closest('[data-fit]');
       if (ft && !t.closest('.finfo')) { e.preventDefault(); toggleFit(ft.dataset.fit); }
     }
@@ -1817,6 +1904,7 @@
 
   function init() {
     S = loadState();
+    ensureIntroDom();   /* v2.6: 인트로 영상 오버레이 DOM 1회 생성 · preload=auto + poster 로 미리 버퍼링 */
     loadSeen();
     coachLoad();
     loadLocalNote();
@@ -1850,9 +1938,9 @@
       if (coach) closeCoach();
     });
 
-    window.addEventListener('load', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); }); });
-    window.addEventListener('resize', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); }); });
-    window.addEventListener('orientationchange', function () { setTimeout(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); }, 120); });
+    window.addEventListener('load', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); if (S.step === 'step1' && !S.safetyQuestDone) layoutTapQuest(); }); });
+    window.addEventListener('resize', function () { requestAnimationFrame(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); if (S.step === 'step1' && !S.safetyQuestDone) layoutTapQuest(); }); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { fitStages(); syncChipsFade(); if (coach) layoutCoach(); if (S.step === 'step1' && !S.safetyQuestDone) layoutTapQuest(); }, 120); });
     $('view').addEventListener('scroll', function (e) {
       if (e.target && e.target.classList && e.target.classList.contains('chips')) syncChipsFade();
     }, true);
@@ -1887,7 +1975,6 @@
     coachAdvance: coachAdvance,
     coachSkip: coachSkip,
     coachLayout: layoutCoach,
-    openAgendaModal: openAgendaModal,
     openNoteModal: openNoteModal,
     syncChipsFade: syncChipsFade,
     go: go,
@@ -1904,7 +1991,9 @@
     openItemsModal: openItemsModal,
     openMetricModal: openMetricModal,
     openCompareModal: openCompareModal,
-    agendaData: agendaData,
+    safetyQuestDone: function () { return S.safetyQuestDone === true; },
+    layoutTapQuest: layoutTapQuest,
+    fitCoachBannerOff: function () { return S.fitCoachBannerOff === true; },
     noteDisplay: noteDisplay,
     noteText: function () { return noteText; },
     noteSource: function () { return noteSource; },

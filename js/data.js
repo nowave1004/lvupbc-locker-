@@ -1,12 +1,12 @@
-/* LVUPBC Locker Room v2.5.3 — data & constants
-   · v2.5.3: COPY.version v2.5.3 · 인트로 사운드 다듬기(오디오만 재처리 · 데이터 변경 없음)
-   · v2.5.2: COPY.version v2.5.2 · 데이터 변경 없음(안건 1·2·3안·금액·품목 수·투표 안내는 12/29~30 간담회 후 수정 예정 그대로 보존)
+/* LVUPBC Locker Room v2.6 — data & constants
+   · v2.6: COPY.version v2.6 · STEP 3-B 12/30 간담회 확정 공지 5카드(NOTICE_*) 추가 · 구 안건 투표 UI 정리 · 남기는 글 기본 문구 확정 공지 반영
+   · v2.5.2: COPY.version v2.5.2 · 데이터 변경 없음
    · 23 items across 4 categories (기본/계절/특수/개인) · 4 teams (A LOW / B MIDDLE / C HIGH / 우리팀 LVUPBC)
    · real-world reference prices (2026-12, 중고~신품) · 3D transparent PNG gear layers · 좌표 정합 그대로 재사용
    · 3대 지표: 안전 지표(상한 100% 캡) · 팀 프라이드 · 장비 채택도(B팀 기본 20종 = 100% 기준)
    · v2.4: 4단계(우리팀 → 타팀 → 비교·안건 → 자유 피팅 쇼룸) · 단일 🔒 관리자 창 · 단일 원본 실시간 계산
    · v2.5: 3대 지표 100점 만점 정수 통일(42점·67점·55점) · METRICS 정의(안전 지표/팀 프라이드/장비 채택도)
-   · v2.5.1: 안건 시안 3종 = A·B·C팀 기준 최소 보강/균형 표준/풀세팅(부족 품목·예상 비용 실시간 계산) · 무기명 투표 안내 배너 → '전달 말씀 · 남기는 글' 팝업 · 사이버 코치 3포즈 자산
+   · v2.5.1: 사이버 코치 3포즈 자산 · '전달 말씀 · 남기는 글' 팝업
    · NO real school / person / call references (neutral wording only) */
 window.LV = (function () {
   'use strict';
@@ -365,28 +365,34 @@ window.LV = (function () {
   var safetyPct = safePct;
   var safetyGrade = safeGrade;
 
-  /* ── v2.5.1: 학부모 안건 시안 3종 — A팀 기준 최소 보강 / B팀 기준 균형 표준 / C팀 기준 풀세팅 ──
-     부족 품목(+N종)·예상 비용(low~high)은 app.js가 data.js 가격표와 현재 팀 included 배열에서 실시간 계산한다. */
-  var AGENDA = [
-    { key: 'min',  badge: '추천 ★', title: '1안 · 최소 보강 (안정)', team: 'a', line: 'A팀→기본 안전 확보',
-      desc: '헬멧·가드 등 필수 안전 장비 우선 추가' },
-    { key: 'std',  badge: 'BEST', title: '2안 · 균형 표준 (권장)', team: 'b', line: 'B팀 기준 맞춤',
-      desc: '정식 시합 참가팀 수준 · 단체 룩과 안전 균형' },
-    { key: 'full', badge: 'HIGH', title: '3안 · 풀세팅 (전국 상위)', team: 'c', line: 'C팀 기준 맞춤',
-      desc: '원정·개인 장비 포함 · 팀 프라이드 극대화' }
+  /* ── v2.6: 12/30 간담회 확정 공지 5줄 요약 (STEP 3-B) ──
+     총무님 최종 공지를 그대로 요약한다. mainHTML/subHTML 은 코드 내 상수(신뢰 문자열)다. */
+  var NOTICE_TAG = '12/30 간담회 확정 공지';
+  var NOTICE_TITLE = '동계훈련 · 팀 운영 안내';
+  var NOTICE_SUB = '총무님이 정리해 주신 최종 공지를 요약했습니다.';
+  var NOTICE_ITEMS = [
+    { key: 'schedule', color: '#0d9488', label: '동계훈련 일정', chip: '4주간',
+      mainHTML: '1월 4일 ~ 1월 30일',
+      subHTML: '월~토 주 6일 · 수·토 오전훈련 · 오전·오후 2~3시간' },
+    { key: 'fee', color: '#2563eb', label: '훈련 비용', chip: '실비 수준',
+      mainHTML: '기존 월회비 + <b>50만 원</b>',
+      subHTML: '4주간 식대 · 간식비 · 보조코치님 코칭비 포함' },
+    { key: 'gear', color: '#16a34a', label: '팀 공용 장비', chip: '추후 밴드 신청', chipGreen: true,
+      mainHTML: '풀오버 · 팀 가방 <span class="nc-paren">(20만 원 이하)</span>',
+      subHTML: '선수반 <b>필수</b> · 취미반 <b>선택</b> 구매' },
+    { key: 'indoor', color: '#6366f1', label: '실내연습장', chip: '대청소 예정',
+      mainHTML: '<b>1월 중순</b> 완공 예정',
+      subHTML: '완공 전까지 기존 훈련장 이용 · 대청소 날짜는 추후 조율' },
+    { key: 'benefit', color: '#d97706', label: '선수반 혜택', chip: '선수반',
+      mainHTML: '전용 락커 설치 · 추가 개방',
+      subHTML: '정규 훈련 외 실내야구장 추가 연습 운영' }
   ];
-  var AGENDA_HEAD = '학부모 안건 시안 3종';
-  var AGENDA_SUB = '카드를 누르면 상세 품목·예상 비용이 크게 열려요';
-  var AGENDA_NOTE = '실제 투표는 카톡방 무기명(노출X)으로 진행됩니다.';
-  /* v2.5.1: 안건 화면 하단 '학부모 의견 · 무기명 투표 안내' 배너 → 누르면 '전달 말씀 · 남기는 글' 큰 팝업 */
-  var AGENDA_BANNER_TITLE = '학부모 의견 · 무기명 투표 안내';
-  var AGENDA_BANNER_SUB = '눌러서 전달 말씀 · 남기는 글 확인하기';
-  var AGENDA_BANNER_GO = '보기 ›';
+  var NOTICE_FOOT = '※ 세부 일정·문의는 총무님 공지 원문을 확인해 주세요.';
+  /* 🔒 관리자 [남기는 글] 탭 · 전달 말씀 팝업 기본 문구 (v2.6: 확정 공지 반영) */
   var AGENDA_MEMO_TITLE = '전달 말씀 · 남기는 글';
   var AGENDA_MEMO_SUB = '학부모회 안내';
   var AGENDA_MEMO_HEADING = '학부모님께 드리는 안내';
-  /* v2.4.5: 기본 '남기는 글' 안내문 교체 (DB 행 없음/빈 값/관리자 미작성 시 표시) */
-  var AGENDA_MEMO_DEFAULT = '내년부터 우리 팀이 전국대회 등 정식 대회에 참가하는 팀으로 도약을 앞두고 있습니다.\n동계 훈련과 시설 확장이 함께 진행되는 만큼, 무리하지 않고 순차적으로 준비하려 합니다.\n\n이번 논의는 그 첫걸음으로, 동계에 운동하는 아이들에게 필요한 부분부터 시합팀 기준에 맞춰 함께 고민해 보려 합니다.\n제 개인적인 생각으로는 3안 정도의 준비는 함께 해보면 어떨까 싶지만, 편하게 둘러보신 뒤 단톡방 무기명(노출X) 투표로 소중한 의견 남겨 주세요^^';
+  var AGENDA_MEMO_DEFAULT = '동계훈련은 1월 4일 ~ 1월 30일, 월~토 주 6일(수·토 오전훈련, 오전·오후 2~3시간) 진행됩니다.\n훈련 비용은 기존 월회비 + 50만 원이며 4주간 식대 · 간식비 · 보조코치님 코칭비가 포함됩니다.\n\n팀 공용 장비는 풀오버 · 팀 가방(20만 원 이하)이며 선수반 필수 · 취미반 선택 구매입니다.\n실내연습장은 1월 중순 완공 예정이고 대청소 날짜는 추후 조율합니다.\n선수반은 전용 락커 설치 · 추가 개방 혜택이 있습니다.\n\n궁금한 점은 총무님 공지 원문을 확인해 주세요^^';
   var AGENDA_MEMO_MAX = 600;
 
   /* ── v2.5: 3대 지표 정의 — 화면은 100점 만점 정수(점)로 통일 표시, 점수·품목은 app.js가 실시간 계산 ── */
@@ -405,7 +411,7 @@ window.LV = (function () {
   };
 
   var COPY = {
-    version: 'v2.5.3',
+    version: 'v2.6',
     priceNote: '시중 공개가(2026-12) 기준 참고값 · 브랜드·구매처에 따라 달라질 수 있어요.',
     facePrivacy: '아이 얼굴 사진은 이 기기에서만 처리되며 서버로 전송·저장되지 않아요.',
     clothingNote: '의류는 모두 주문제작 상품으로 재질·옵션에 따라 가격이 변동될 수 있습니다.',
@@ -476,8 +482,7 @@ window.LV = (function () {
     safePoints: safePoints, safePct: safePct, safeGrade: safeGrade,
     pridePts: pridePts, pridePct: pridePct, adoptionPct: adoptionPct,
     safetyPoints: safetyPoints, safetyPct: safetyPct, safetyGrade: safetyGrade,
-    AGENDA: AGENDA, AGENDA_HEAD: AGENDA_HEAD, AGENDA_SUB: AGENDA_SUB, AGENDA_NOTE: AGENDA_NOTE,
-    AGENDA_BANNER_TITLE: AGENDA_BANNER_TITLE, AGENDA_BANNER_SUB: AGENDA_BANNER_SUB, AGENDA_BANNER_GO: AGENDA_BANNER_GO,
+    NOTICE_TAG: NOTICE_TAG, NOTICE_TITLE: NOTICE_TITLE, NOTICE_SUB: NOTICE_SUB, NOTICE_ITEMS: NOTICE_ITEMS, NOTICE_FOOT: NOTICE_FOOT,
     AGENDA_MEMO_TITLE: AGENDA_MEMO_TITLE, AGENDA_MEMO_SUB: AGENDA_MEMO_SUB, AGENDA_MEMO_HEADING: AGENDA_MEMO_HEADING, AGENDA_MEMO_DEFAULT: AGENDA_MEMO_DEFAULT, AGENDA_MEMO_MAX: AGENDA_MEMO_MAX,
     FIT_GROUPS: FIT_GROUPS, FIT_ITEMS: FIT_ITEMS, CHIP_NAMES: CHIP_NAMES,
     COPY: COPY, DEFAULTS: DEFAULTS,

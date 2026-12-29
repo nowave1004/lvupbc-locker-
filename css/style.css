@@ -1,10 +1,11 @@
-/* LVUPBC Locker Room v2.5.3 — 인트로 사운드 다듬기 + 🔊/🔇 음소거 토글(우상단 건너뛰기 왼쪽) + 4단계 (우리팀 → 타팀 구경 → 4팀 비교·안건 → 자유 피팅 쇼룸) + 사이버 코치 3포즈 가이드
+/* LVUPBC Locker Room v2.6 — 인트로 v2.4(포스터·preload·스피너 400ms 지연) + STEP 1 1탭 미니 퀘스트 + STEP 3-B 확정 공지 + STEP 4 사이버 코치 배너 + 타자 헬멧 90%
+   · v2.6: `.iv-loading` 기본 숨김(400ms 이상 지연 시에만 `.show` 스피너) · `.tapq` 노란 스포트라이트·말풍선·손가락 포인터 · `.btn.is-locked` 잠금 CTA · `.ncard` 확정 공지 5카드 · `.fit-coach` 피팅룸 안내 배너 · `.layer-helmet scale(.90)`
    · v2.5.3: 인트로 상단 `.iv-actions`(우측 12px 고정 flex) 안에 🔊/🔇 `.iv-mute`(44×44) + `.iv-skip`(44px) 나란히 · 하단 안내 문구 음소거 상태 반영
    · v2.5.2: 대문 `.intro-foot` 제거 · 배지/패딩 축소 · `.nr-art` 38px 슬림 크롭(A안) · [라커룸 들어가기] → 전체화면 인트로 영상 오버레이(SKIP 44px · 세션 1회 · ?skipIntro=1 · 오류 시 #step1 폴백)
    · v2.5.1: 상단 큰 진행 바 삭제 → 1줄 헤더(`STEP N / 4` 컬러 배지 · 중앙 화면/팀명 · 🔒) · 하단 나·루터 pill 배너 삭제
    · STEP 2: A·B·C 탭 삭제 → 아바타 위 해당 팀 배너 1개 + 좌우 ‹/› + 3단 배경(A 없음 그라데이션 / 우리·B 블루 락커 / C 우드 락커)
    · STEP 3: 노란 우리팀 배너 + 형광 -30% 지표 3카드(우리팀 막대 + 비교 › + 1줄 분석) + 타팀 대비 3카드(고유색) → 큰 모달
-   · 안건: 1·2·3안 카드 → 상세 팝업 · 무기명 투표 안내 배너 → '전달 말씀 · 남기는 글' 큰 팝업
+   · STEP 3-B: 12/30 간담회 확정 공지 5카드 → 피팅룸 입장하기
    · 사이버 코치: 3포즈 NPC 대화창 · 배경 흐림 · 노란 스포트라이트(크리스프 클론) · `건너뛰기`만 · 세션 내 스텝당 1회
    · 전역 word-break: keep-all (한글 어절 끊김 0) · 모바일 최우선 360×800 / 412×915 */
 :root {
@@ -104,6 +105,8 @@ body.tone-c .stage .stage-layer.av-base { filter: drop-shadow(0 0 18px rgba(247,
 .stage .face-layer .face-img { position: absolute; display: block; object-fit: cover; object-position: center; max-width: none; -webkit-user-drag: none; }
 .stage svg.stage-layer { display: block; overflow: visible; }
 .stage .stage-layer.layer-batglove.clip-left { clip-path: inset(0 50% 0 0); -webkit-clip-path: inset(0 50% 0 0); }
+/* v2.6: 타자 헬멧 약 10% 축소 — 레이어 bbox 중심 (512,206) = 50% 13.4% 기준으로 줄여 얼굴에 딱 맞춤 */
+.stage .stage-layer.layer-helmet { transform: scale(.90); transform-origin: 50% 13.4%; }
 
 .stage-pill { position: absolute; left: 0; top: 2px; z-index: 4; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; background: #1e3a8a; color: #fff; font-size: 11.5px; font-weight: 900; white-space: nowrap; box-shadow: 0 5px 12px rgba(8,24,62,.24); }
 .stage-pill.rel.up { background: #047857; }
@@ -160,8 +163,9 @@ body.tone-c .floatcard .fc-box { background: rgba(16,28,60,.88); border-color: r
 .iv-root.open { display: block; }
 .iv-layer { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #0d1c44 0%, #050b1a 62%, #02040a 100%); }
 .iv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
-.iv-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; color: #dbe6ff; font-size: 13px; font-weight: 700; text-align: center; pointer-events: none; }
-.iv-loading p { margin: 0; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+/* v2.6: 로더 기본 숨김 — 400ms 넘게 실제로 지연될 때만 `.show` 로 스피너만 표시(문구 없음) */
+.iv-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 3; }
+.iv-loading.show { display: flex; }
 .iv-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.22); border-top-color: #fff; animation: ivspin .8s linear infinite; }
 @keyframes ivspin { to { transform: rotate(360deg); } }
 /* v2.5.3: 우상단 버튼 묶음(음소거 토글 + 건너뛰기) — 130% 글꼴 확대에서도 줄바꿈·겹침 0 */
@@ -295,45 +299,42 @@ body.tone-c .floatcard .fc-box { background: rgba(16,28,60,.88); border-color: r
 .mc-v.b { color: #059669; }
 .mc-v.c { color: #334155; }
 
-/* ── STEP 3-B agenda (v2.5.1: 안건 3카드 → 상세 팝업 · 무기명 투표 안내 배너 → 남기는 글 팝업) ── */
-.view-scroll.agenda { gap: 7px; padding: 6px 0 4px; }
-.view-scroll.agenda > * { flex: 0 0 auto; }
-.ag-sub { margin: 0 2px 1px; font-size: 12px; font-weight: 800; color: #5b6d8e; }
-.acard { position: relative; background: #fff; border: 2px solid #94a3b8; border-radius: 18px; padding: 9px 12px 10px; box-shadow: 0 6px 14px rgba(10,25,60,.06); cursor: pointer; }
-.acard:active { transform: scale(.985); }
-.acard:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.acard.ac-b { border-color: #047857; }
-.acard.ac-c { border-color: #B45309; }
-.ac-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-.ac-badge { font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; color: #475569; border: 1px solid #94a3b8; white-space: nowrap; }
-.ac-b .ac-badge { background: #ecfdf5; color: #047857; border-color: #047857; }
-.ac-c .ac-badge { background: #fff7e6; color: #B45309; border-color: #D97706; }
-.ac-detail { margin-left: auto; display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; background: #e8f1ff; color: #1d4ed8; font-size: 11.5px; font-weight: 900; white-space: nowrap; }
-.ac-title { margin: 0 0 2px; font-size: 16px; font-weight: 900; color: var(--navy); letter-spacing: -.3px; line-height: 1.28; }
-.ac-line { margin: 0 0 3px; font-size: 12.5px; font-weight: 900; color: #1E40AF; line-height: 1.35; }
-.ac-b .ac-line { color: #047857; }
-.ac-c .ac-line { color: #B45309; }
-.ac-desc { margin: 0; font-size: 12px; font-weight: 700; color: #5b6d8e; line-height: 1.4; }
-.vote-banner { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 10px 12px; border-radius: 18px; border: 2px solid #1E40AF; background: #fff; text-align: left; cursor: pointer; box-shadow: 0 6px 14px rgba(10,25,60,.08); font-family: inherit; }
-.vote-banner:active { transform: scale(.985); }
-.vote-banner:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.vb-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.vb-txt b { font-size: 14.5px; font-weight: 900; color: var(--navy); letter-spacing: -.2px; line-height: 1.3; }
-.vb-txt em { font-style: normal; font-size: 11.5px; font-weight: 700; color: #5b6d8e; line-height: 1.35; }
-.vb-go { flex: 0 0 auto; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 900; white-space: nowrap; }
-.view-agenda .view-foot .btn.primary.ag-cta { background: #0F2656; box-shadow: 0 8px 18px rgba(15,38,86,.30); }
-.ag-cost { display: flex; gap: 6px; margin: 10px 12px 0; }
-.ag-cost > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; border-radius: 13px; background: #f5f8fd; border: 1px solid #e0eaf7; text-align: center; }
-.ag-cost span { font-size: 10px; font-weight: 800; color: #7183a1; white-space: nowrap; }
-.ag-cost b { font-size: 15px; font-weight: 900; color: var(--navy); white-space: nowrap; letter-spacing: -.2px; }
-.ag-cost b small { font-size: 11px; margin-left: 1px; }
-.ag-cost .ag-cost-mid b { font-size: 17px; color: #1652d8; }
-.ag-cost .ag-cost-range { font-size: 10.5px; font-weight: 800; color: #41598a; white-space: normal; line-height: 1.3; }
-.ag-tile .imtxt em { color: #1652d8; }
+/* ── STEP 3-B 확정 공지 (v2.6: 12/30 간담회 확정 공지 5카드 → 피팅룸 입장) ── */
+.view-scroll.notice { gap: 9px; padding: 7px 0 4px; }
+.view-scroll.notice > * { flex: 0 0 auto; }
+.view-scroll.notice .hero-card { padding: 9px 12px 9px; }
+.view-scroll.notice .hero-title { font-size: 17.5px; margin: 5px 0 1px; }
+.ncard { position: relative; background: rgba(255,255,255,.98); border: 1.5px solid #dfe9f7; border-radius: 17px; padding: 8px 12px 9px 18px; box-shadow: 0 5px 12px rgba(10,25,60,.09); overflow: hidden; }
+.nc-bar { position: absolute; left: 6px; top: 10px; bottom: 10px; width: 4px; border-radius: 999px; background: var(--nc); }
+.nc-top { display: flex; align-items: center; gap: 6px; margin-bottom: 1px; }
+.nc-label { font-size: 11.5px; font-weight: 900; color: var(--nc); letter-spacing: -.1px; }
+.nc-chip { margin-left: auto; flex: 0 0 auto; height: 21px; padding: 0 8px; border-radius: 999px; background: #eff6ff; border: 1.3px solid #bfdbfe; color: #1d4ed8; font-size: 10.5px; font-weight: 900; display: inline-flex; align-items: center; white-space: nowrap; }
+.nc-chip.g { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+.nc-main { font-size: 15.5px; font-weight: 900; color: #12306e; letter-spacing: -.3px; line-height: 1.25; }
+.nc-main b { color: #1d4ed8; font-weight: 900; }
+.nc-main .nc-paren { font-size: 13.5px; }
+.nc-sub { margin-top: 2px; font-size: 11.5px; font-weight: 700; color: #5b6d8e; line-height: 1.38; word-break: keep-all; }
+.nc-sub b { color: #12306e; font-weight: 900; }
+.notice-foot { margin: 5px 2px 0; text-align: center; font-size: 11px; font-weight: 700; color: #4b5f80; line-height: 1.4; }
 .note-pop-body { margin: 10px 12px 0; padding: 11px 12px; border-radius: 14px; background: #f8fbff; border: 1px solid #d3e7ff; font-size: 13px; font-weight: 700; color: #2c3d5c; line-height: 1.6; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; max-height: 54dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #c7d7ee transparent; }
 .note-pop-body::-webkit-scrollbar { width: 4px; height: 4px; }
 .note-pop-body::-webkit-scrollbar-thumb { background: #c7d7ee; border-radius: 999px; }
 .note-sheet .item-hero.info-hero { background: linear-gradient(160deg, #2563eb, #1d4ed8); }
+
+/* ── v2.6 STEP 4 피팅룸 사이버 코치 ⓘ 안내 배너 (닫기 가능 · 첫 진입 시 노출) ── */
+.fit-coach { flex: 0 0 auto; display: flex; gap: 9px; align-items: flex-start; background: #fff; border: 2px solid #2563eb; border-radius: 18px; padding: 8px 34px 9px 10px; margin: 0 0 6px; box-shadow: 0 8px 20px rgba(10,30,80,.18); position: relative; }
+.fit-coach .fc-ico { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(180deg,#dbeafe 0%,#eff6ff 100%); border: 2px solid #2563eb; overflow: hidden; box-shadow: 0 4px 10px rgba(37,99,235,.28); }
+.fit-coach .fc-ico img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); }
+.fit-coach .fc-body { flex: 1 1 auto; min-width: 0; padding-top: 1px; }
+.fit-coach .fc-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fit-coach .fc-tag { background: #2563eb; color: #fff; font-size: 10.5px; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: .2px; white-space: nowrap; }
+.fit-coach .fc-note { font-size: 10.5px; font-weight: 900; color: #64748f; white-space: nowrap; }
+.fit-coach .fc-txt { margin: 4px 0 0; font-size: 12.5px; font-weight: 800; color: #12306e; line-height: 1.42; letter-spacing: -.2px; word-break: keep-all; }
+.fit-coach .fc-txt b { color: #1d4ed8; font-weight: 900; }
+.fit-coach .fc-i { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: 1.8px solid #2563eb; color: #1d4ed8; font-size: 11px; font-weight: 900; line-height: 1; vertical-align: -2px; margin: 0 1px; font-style: normal; }
+.fit-coach .fc-x { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: #eef3fa; color: #41598a; font-size: 12px; font-weight: 900; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.fit-coach .fc-x:active { transform: scale(.94); }
+.fit-coach .fc-x:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* ── STEP 4 fitting room ── */
 .view-step4 .stagebox { padding: 32px 0 2px; }
@@ -380,6 +381,27 @@ body.tone-c .floatcard .fc-box { background: rgba(16,28,60,.88); border-color: r
 .coach-next { border: 0; cursor: pointer; min-width: 112px; height: 44px; padding: 0 18px; border-radius: 14px; background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #fff; font-family: inherit; font-size: 14.5px; font-weight: 900; box-shadow: 0 8px 16px rgba(26,60,140,.28); white-space: nowrap; }
 .coach-next:active { transform: scale(.97); }
 .coach-next:focus-visible, .coach-skip:focus-visible { outline: 2px solid #FDE047; outline-offset: 2px; }
+
+/* ── v2.6 STEP 1 손가락 1탭 미니 퀘스트 (안전 지표 스포트라이트 + 말풍선 + 손가락 포인터) ── */
+.btn.is-locked, .btn.is-locked:disabled { background: linear-gradient(180deg, #a9b6c9 0%, #8d9cb3 100%); color: #fff; box-shadow: none; opacity: 1; font-size: 14.5px; cursor: not-allowed; }
+.btn.is-locked:active { transform: none; }
+.tapq { position: fixed; inset: 0; z-index: 40; pointer-events: none; font-family: var(--font); }
+body.coach-open .tapq { display: none; }
+.tapq-ring { position: fixed; border-radius: 17px; box-shadow: 0 0 0 3px #FACC15, 0 0 0 7px rgba(250,204,21,.34), 0 0 0 9999px rgba(7,20,50,.40); }
+.tapq-bub { position: fixed; min-height: 104px; background: #fff; border: 2.5px solid #2563eb; border-radius: 16px; padding: 9px 12px 10px; box-shadow: 0 12px 26px rgba(6,18,48,.42); box-sizing: border-box; }
+.tapq-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.tapq-tag { background: #1E40AF; color: #fff; font-size: 10.5px; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: .2px; white-space: nowrap; }
+.tapq-cnt { font-size: 10.5px; font-weight: 900; color: #64748f; white-space: nowrap; }
+.tapq-main { font-size: 16px; font-weight: 900; color: #12306e; letter-spacing: -.3px; line-height: 1.25; white-space: normal; }
+.tapq-sub { margin-top: 3px; font-size: 11.5px; font-weight: 700; color: #5b6d8e; line-height: 1.38; }
+.tapq-sub b { color: #1d4ed8; font-weight: 900; }
+.tapq-tail { position: absolute; width: 15px; height: 15px; background: #fff; border-right: 2.5px solid #2563eb; border-bottom: 2.5px solid #2563eb; transform: rotate(45deg); }
+.tapq-ripple { position: fixed; border-radius: 999px; border: 2.5px solid rgba(37,99,235,.55); animation: tapring 1.5s ease-out infinite; }
+.tapq-ripple.r1 { width: 60px; height: 60px; }
+.tapq-ripple.r2 { width: 42px; height: 42px; border-color: rgba(250,204,21,.85); animation-delay: .35s; }
+.tapq-hand { position: fixed; line-height: 1; font-size: 38px; filter: drop-shadow(0 4px 5px rgba(0,0,0,.35)); font-family: 'Noto Color Emoji', sans-serif; animation: taptap 1.5s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes tapring { 0% { transform: scale(.72); opacity: 1; } 70% { transform: scale(1.28); opacity: .15; } 100% { transform: scale(1.34); opacity: 0; } }
+@keyframes taptap { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } 55% { transform: translateY(0); } }
 
 /* ── Helper bar (iPhone Safari / Android KakaoTalk) ── */
 .helperbar { position: fixed; top: 0; left: 0; right: 0; z-index: 45; display: flex; align-items: center; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: linear-gradient(180deg, #1e3a8a, #1d4ed8); color: #fff; box-shadow: 0 6px 16px rgba(8,20,50,.3); }
