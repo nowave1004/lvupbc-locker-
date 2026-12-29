@@ -1,4 +1,37 @@
-# LVUPBC Game Locker Room v2.6 — 인트로 v2.4(S1 보정·하늘 공 반짝 복원·함성 재배치) · STEP 1 1탭 미니 퀘스트 · STEP 3-B 12/30 간담회 확정 공지 → 피팅룸 · STEP 4 사이버 코치 ⓘ 안내 배너 · 타자 헬멧 90%
+# LVUPBC Game Locker Room v2.6.1 — 카톡 인앱 브라우저 → 외부 기본 브라우저 자동 연결 + 폴백 배너 (v2.6 기능 100% 유지)
+
+- 라이브: https://nowave1004.github.io/lvupbc-locker-/?v=20261230-v26b#intro · 캐시 무효화 **`?v=20261230-v26b`**
+- 저장소: https://github.com/nowave1004/lvupbc-locker-
+- 복원점 태그: **`safe-20261230-pre-extbrowser`** (작업 전 HEAD `8e14169` v2.6, origin에 태그 푸시 완료)
+- 기능 커밋: **`1395b01`** (v2.6.1)
+- 배포: `main`과 `gh-pages` 같은 커밋. 기존 저장 키(`lvupbc_v24` 등) 변화 없음. 카톡 1회 자동 호출 방지 세션 키 **`lvupbc_kkt_tried`** 추가(sessionStorage).
+
+## v2.6.1 변경 사항 (카톡 외부 브라우저 연결 · 최소 변경)
+- **`index.html` `<head>` 인라인 스크립트 1개** — `/KAKAOTALK/i.test(navigator.userAgent)`가 아니면 즉시 `return` → Chrome·Safari·삼성 인터넷은 DOM·화면·동작 변화 0건(요소를 만들지 않음).
+  - 카톡 UA: `sessionStorage.lvupbc_kkt_tried` 확인 후 **1회만** `location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url)` 자동 호출. 호출은 문서 `load` 뒤(최대 2.5초 대기)에 실행 — `<head>`에서 동기로 바꾸면 스킴이 막힌 기기에서 문서 로딩까지 끊겨 폴백 배너가 뜨지 못하는 문제를 피함.
+  - `450ms` 뒤 `document.visibilityState === 'visible'`이면 하단 시트형 폴백 배너 `#kktGate` 생성(외부 브라우저로 넘어가 페이지가 hidden 되면 450ms 타이머가 취소되어 표시 안 함).
+    - 문구 `카카오톡 안에서 열려 있어요` · `카카오톡 안에서는 영상·소리가 끊길 수 있습니다. 기본 브라우저로 열면 더 매끄럽게 보실 수 있어요.`
+    - 메인 **`[기본 브라우저로 열기]`** — 실제 `<a id="kktOpen" href="kakaotalk://web/openExternal?url=...">` (사용자 클릭)
+    - Android 보조 안내 `안 열리면 오른쪽 아래 메뉴(⋮) → ‘다른 브라우저로 열기’를 눌러 주세요.`
+    - **`[주소 복사]`** — `navigator.clipboard.writeText` + `execCommand('copy')` 폴백, 상태 문구·버튼 `복사됨 ✓`(1.8초)
+    - **`[이대로 계속 보기]`** — 즉시 배너 제거(+ 상단 기존 카톡 helperbar도 함께 닫아 깔끔하게 진행)
+- **`css/style.css`**: `.kkt-gate`(fixed inset 0 · z-index 9999 · 반투명 딤+blur · safe-area 하단 패딩) · `.kkt-card`(360에서 340px · max 440px · 내부 스크롤) · `.kkt-main`(52px) · `.kkt-subbtn`(44px 두 버튼 나란히) · `.kkt-status` · 130% 글꼴 대응.
+- 캐시 쿼리 `?v=20261230-v26` → **`?v=20261230-v26b`** (index.html 4곳: 포스터 preload·css·data.js·app.js + app.js 인트로 mp4/poster 2곳) · `COPY.version` `v2.6.1` · meta description v2.6.1.
+- 그 밖의 앱 로직(`js/app.js` 동작·`js/data.js` 데이터) 변경 없음.
+
+## v2.6.1 검증 결과 (기능 커밋 `1395b01`)
+- 스크립트: `work/lvupbc-tests/check_v261.py local` / `live` (기존 v2.6 전체 회귀 + 신규 카톡 검증 · Playwright DPR 2 · 360×800 / 412×915 · 130% 글꼴 · 콘솔/페이지 오류 0 · 실패 요청 0 · 라이브 DB 쓰기 0)
+- **로컬 128 / 128 PASS · 라이브 136 / 136 PASS**
+- 신규 검증 핵심(로컬/라이브 동일):
+  - 일반 모바일 UA(Chrome 360×800): 배너 미표시 · `.kkt-*` DOM 0개 · `lvupbc_kkt_tried` 없음 · 카톡 스킴 요청 0회 · body 자식 목록 v2.6 그대로 · 인트로 영상 재생(ct 1.13s · volume 0.65) · STEP 1~4 이동 정상 · 가로 오버플로 0.
+  - 카톡 UA(`KAKAOTALK 10.5.0`): CDP `Page.frameRequestedNavigation`으로 자동 1회 호출 URL `kakaotalk://web/openExternal?url=<encodeURIComponent(현재 주소)>` 확인 · `lvupbc_kkt_tried='1'` · 배너 실측 노출 로컬 466ms / 라이브 508ms · 카드 340×303이 360×800 안에 다 들어옴(가로 넘침 0 · 문서 오버플로 0 · z 9999) · `[기본 브라우저로 열기]` 클릭 시 스킴 요청 +1회(페이지 유지) · `[주소 복사]` 클립보드 값 = 현재 주소(로컬 `…/index.html#intro`, 라이브 `https://nowave1004.github.io/lvupbc-locker-/?v=20261230-v26b#intro`) · `[이대로 계속 보기]` 즉시 닫힘·helperbar 정리 → 인트로 영상 재생·STEP 1→2→3→공지→4 정상 · 같은 세션 재로드 시 자동 재호출 0회(배너는 폴백으로 다시 노출, 닫기 가능) · `visibilityState hidden`이면 배너 미표시 · 130% 글꼴에서도 카드·버튼 잘림/넘침 0.
+  - 라이브 HTTP: index.html 200(6425B)·css 64630B·app.js 118267B·data.js 36937B·mp4/poster/head 모두 로컬과 바이트 일치.
+- 라이브 캡처: **`downloads/lvupbc-v26b-kakao-banner-360.png`** (카톡 UA 폴백 배너, 직접 시각 검수) · `downloads/lvupbc-v26b-live-{intro,video,step1-quest,step3-notice,step4-banner}-360.png` · 로그 `work/lvupbc-tests/v261_local.log` · `v261_live.log`.
+- ⚠️ **실기기 카톡 최종 확인 권장**: 실제 카카오톡 앱(Android/iOS) 안에서 `kakaotalk://web/openExternal` 스킴이 자동/버튼 클릭으로 외부 브라우저를 여는지는 가상 브라우저로 100% 보장할 수 없음(OS·카톡 버전에 따라 차단 가능). 막히면 배너의 `[주소 복사]`·`[이대로 계속 보기]`·`⋮ → 다른 브라우저로 열기` 안내로 이어지므로 갇히지 않음.
+
+---
+
+# (이전) # LVUPBC Game Locker Room v2.6 — 인트로 v2.4(S1 보정·하늘 공 반짝 복원·함성 재배치) · STEP 1 1탭 미니 퀘스트 · STEP 3-B 12/30 간담회 확정 공지 → 피팅룸 · STEP 4 사이버 코치 ⓘ 안내 배너 · 타자 헬멧 90%
 
 - 라이브: https://nowave1004.github.io/lvupbc-locker-/?v=20261230-v26#intro · 캐시 무효화 **`?v=20261230-v26`**
 - 저장소: https://github.com/nowave1004/lvupbc-locker-
